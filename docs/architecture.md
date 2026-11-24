@@ -1,0 +1,89 @@
+# Architecture
+
+## Regle de dependance
+
+```text
+ui  ->  application  ->  domain
+                         ^
+infrastructure  ---------+
+```
+
+- `domain` ne depend d'aucune technologie (ni JavaFX, ni SQLite, ni document).
+- `application` orchestre les cas d'usage et depend uniquement des ports du domaine.
+- `infrastructure` implemente les ports (SQLite, BCrypt, audit) et peut dependre du domaine.
+- `ui` depend des services applicatifs et des DTO, jamais des entites de persistance.
+- `config` est la racine de composition : elle assemble les implementations concretes.
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `cm.paie237.domain.model` | Entites et objets-valeurs metier (employe, contrat, periode, bulletin, rubriques). |
+| `cm.paie237.domain.calculation` | Moteur de paie pur : brut, cotisations, IRPP/CAC, net, cout employeur. |
+| `cm.paie237.domain.repository` | Ports de persistance, independants du SGBD. |
+| `cm.paie237.domain.security` | Port de hachage de mot de passe et objet `Session`. |
+| `cm.paie237.application.service` | Cas d'usage : authentification, employes, periodes, calcul, audit. |
+| `cm.paie237.application.dto` | Objets de transport vers JavaFX. |
+| `cm.paie237.infrastructure.persistence.jdbc` | Adaptateur SQLite et schema versionne. |
+| `cm.paie237.infrastructure.security` | Hachage BCrypt. |
+| `cm.paie237.infrastructure.audit` | Journal d'audit (via le port de repository). |
+| `cm.paie237.infrastructure.document` | Emplacement reserve aux generateurs OpenPDF / Apache POI. |
+| `cm.paie237.ui.controller` | Controleurs FXML. |
+| `cm.paie237.ui.view` | FXML et CSS. |
+| `cm.paie237.ui.component` | Composants reutilisables. |
+| `cm.paie237.config` | Composition root, chemins, initialisation de la base. |
+
+## Moteur de calcul
+
+Le moteur est un service pur : il recoit un `ContextePaie` et retourne un `BulletinCalcule`.
+Il ne lit ni n'ecrit dans la base et ne depend d'aucune bibliotheque externe.
+
+```java
+public interface MoteurPaie {
+    BulletinCalcule calculer(ContextePaie contexte);
+}
+```
+
+Etapes :
+
+1. `CalculateurBrut` ajoute le salaire de base du contrat et traite les elements saisis
+   (gains, absences, avances, autres retenues).
+2. `CalculateurCotisations` applique les taux et plafonds CNPS, CFC, FNE et AT.
+3. `CalculateurIRPP` annualise la base imposable, applique le bareme progressif et les CAC.
+4. `CalculateurNet` deduit les retenues et les avances, puis calcule le cout employeur.
+5. `MoteurPaieStandard` assemble les lignes, garantit la coherence des totaux et retourne un
+   bulletin fige.
+
+Le referentiel est versionne par date d'effet. L'adaptateur SQLite le charge depuis
+`parametre_paie`, `bareme_irpp` et `parametre_app` ; `ReferentielPaie.reference2026()` sert
+de valeur de repli et de fixture de test.
+
+## Persistance
+
+Le premier increment fournit un adaptateur JDBC/SQLite. Les interfaces `domain/repository`
+constituent la frontiere : l'adaptateur Hibernate prevu par la conception pourra les
+implementer sans toucher au domaine ni aux services.
+
+Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
+
+- cles etrangeres activees a chaque connexion ;
+- mode WAL et `busy_timeout` ;
+- montants entiers en FCFA, dates ISO 8601 ;
+- unicite du bulletin par employe et par periode ;
+- journal d'audit rendu immuable par declencheurs SQLite ;
+- parametres et bareme versionnes par `date_debut` / `date_fin`.
+
+## Securite
+
+- Mots de passe haches avec BCrypt (cout 12), jamais journalises.
+- Verrouillage du compte apres cinq echecs pendant quinze minutes.
+- Profils `ADMIN` et `COMPTABLE` transportes par `Session`.
+- Le journal d'audit enregistre les connexions, les calculs et les operations sensibles.
+
+## Tests
+
+- Tests unitaires du moteur : cas de reference du rapport (T7 a T12).
+- Tests d'integration : schema SQLite, contraintes et declencheurs.
+- Tests des services : authentification, verrouillage et unicite du matricule.
+
+Les tests n'ouvrent aucune fenetre JavaFX : `mvn verify` s'execute en mode headless.

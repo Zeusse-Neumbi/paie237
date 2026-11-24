@@ -1,0 +1,123 @@
+package cm.paie237.config;
+
+import cm.paie237.application.service.AuditService;
+import cm.paie237.application.service.AuthentificationService;
+import cm.paie237.application.service.EmployeService;
+import cm.paie237.application.service.PaieService;
+import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.domain.calculation.MoteurPaie;
+import cm.paie237.domain.calculation.MoteurPaieStandard;
+import cm.paie237.domain.repository.BulletinRepository;
+import cm.paie237.domain.repository.ContratRepository;
+import cm.paie237.domain.repository.ElementPaieRepository;
+import cm.paie237.domain.repository.EmployeRepository;
+import cm.paie237.domain.repository.JournalAuditRepository;
+import cm.paie237.domain.repository.PeriodePaieRepository;
+import cm.paie237.domain.repository.ReferentielRepository;
+import cm.paie237.domain.repository.UtilisateurRepository;
+import cm.paie237.domain.security.MotDePasseHasher;
+import cm.paie237.infrastructure.persistence.Database;
+import cm.paie237.infrastructure.persistence.DatabaseSeeder;
+import cm.paie237.infrastructure.persistence.DemoDataSeeder;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
+import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+
+/**
+ * Racine de composition : assemble la base SQLite, les adaptateurs et les services.
+ * Aucun controleur JavaFX n'instancie directement une implementation d'infrastructure.
+ */
+public final class AppConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AppConfig.class);
+
+    private final Database database;
+    private final AuthentificationService authentificationService;
+    private final EmployeService employeService;
+    private final PeriodePaieService periodePaieService;
+    private final PaieService paieService;
+    private final AuditService auditService;
+
+    private AppConfig(Database database, MotDePasseHasher hasher) {
+        this.database = database;
+
+        UtilisateurRepository utilisateurRepository = new JdbcUtilisateurRepository(database);
+        EmployeRepository employeRepository = new JdbcEmployeRepository(database);
+        ContratRepository contratRepository = new JdbcContratRepository(database);
+        PeriodePaieRepository periodeRepository = new JdbcPeriodePaieRepository(database);
+        ElementPaieRepository elementRepository = new JdbcElementPaieRepository(database);
+        BulletinRepository bulletinRepository = new JdbcBulletinRepository(database);
+        ReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
+        JournalAuditRepository auditRepository = new JdbcJournalAuditRepository(database);
+
+        this.auditService = new AuditService(auditRepository);
+        this.authentificationService = new AuthentificationService(utilisateurRepository,
+                hasher, auditService);
+        this.employeService = new EmployeService(employeRepository, contratRepository,
+                auditService);
+        this.periodePaieService = new PeriodePaieService(periodeRepository, auditService);
+        MoteurPaie moteurPaie = new MoteurPaieStandard();
+        this.paieService = new PaieService(periodeRepository, employeRepository,
+                contratRepository, elementRepository, bulletinRepository, referentielRepository,
+                moteurPaie, auditService);
+    }
+
+    public static AppConfig creer() {
+        return creer(AppPaths.baseDeDonnees(), demoActive());
+    }
+
+    public static AppConfig creer(Path baseDeDonnees, boolean demo) {
+        Database database = new Database(baseDeDonnees);
+        database.initialiser();
+        MotDePasseHasher hasher = new BcryptMotDePasseHasher(BcryptMotDePasseHasher.COUT_PAR_DEFAUT);
+        new DatabaseSeeder(database, hasher).initialiser();
+        if (demo) {
+            new DemoDataSeeder(database).initialiser();
+        }
+        LOG.info("Base de donnees prete : {}", database.fichier());
+        return new AppConfig(database, hasher);
+    }
+
+    public static boolean demoActive() {
+        String valeur = System.getenv("PAIE237_DEMO");
+        return valeur == null || !valeur.equalsIgnoreCase("false");
+    }
+
+    public AuthentificationService authentificationService() {
+        return authentificationService;
+    }
+
+    public EmployeService employeService() {
+        return employeService;
+    }
+
+    public PeriodePaieService periodePaieService() {
+        return periodePaieService;
+    }
+
+    public PaieService paieService() {
+        return paieService;
+    }
+
+    public AuditService auditService() {
+        return auditService;
+    }
+
+    public Database database() {
+        return database;
+    }
+
+    public void fermer() {
+        database.fermer();
+    }
+}

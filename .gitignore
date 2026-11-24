@@ -1,0 +1,40 @@
+# Build
+target/
+out/
+build/
+*.class
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/private/
+
+# Base de donnees locale
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+
+# Exports et journaux
+exports/
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Systeme
+.DS_Store
+Thumbs.db
+
+# Secrets locaux
+.env
+.env.*
+!.env.example

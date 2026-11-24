@@ -1,0 +1,63 @@
+package cm.paie237.domain.model;
+
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+/** Compte applicatif et etat de verrouillage apres echecs de connexion. */
+public record Utilisateur(
+        Long id,
+        String login,
+        String motDePasseHash,
+        String nomComplet,
+        Role role,
+        boolean actif,
+        int tentatives,
+        LocalDateTime verrouilleJusqua,
+        LocalDateTime derniereConnexion
+) {
+
+    public Utilisateur {
+        if (login == null || login.isBlank()) {
+            throw new IllegalArgumentException("Le login est obligatoire.");
+        }
+        if (motDePasseHash == null || motDePasseHash.isBlank()) {
+            throw new IllegalArgumentException("Le hash du mot de passe est obligatoire.");
+        }
+        if (nomComplet == null || nomComplet.isBlank()) {
+            throw new IllegalArgumentException("Le nom complet est obligatoire.");
+        }
+        Objects.requireNonNull(role, "Le role est obligatoire.");
+        if (tentatives < 0) {
+            throw new IllegalArgumentException("Le nombre de tentatives ne peut pas etre negatif.");
+        }
+        login = login.trim();
+    }
+
+    public boolean estVerrouille(LocalDateTime maintenant) {
+        return verrouilleJusqua != null && verrouilleJusqua.isAfter(maintenant);
+    }
+
+    public Utilisateur avecId(long nouvelId) {
+        return new Utilisateur(nouvelId, login, motDePasseHash, nomComplet, role, actif,
+                tentatives, verrouilleJusqua, derniereConnexion);
+    }
+
+    public Utilisateur avecEchec(LocalDateTime maintenant, int maxTentatives, java.time.Duration dureeVerrouillage) {
+        int nouvellesTentatives = tentatives + 1;
+        LocalDateTime verrouillage = nouvellesTentatives >= maxTentatives
+                ? maintenant.plus(dureeVerrouillage)
+                : verrouilleJusqua;
+        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
+                nouvellesTentatives, verrouillage, derniereConnexion);
+    }
+
+    public Utilisateur avecSucces(LocalDateTime maintenant) {
+        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
+                0, null, maintenant);
+    }
+
+    public Utilisateur avecVerrouillageExpire() {
+        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
+                0, null, derniereConnexion);
+    }
+}

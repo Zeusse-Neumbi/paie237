@@ -1,0 +1,41 @@
+package cm.paie237.domain.model;
+
+import java.math.BigDecimal;
+import java.util.Objects;
+
+/**
+ * Element variable saisi pour un employe sur une periode : prime, indemnite,
+ * heure supplementaire, absence, avance, etc.
+ */
+public record ElementPaie(
+        Long id,
+        Long employeId,
+        Long periodeId,
+        Rubrique rubrique,
+        int ligneNo,
+        BigDecimal base,
+        BigDecimal quantite,
+        BigDecimal taux,
+        BigDecimal montant
+) {
+
+    public ElementPaie {
+        Objects.requireNonNull(employeId, "L'employe est obligatoire.");
+        Objects.requireNonNull(periodeId, "La periode est obligatoire.");
+        Objects.requireNonNull(rubrique, "La rubrique est obligatoire.");
+        if (ligneNo < 1) {
+            throw new IllegalArgumentException("Le numero de ligne doit etre superieur ou egal a 1.");
+        }
+        base = base == null ? BigDecimal.ZERO : base;
+        quantite = quantite == null ? BigDecimal.ONE : quantite;
+        montant = montant == null ? BigDecimal.ZERO : montant;
+        if (base.signum() < 0 || quantite.signum() < 0 || montant.signum() < 0) {
+            throw new IllegalArgumentException("Les montants et quantites doivent etre positifs ou nuls.");
+        }
+    }
+
+    public ElementPaie avecId(long nouvelId) {
+        return new ElementPaie(nouvelId, employeId, periodeId, rubrique, ligneNo,
+                base, quantite, taux, montant);
+    }
+}

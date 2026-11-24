@@ -1,0 +1,86 @@
+package cm.paie237.application.service;
+
+import cm.paie237.application.dto.EmployeDto;
+import cm.paie237.application.dto.NouvelEmployeDto;
+import cm.paie237.domain.exception.DonneesInvalidesException;
+import cm.paie237.domain.model.Contrat;
+import cm.paie237.domain.model.Employe;
+import cm.paie237.domain.model.StatutEmploye;
+import cm.paie237.domain.repository.ContratRepository;
+import cm.paie237.domain.repository.EmployeRepository;
+import cm.paie237.domain.security.Session;
+
+import java.util.List;
+
+/** Cas d'usage de gestion des employes et de leur contrat actif. */
+public final class EmployeService {
+
+    private final EmployeRepository employeRepository;
+    private final ContratRepository contratRepository;
+    private final AuditService auditService;
+
+    public EmployeService(EmployeRepository employeRepository,
+                          ContratRepository contratRepository,
+                          AuditService auditService) {
+        this.employeRepository = employeRepository;
+        this.contratRepository = contratRepository;
+        this.auditService = auditService;
+    }
+
+    public List<EmployeDto> listerActifs() {
+        return employeRepository.findActifs().stream().map(EmployeDto::depuis).toList();
+    }
+
+    public List<EmployeDto> rechercher(String terme) {
+        if (terme == null || terme.isBlank()) {
+            return listerActifs();
+        }
+        return employeRepository.rechercher(terme.trim()).stream().map(EmployeDto::depuis).toList();
+    }
+
+    public EmployeDto creer(NouvelEmployeDto dto, Session session) {
+        if (session == null) {
+            throw new DonneesInvalidesException("Vous devez etre connecte pour creer un employe.");
+        }
+        if (dto == null) {
+            throw new DonneesInvalidesException("Les donnees de l'employe sont obligatoires.");
+        }
+        if (dto.typeContrat() == null) {
+            throw new DonneesInvalidesException("Le type de contrat est obligatoire.");
+        }
+        if (dto.salaireBase() == null) {
+            throw new DonneesInvalidesException("Le salaire de base est obligatoire.");
+        }
+        if (employeRepository.findByMatricule(dto.matricule()).isPresent()) {
+            throw new DonneesInvalidesException(
+                    "Le matricule " + dto.matricule() + " est deja utilise.");
+        }
+
+        Employe employe = new Employe(null, dto.matricule(), dto.nom(), dto.prenom(),
+                dto.dateNaissance(), null, 0, dto.telephone(), dto.email(), dto.numCnps(),
+                null, dto.dateEmbauche(), StatutEmploye.ACTIF, false);
+        Employe enregistre = employeRepository.save(employe);
+
+        Contrat contrat = new Contrat(null, enregistre.id(), dto.typeContrat(),
+                dto.dateEmbauche(), dto.dateFinContrat(), dto.salaireBase(), dto.poste(),
+                dto.service(), null, true);
+        contratRepository.save(contrat);
+
+        auditService.journaliser(session, "CREATION_EMPLOYE", "EMPLOYE", enregistre.id(),
+                null, enregistre.matricule(), "Creation de " + enregistre.nomComplet());
+        return EmployeDto.depuis(enregistre);
+    }
+
+    public void archiver(long employeId, Session session) {
+        if (session == null) {
+            throw new DonneesInvalidesException("Vous devez etre connecte pour archiver un employe.");
+        }
+        Employe employe = employeRepository.findById(employeId)
+                .orElseThrow(() -> new DonneesInvalidesException("Employe introuvable."));
+        Employe archive = employe.archiver();
+        employeRepository.save(archive);
+        auditService.journaliser(session, "ARCHIVAGE_EMPLOYE", "EMPLOYE", employeId,
+                employe.statut().name(), archive.statut().name(),
+                "Archivage de " + employe.nomComplet());
+    }
+}

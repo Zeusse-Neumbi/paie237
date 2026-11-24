@@ -1,0 +1,78 @@
+package cm.paie237.application.service;
+
+import cm.paie237.application.dto.EmployeDto;
+import cm.paie237.application.dto.NouvelEmployeDto;
+import cm.paie237.domain.exception.DonneesInvalidesException;
+import cm.paie237.domain.model.TypeContrat;
+import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.security.Session;
+import cm.paie237.infrastructure.persistence.Database;
+import cm.paie237.infrastructure.persistence.DatabaseSeeder;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
+import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EmployeServiceTest {
+
+    @TempDir
+    Path dossier;
+
+    @Test
+    void creeUnEmployeAvecSonContratEtRefuseLesDoublons() {
+        Database database = new Database(dossier.resolve("employes.db"));
+        database.initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+
+        EmployeService service = new EmployeService(
+                new JdbcEmployeRepository(database),
+                new JdbcContratRepository(database),
+                new AuditService(new JdbcJournalAuditRepository(database))
+        );
+        Utilisateur admin = new JdbcUtilisateurRepository(database)
+                .findByLogin("admin").orElseThrow();
+        Session session = new Session(admin, Instant.now());
+
+        EmployeDto cree = service.creer(dto("MAT-100", "NGONO", "Marie"), session);
+
+        assertThat(cree.id()).isNotNull();
+        assertThat(service.listerActifs()).hasSize(1);
+
+        assertThatThrownBy(() -> service.creer(dto("MAT-100", "MBALLA", "Jean"), session))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining("MAT-100");
+
+        service.archiver(cree.id(), session);
+        assertThat(service.listerActifs()).isEmpty();
+    }
+
+    private static NouvelEmployeDto dto(String matricule, String nom, String prenom) {
+        return new NouvelEmployeDto(
+                matricule,
+                nom,
+                prenom,
+                null,
+                "699 00 00 00",
+                "test@paie237.cm",
+                "CNPS-TEST",
+                LocalDate.of(2026, 1, 5),
+                TypeContrat.CDI,
+                null,
+                new BigDecimal("300000"),
+                "Comptable",
+                "Comptabilite"
+        );
+    }
+}

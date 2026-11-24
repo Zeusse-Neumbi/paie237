@@ -1,0 +1,57 @@
+package cm.paie237.domain.model;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.Objects;
+
+/**
+ * Contrat de travail. Le salaire de base est porte par le contrat, jamais par l'employe,
+ * afin de conserver l'historique des augmentations.
+ */
+public record Contrat(
+        Long id,
+        Long employeId,
+        TypeContrat type,
+        LocalDate dateDebut,
+        LocalDate dateFin,
+        BigDecimal salaireBase,
+        String poste,
+        String service,
+        String categorie,
+        boolean actif
+) {
+
+    public Contrat {
+        Objects.requireNonNull(employeId, "L'employe est obligatoire.");
+        Objects.requireNonNull(type, "Le type de contrat est obligatoire.");
+        Objects.requireNonNull(dateDebut, "La date de debut est obligatoire.");
+        Objects.requireNonNull(salaireBase, "Le salaire de base est obligatoire.");
+        if (salaireBase.signum() <= 0) {
+            throw new IllegalArgumentException("Le salaire de base doit etre strictement positif.");
+        }
+        if (dateFin != null && dateFin.isBefore(dateDebut)) {
+            throw new IllegalArgumentException("La date de fin ne peut pas preceder la date de debut.");
+        }
+        if (type.exigeDateFin() && dateFin == null) {
+            throw new IllegalArgumentException("Un contrat CDD doit avoir une date de fin.");
+        }
+        salaireBase = salaireBase.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    public boolean estActifPour(LocalDate date) {
+        return actif
+                && !dateDebut.isAfter(date)
+                && (dateFin == null || !dateFin.isBefore(date));
+    }
+
+    public Contrat avecId(long nouvelId) {
+        return new Contrat(nouvelId, employeId, type, dateDebut, dateFin, salaireBase,
+                poste, service, categorie, actif);
+    }
+
+    public Contrat desactiver() {
+        return new Contrat(id, employeId, type, dateDebut, dateFin, salaireBase,
+                poste, service, categorie, false);
+    }
+}
