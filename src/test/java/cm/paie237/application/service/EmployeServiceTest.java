@@ -1,5 +1,8 @@
 package cm.paie237.application.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.application.dto.NouvelEmployeDto;
 import cm.paie237.domain.exception.DonneesInvalidesException;
@@ -13,17 +16,13 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class EmployeServiceTest {
 
@@ -39,10 +38,9 @@ class EmployeServiceTest {
         EmployeService service = new EmployeService(
                 new JdbcEmployeRepository(database),
                 new JdbcContratRepository(database),
-                new AuditService(new JdbcJournalAuditRepository(database))
-        );
-        Utilisateur admin = new JdbcUtilisateurRepository(database)
-                .findByLogin("admin").orElseThrow();
+                new AuditService(new JdbcJournalAuditRepository(database)));
+        Utilisateur admin =
+                new JdbcUtilisateurRepository(database).findByLogin("admin").orElseThrow();
         Session session = new Session(admin, Instant.now());
 
         EmployeDto cree = service.creer(dto("MAT-100", "NGONO", "Marie"), session);
@@ -54,7 +52,7 @@ class EmployeServiceTest {
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("MAT-100");
 
-        service.archiver(cree.id(), session);
+        service.archiver(Objects.requireNonNull(cree.id(), "Identifiant employe"), session);
         assertThat(service.listerActifs()).isEmpty();
     }
 
@@ -72,7 +70,6 @@ class EmployeServiceTest {
                 null,
                 new BigDecimal("300000"),
                 "Comptable",
-                "Comptabilite"
-        );
+                "Comptabilite");
     }
 }

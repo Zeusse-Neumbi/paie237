@@ -1,8 +1,5 @@
 package cm.paie237.infrastructure.persistence;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -10,6 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Jeu de demonstration pour le squelette : trois employes, leurs contrats, la periode
@@ -28,37 +28,84 @@ public final class DemoDataSeeder {
     public void initialiser() {
         database.enTransaction(connection -> {
             if (compter(connection, "employe") > 0) {
-                return null;
+                return Boolean.TRUE;
             }
 
-            long premiere = insererEmploye(connection, "MAT-001", "NGONO", "Marie", "F", 2,
-                    "699 00 00 01", "marie.ngono@paie237.cm", "CNPS-001",
+            long premiere = insererEmploye(
+                    connection,
+                    "MAT-001",
+                    "NGONO",
+                    "Marie",
+                    "F",
+                    2,
+                    "699 00 00 01",
+                    "marie.ngono@paie237.cm",
+                    "CNPS-001",
                     LocalDate.of(2024, 1, 15));
-            long deuxieme = insererEmploye(connection, "MAT-002", "MBALLA", "Jean", "M", 1,
-                    "699 00 00 02", "jean.mballa@paie237.cm", "CNPS-002",
+            long deuxieme = insererEmploye(
+                    connection,
+                    "MAT-002",
+                    "MBALLA",
+                    "Jean",
+                    "M",
+                    1,
+                    "699 00 00 02",
+                    "jean.mballa@paie237.cm",
+                    "CNPS-002",
                     LocalDate.of(2023, 6, 1));
-            long troisieme = insererEmploye(connection, "MAT-003", "FOTSO", "Alice", "F", 0,
-                    "699 00 00 03", "alice.fotso@paie237.cm", "CNPS-003",
+            long troisieme = insererEmploye(
+                    connection,
+                    "MAT-003",
+                    "FOTSO",
+                    "Alice",
+                    "F",
+                    0,
+                    "699 00 00 03",
+                    "alice.fotso@paie237.cm",
+                    "CNPS-003",
                     LocalDate.of(2025, 3, 10));
 
-            insererContrat(connection, premiere, LocalDate.of(2024, 1, 15),
-                    new BigDecimal("300000"), "Comptable", "Comptabilite");
-            insererContrat(connection, deuxieme, LocalDate.of(2023, 6, 1),
-                    new BigDecimal("900000"), "Directeur financier", "Direction");
-            insererContrat(connection, troisieme, LocalDate.of(2025, 3, 10),
-                    new BigDecimal("450000"), "Gestionnaire de paie", "Ressources humaines");
+            insererContrat(
+                    connection,
+                    premiere,
+                    LocalDate.of(2024, 1, 15),
+                    new BigDecimal("300000"),
+                    "Comptable",
+                    "Comptabilite");
+            insererContrat(
+                    connection,
+                    deuxieme,
+                    LocalDate.of(2023, 6, 1),
+                    new BigDecimal("900000"),
+                    "Directeur financier",
+                    "Direction");
+            insererContrat(
+                    connection,
+                    troisieme,
+                    LocalDate.of(2025, 3, 10),
+                    new BigDecimal("450000"),
+                    "Gestionnaire de paie",
+                    "Ressources humaines");
 
             long periode = assurerPeriodeCourante(connection);
             insererPrime(connection, premiere, periode);
 
             LOG.info("Jeu de demonstration insere : 3 employes, 3 contrats, periode courante.");
-            return null;
+            return Boolean.TRUE;
         });
     }
 
-    private static long insererEmploye(Connection connection, String matricule, String nom,
-                                       String prenom, String sexe, int enfants, String telephone,
-                                       String email, String numCnps, LocalDate embauche)
+    private static long insererEmploye(
+            Connection connection,
+            String matricule,
+            String nom,
+            String prenom,
+            String sexe,
+            int enfants,
+            String telephone,
+            String email,
+            String numCnps,
+            LocalDate embauche)
             throws SQLException {
         String sql = """
                 INSERT INTO employe (matricule, nom, prenom, sexe, nombre_enfants, telephone,
@@ -80,8 +127,13 @@ public final class DemoDataSeeder {
         return dernierId(connection);
     }
 
-    private static void insererContrat(Connection connection, long employeId, LocalDate dateDebut,
-                                       BigDecimal salaire, String poste, String service)
+    private static void insererContrat(
+            Connection connection,
+            long employeId,
+            LocalDate dateDebut,
+            BigDecimal salaire,
+            String poste,
+            String service)
             throws SQLException {
         String sql = """
                 INSERT INTO contrat (employe_id, type, date_debut, salaire_base, poste, service, actif)
@@ -98,9 +150,9 @@ public final class DemoDataSeeder {
     }
 
     private static long assurerPeriodeCourante(Connection connection) throws SQLException {
-        YearMonth mois = YearMonth.now();
-        try (PreparedStatement recherche = connection.prepareStatement(
-                "SELECT id FROM periode_paie WHERE annee = ? AND mois = ?")) {
+        YearMonth mois = YearMonth.now(ZoneId.systemDefault());
+        try (PreparedStatement recherche =
+                connection.prepareStatement("SELECT id FROM periode_paie WHERE annee = ? AND mois = ?")) {
             recherche.setInt(1, mois.getYear());
             recherche.setInt(2, mois.getMonthValue());
             try (ResultSet resultSet = recherche.executeQuery()) {
@@ -124,8 +176,7 @@ public final class DemoDataSeeder {
         return dernierId(connection);
     }
 
-    private static void insererPrime(Connection connection, long employeId, long periodeId)
-            throws SQLException {
+    private static void insererPrime(Connection connection, long employeId, long periodeId) throws SQLException {
         if (compter(connection, "element_paie") > 0) {
             return;
         }
@@ -145,7 +196,7 @@ public final class DemoDataSeeder {
 
     private static int compter(Connection connection, String table) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM " + table);
-             ResultSet resultSet = statement.executeQuery()) {
+                ResultSet resultSet = statement.executeQuery()) {
             resultSet.next();
             return resultSet.getInt(1);
         }
@@ -153,7 +204,7 @@ public final class DemoDataSeeder {
 
     private static long dernierId(Connection connection) throws SQLException {
         try (var statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery("SELECT last_insert_rowid()")) {
+                ResultSet resultSet = statement.executeQuery("SELECT last_insert_rowid()")) {
             if (!resultSet.next()) {
                 throw new SQLException("Identifiant genere introuvable.");
             }

@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Controleur de l'ecran de connexion. */
+@SuppressWarnings({"NullAway.Init", "UnusedMethod"})
 public final class LoginController {
 
     private static final Logger LOG = LoggerFactory.getLogger(LoginController.class);
@@ -33,8 +34,7 @@ public final class LoginController {
     @FXML
     private Button connexionButton;
 
-    public LoginController(Navigation navigation,
-                           AuthentificationService authentificationService) {
+    public LoginController(Navigation navigation, AuthentificationService authentificationService) {
         this.navigation = navigation;
         this.authentificationService = authentificationService;
     }
@@ -50,8 +50,7 @@ public final class LoginController {
         messageLabel.setText("");
         connexionButton.setDisable(true);
         try {
-            Session session = authentificationService.connecter(loginField.getText(),
-                    motDePasseField.getText());
+            Session session = authentificationService.connecter(loginField.getText(), motDePasseField.getText());
             navigation.afficherTableauDeBord(session);
         } catch (AuthentificationException ex) {
             messageLabel.setText(ex.getMessage());

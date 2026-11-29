@@ -2,15 +2,15 @@ package cm.paie237.infrastructure.persistence;
 
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.security.MotDePasseHasher;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Donnees de reference initiales : entreprise, parametres versionnes, bareme IRPP et
@@ -33,20 +33,16 @@ public final class DatabaseSeeder {
     }
 
     public void initialiser() {
-        String motDePasseAdmin = System.getenv().getOrDefault("PAIE237_ADMIN_PASSWORD",
-                ADMIN_PAR_DEFAUT);
-        String motDePasseComptable = System.getenv().getOrDefault("PAIE237_COMPTABLE_PASSWORD",
-                COMPTABLE_PAR_DEFAUT);
+        String motDePasseAdmin = System.getenv().getOrDefault("PAIE237_ADMIN_PASSWORD", ADMIN_PAR_DEFAUT);
+        String motDePasseComptable = System.getenv().getOrDefault("PAIE237_COMPTABLE_PASSWORD", COMPTABLE_PAR_DEFAUT);
         database.enTransaction(connection -> {
             assurerEntreprise(connection);
             assurerParametresPaie(connection);
             assurerParametresApp(connection);
             assurerBaremeIrpp(connection);
-            assurerUtilisateur(connection, "admin", motDePasseAdmin,
-                    "Administrateur PAIE 237", Role.ADMIN);
-            assurerUtilisateur(connection, "comptable", motDePasseComptable,
-                    "Comptable PAIE 237", Role.COMPTABLE);
-            return null;
+            assurerUtilisateur(connection, "admin", motDePasseAdmin, "Administrateur PAIE 237", Role.ADMIN);
+            assurerUtilisateur(connection, "comptable", motDePasseComptable, "Comptable PAIE 237", Role.COMPTABLE);
+            return Boolean.TRUE;
         });
         LOG.info("Donnees de reference initialisees.");
     }
@@ -82,22 +78,57 @@ public final class DatabaseSeeder {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            ajouterParametre(statement, "CNPS_PENSION", "CNPS - pension", "BRUT_PLAFONNE",
-                    new BigDecimal("0.042"), new BigDecimal("0.042"), 750000);
-            ajouterParametre(statement, "CNPS_PF", "CNPS - prestations familiales",
-                    "BRUT_PLAFONNE", BigDecimal.ZERO, new BigDecimal("0.07"), 750000);
-            ajouterParametre(statement, "CNPS_AT", "CNPS - accidents du travail (groupe A)",
-                    "BRUT", BigDecimal.ZERO, new BigDecimal("0.0175"), null);
-            ajouterParametre(statement, "CFC", "Credit foncier", "BRUT_ARRONDI_MILLIER",
-                    new BigDecimal("0.01"), new BigDecimal("0.015"), null);
-            ajouterParametre(statement, "FNE", "Fonds national de l'emploi", "BRUT",
-                    BigDecimal.ZERO, new BigDecimal("0.01"), null);
+            ajouterParametre(
+                    statement,
+                    "CNPS_PENSION",
+                    "CNPS - pension",
+                    "BRUT_PLAFONNE",
+                    new BigDecimal("0.042"),
+                    new BigDecimal("0.042"),
+                    750000);
+            ajouterParametre(
+                    statement,
+                    "CNPS_PF",
+                    "CNPS - prestations familiales",
+                    "BRUT_PLAFONNE",
+                    BigDecimal.ZERO,
+                    new BigDecimal("0.07"),
+                    750000);
+            ajouterParametre(
+                    statement,
+                    "CNPS_AT",
+                    "CNPS - accidents du travail (groupe A)",
+                    "BRUT",
+                    BigDecimal.ZERO,
+                    new BigDecimal("0.0175"),
+                    null);
+            ajouterParametre(
+                    statement,
+                    "CFC",
+                    "Credit foncier",
+                    "BRUT_ARRONDI_MILLIER",
+                    new BigDecimal("0.01"),
+                    new BigDecimal("0.015"),
+                    null);
+            ajouterParametre(
+                    statement,
+                    "FNE",
+                    "Fonds national de l'emploi",
+                    "BRUT",
+                    BigDecimal.ZERO,
+                    new BigDecimal("0.01"),
+                    null);
         }
     }
 
-    private static void ajouterParametre(PreparedStatement statement, String code, String libelle,
-                                         String assiette, BigDecimal tauxSalarie,
-                                         BigDecimal tauxPatronal, Integer plafond)
+    private static void ajouterParametre(
+            PreparedStatement statement,
+            String code,
+            String libelle,
+            String assiette,
+            BigDecimal tauxSalarie,
+            BigDecimal tauxPatronal,
+            @Nullable Integer plafond)
             throws SQLException {
         statement.setString(1, code);
         statement.setString(2, libelle);
@@ -120,21 +151,28 @@ public final class DatabaseSeeder {
         }
         String sql = "INSERT INTO parametre_app (cle, valeur, description) VALUES (?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            ajouterParametreApp(statement, "TAUX_CAC", "0.10",
-                    "Centimes additionnels communaux (10 % de l'IRPP)");
-            ajouterParametreApp(statement, "ABATTEMENT_FRAIS_PROFESSIONNELS", "0.30",
+            ajouterParametreApp(statement, "TAUX_CAC", "0.10", "Centimes additionnels communaux (10 % de l'IRPP)");
+            ajouterParametreApp(
+                    statement,
+                    "ABATTEMENT_FRAIS_PROFESSIONNELS",
+                    "0.30",
                     "Abattement annuel pour frais professionnels");
-            ajouterParametreApp(statement, "ABATTEMENT_ANNUEL_IRPP", "500000",
-                    "Abattement annuel avant bareme IRPP");
-            ajouterParametreApp(statement, "SEUIL_EXONERATION_IRPP", "62000",
+            ajouterParametreApp(statement, "ABATTEMENT_ANNUEL_IRPP", "500000", "Abattement annuel avant bareme IRPP");
+            ajouterParametreApp(
+                    statement,
+                    "SEUIL_EXONERATION_IRPP",
+                    "62000",
                     "Salaire brut mensuel sous lequel l'IRPP n'est pas retenu");
-            ajouterParametreApp(statement, "JOURS_OUVRABLES_MOIS", "20",
+            ajouterParametreApp(
+                    statement,
+                    "JOURS_OUVRABLES_MOIS",
+                    "20",
                     "Jours ouvrables de reference pour le calcul des absences");
         }
     }
 
-    private static void ajouterParametreApp(PreparedStatement statement, String cle,
-                                            String valeur, String description) throws SQLException {
+    private static void ajouterParametreApp(PreparedStatement statement, String cle, String valeur, String description)
+            throws SQLException {
         statement.setString(1, cle);
         statement.setString(2, valeur);
         statement.setString(3, description);
@@ -158,8 +196,8 @@ public final class DatabaseSeeder {
         }
     }
 
-    private static void ajouterTranche(PreparedStatement statement, int borneMin,
-                                       Integer borneMax, String taux) throws SQLException {
+    private static void ajouterTranche(
+            PreparedStatement statement, int borneMin, @Nullable Integer borneMax, String taux) throws SQLException {
         statement.setInt(1, borneMin);
         if (borneMax == null) {
             statement.setNull(2, Types.BIGINT);
@@ -172,10 +210,10 @@ public final class DatabaseSeeder {
         statement.executeBatch();
     }
 
-    private void assurerUtilisateur(Connection connection, String login, String motDePasse,
-                                    String nomComplet, Role role) throws SQLException {
-        try (PreparedStatement verification = connection.prepareStatement(
-                "SELECT 1 FROM utilisateur WHERE login = ?")) {
+    private void assurerUtilisateur(
+            Connection connection, String login, String motDePasse, String nomComplet, Role role) throws SQLException {
+        try (PreparedStatement verification =
+                connection.prepareStatement("SELECT 1 FROM utilisateur WHERE login = ?")) {
             verification.setString(1, login);
             try (ResultSet resultSet = verification.executeQuery()) {
                 if (resultSet.next()) {
@@ -195,13 +233,15 @@ public final class DatabaseSeeder {
             statement.setString(4, role.name());
             statement.executeUpdate();
         }
-        LOG.warn("Compte de demonstration cree : {} (mot de passe par defaut ou variable "
-                + "d'environnement, a changer avant toute mise en production).", login);
+        LOG.warn(
+                "Compte de demonstration cree : {} (mot de passe par defaut ou variable "
+                        + "d'environnement, a changer avant toute mise en production).",
+                login);
     }
 
     private static int compter(Connection connection, String table) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM " + table);
-             ResultSet resultSet = statement.executeQuery()) {
+                ResultSet resultSet = statement.executeQuery()) {
             resultSet.next();
             return resultSet.getInt(1);
         }

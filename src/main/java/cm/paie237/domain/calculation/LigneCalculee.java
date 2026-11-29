@@ -1,20 +1,19 @@
 package cm.paie237.domain.calculation;
 
 import cm.paie237.domain.model.SensLigne;
-
 import java.math.BigDecimal;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Ligne calculee avant figement dans un bulletin. */
 public record LigneCalculee(
         String code,
         String libelle,
         SensLigne sens,
-        BigDecimal base,
-        BigDecimal taux,
+        @Nullable BigDecimal base,
+        @Nullable BigDecimal taux,
         BigDecimal montant,
-        int ordre
-) {
+        int ordre) {
 
     public LigneCalculee {
         if (code == null || code.isBlank()) {

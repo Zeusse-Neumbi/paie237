@@ -1,7 +1,6 @@
 package cm.paie237.domain.repository;
 
 import cm.paie237.domain.model.ElementPaie;
-
 import java.util.List;
 
 /** Port de persistance des elements variables de paie. */

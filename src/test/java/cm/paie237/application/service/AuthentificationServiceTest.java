@@ -1,5 +1,9 @@
 package cm.paie237.application.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+
 import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
@@ -7,28 +11,25 @@ import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
 
 class AuthentificationServiceTest {
 
     private final BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
-    private final Clock horloge = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"),
-            ZoneOffset.UTC);
+    private final Clock horloge = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"), ZoneOffset.UTC);
     private final JournalAuditRepository auditRepository = mock(JournalAuditRepository.class);
     private final EnMemoire utilisateurs = new EnMemoire();
-    private final AuthentificationService service = new AuthentificationService(
-            utilisateurs, hasher, new AuditService(auditRepository, horloge), horloge);
+    private final AuthentificationService service =
+            new AuthentificationService(utilisateurs, hasher, new AuditService(auditRepository, horloge), horloge);
 
     @Test
     void connecteAvecUnMotDePasseValide() {
@@ -78,9 +79,17 @@ class AuthentificationServiceTest {
                 .hasMessage("Identifiants invalides.");
     }
 
-    private Utilisateur utilisateur(boolean actif, int tentatives, java.time.LocalDateTime verrou) {
-        return new Utilisateur(1L, "admin", hasher.hacher("Secret@237"), "Administrateur",
-                Role.ADMIN, actif, tentatives, verrou, null);
+    private Utilisateur utilisateur(boolean actif, int tentatives, @Nullable LocalDateTime verrou) {
+        return new Utilisateur(
+                1L,
+                "admin",
+                hasher.hacher("Secret@237"),
+                "Administrateur",
+                Role.ADMIN,
+                actif,
+                tentatives,
+                verrou,
+                null);
     }
 
     private static final class EnMemoire implements UtilisateurRepository {
@@ -88,8 +97,9 @@ class AuthentificationServiceTest {
         private long prochainId = 1;
 
         void enregistrer(Utilisateur utilisateur) {
-            utilisateurs.put(utilisateur.id(), utilisateur);
-            prochainId = Math.max(prochainId, utilisateur.id() + 1);
+            long id = Objects.requireNonNull(utilisateur.id(), "Identifiant utilisateur");
+            utilisateurs.put(id, utilisateur);
+            prochainId = Math.max(prochainId, id + 1);
         }
 
         Utilisateur courant() {
@@ -110,9 +120,7 @@ class AuthentificationServiceTest {
 
         @Override
         public Utilisateur save(Utilisateur utilisateur) {
-            Utilisateur enregistre = utilisateur.id() == null
-                    ? utilisateur.avecId(prochainId++)
-                    : utilisateur;
+            Utilisateur enregistre = utilisateur.id() == null ? utilisateur.avecId(prochainId++) : utilisateur;
             utilisateurs.put(enregistre.id(), enregistre);
             return enregistre;
         }

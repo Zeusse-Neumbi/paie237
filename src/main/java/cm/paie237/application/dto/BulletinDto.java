@@ -4,13 +4,13 @@ import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutBulletin;
-
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Vue complete d'un bulletin pour l'interface et les documents. */
 public record BulletinDto(
-        Long id,
+        @Nullable Long id,
         String numero,
         String matricule,
         String nomComplet,
@@ -25,8 +25,7 @@ public record BulletinDto(
         BigDecimal cotisationsPatronales,
         BigDecimal coutEmployeur,
         StatutBulletin statut,
-        List<LigneBulletinDto> lignes
-) {
+        List<LigneBulletinDto> lignes) {
 
     public BulletinDto {
         lignes = List.copyOf(lignes);
@@ -49,7 +48,6 @@ public record BulletinDto(
                 bulletin.cotisationsPatronales(),
                 bulletin.coutEmployeur(),
                 bulletin.statut(),
-                bulletin.lignes().stream().map(LigneBulletinDto::depuis).toList()
-        );
+                bulletin.lignes().stream().map(LigneBulletinDto::depuis).toList());
     }
 }

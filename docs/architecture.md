@@ -82,8 +82,41 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 
 ## Tests
 
-- Tests unitaires du moteur : cas de reference du rapport (T7 a T12).
-- Tests d'integration : schema SQLite, contraintes et declencheurs.
+- Tests unitaires du moteur : cas de reference du rapport (T7 a T12) et cas limites.
+- Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
+- Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
+- Mutation testing : PIT cible `domain.calculation` avec un seuil de 90 %.
 
-Les tests n'ouvrent aucune fenetre JavaFX : `mvn verify` s'execute en mode headless.
+Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode headless.
+
+## Garde-fous de build
+
+`./mvnw verify` execute, dans l'ordre :
+
+1. Maven Enforcer : Java 21, Maven 3.9+, convergence des dependances, versions figees.
+2. Compilation avec Error Prone, NullAway (JSpecify) et `-Werror`.
+3. Tests JUnit 5 et ArchUnit.
+4. Spotless (Palantir Java Format, 120 colonnes).
+5. JaCoCo : 80 % lignes / 65 % branches au global, 95 % / 85 % sur le moteur.
+6. Forbidden APIs : pas de `System.out`, pas d'API par defaut de locale ou de charset.
+7. Analyse des dependances declarees et utilisees.
+
+Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie.
+
+## Migrations
+
+Le schema est versionne par `PRAGMA user_version`. Une base neuve applique
+`db/schema.sql` ; une base existante applique les scripts listes dans
+`db/migration/index.txt`, dans l'ordre croissant. Une migration deja appliquee n'est
+jamais rejouee, et une base plus recente que l'application est refusee.
+
+## Packaging
+
+`./mvnw -Pdist package` cree une image applicative autonome dans `target/dist/` :
+
+- `target/dist/PAIE237/` sur Linux et Windows ;
+- `target/dist/PAIE237.app` sur macOS.
+
+L'image contient le runtime Java, JavaFX, SQLite et les dependances. La CI de release
+construit une archive par systeme sur chaque tag `v*`.

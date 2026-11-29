@@ -20,8 +20,7 @@ import java.util.Locale;
  */
 public final class SqlScript {
 
-    private SqlScript() {
-    }
+    private SqlScript() {}
 
     public static String lireRessource(String chemin) {
         try (InputStream flux = SqlScript.class.getResourceAsStream(chemin)) {
@@ -51,7 +50,7 @@ public final class SqlScript {
         StringBuilder courante = new StringBuilder();
         boolean dansTrigger = false;
 
-        for (String ligne : script.split("\\R")) {
+        for (String ligne : script.lines().toList()) {
             String trim = ligne.strip();
             if (trim.isEmpty()) {
                 if (dansTrigger) {

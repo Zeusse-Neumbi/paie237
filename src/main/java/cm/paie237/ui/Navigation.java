@@ -4,15 +4,14 @@ import cm.paie237.config.AppConfig;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.controller.DashboardController;
 import cm.paie237.ui.controller.LoginController;
+import java.io.IOException;
+import java.net.URL;
+import java.util.Objects;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-
-import java.io.IOException;
-import java.net.URL;
-import java.util.Objects;
 
 /** Navigation entre les ecrans et chargement des ressources FXML/CSS. */
 public final class Navigation {
@@ -43,8 +42,7 @@ public final class Navigation {
                 config.authentificationService(),
                 config.employeService(),
                 config.paieService(),
-                config.periodePaieService()
-        );
+                config.periodePaieService());
         Parent racine = charger("/cm/paie237/ui/view/dashboard.fxml", controleur);
         afficher(racine, 1280, 800);
     }
@@ -72,8 +70,8 @@ public final class Navigation {
     }
 
     private Parent charger(String chemin, Object controleur) {
-        URL ressource = Objects.requireNonNull(getClass().getResource(chemin),
-                "Ressource FXML introuvable : " + chemin);
+        URL ressource =
+                Objects.requireNonNull(getClass().getResource(chemin), "Ressource FXML introuvable : " + chemin);
         FXMLLoader loader = new FXMLLoader(ressource);
         loader.setControllerFactory(type -> controleur);
         try {
@@ -85,8 +83,7 @@ public final class Navigation {
 
     private void afficher(Parent racine, double largeur, double hauteur) {
         Scene scene = new Scene(racine, largeur, hauteur);
-        URL css = Objects.requireNonNull(getClass().getResource(CSS),
-                "Feuille de style introuvable : " + CSS);
+        URL css = Objects.requireNonNull(getClass().getResource(CSS), "Feuille de style introuvable : " + CSS);
         scene.getStylesheets().add(css.toExternalForm());
         stage.setScene(scene);
         stage.centerOnScreen();

@@ -3,10 +3,8 @@ package cm.paie237.infrastructure.persistence.jdbc;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +61,7 @@ public final class JdbcJournalAuditRepository implements JournalAuditRepository 
                     """;
             List<JournalAudit> entrees = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(sql);
-                 ResultSet resultSet = statement.executeQuery()) {
+                    ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     entrees.add(new JournalAudit(
                             resultSet.getLong("id"),
@@ -73,10 +71,9 @@ public final class JdbcJournalAuditRepository implements JournalAuditRepository 
                             Jdbc.longNullable(resultSet, "entite_id"),
                             resultSet.getString("valeur_avant"),
                             resultSet.getString("valeur_apres"),
-                            Jdbc.dateHeure(resultSet, "horodatage"),
+                            Jdbc.dateHeureObligatoire(resultSet, "horodatage"),
                             resultSet.getString("machine"),
-                            resultSet.getString("description")
-                    ));
+                            resultSet.getString("description")));
                 }
             }
             return entrees;

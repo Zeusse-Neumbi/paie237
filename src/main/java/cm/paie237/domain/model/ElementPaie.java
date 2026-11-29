@@ -2,22 +2,22 @@ package cm.paie237.domain.model;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Element variable saisi pour un employe sur une periode : prime, indemnite,
  * heure supplementaire, absence, avance, etc.
  */
 public record ElementPaie(
-        Long id,
+        @Nullable Long id,
         Long employeId,
         Long periodeId,
         Rubrique rubrique,
         int ligneNo,
         BigDecimal base,
         BigDecimal quantite,
-        BigDecimal taux,
-        BigDecimal montant
-) {
+        @Nullable BigDecimal taux,
+        BigDecimal montant) {
 
     public ElementPaie {
         Objects.requireNonNull(employeId, "L'employe est obligatoire.");
@@ -35,7 +35,6 @@ public record ElementPaie(
     }
 
     public ElementPaie avecId(long nouvelId) {
-        return new ElementPaie(nouvelId, employeId, periodeId, rubrique, ligneNo,
-                base, quantite, taux, montant);
+        return new ElementPaie(nouvelId, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant);
     }
 }

@@ -5,12 +5,12 @@ import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.TypeRubrique;
 import cm.paie237.domain.repository.ElementPaieRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Adaptateur SQLite du port {@link ElementPaieRepository}. */
 public final class JdbcElementPaieRepository implements ElementPaieRepository {
@@ -34,8 +34,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
     public List<ElementPaie> findByEmployeEtPeriode(long employeId, long periodeId) {
         return database.avecConnexion(connection -> {
             try (PreparedStatement statement = connection.prepareStatement(
-                    SELECT + " WHERE ep.employe_id = ? AND ep.periode_id = ? "
-                            + "ORDER BY r.ordre, ep.ligne_no")) {
+                    SELECT + " WHERE ep.employe_id = ? AND ep.periode_id = ? " + "ORDER BY r.ordre, ep.ligne_no")) {
                 statement.setLong(1, employeId);
                 statement.setLong(2, periodeId);
                 return lireListe(statement);
@@ -66,7 +65,8 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setLong(1, element.employeId());
                     statement.setLong(2, element.periodeId());
-                    statement.setLong(3, element.rubrique().id());
+                    statement.setLong(
+                            3, Objects.requireNonNull(element.rubrique().id(), "Rubrique sans identifiant"));
                     statement.setInt(4, element.ligneNo());
                     Jdbc.setBigDecimal(statement, 5, element.base());
                     Jdbc.setBigDecimal(statement, 6, element.quantite());
@@ -85,7 +85,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setLong(1, element.employeId());
                 statement.setLong(2, element.periodeId());
-                statement.setLong(3, element.rubrique().id());
+                statement.setLong(3, Objects.requireNonNull(element.rubrique().id(), "Rubrique sans identifiant"));
                 statement.setInt(4, element.ligneNo());
                 Jdbc.setBigDecimal(statement, 5, element.base());
                 Jdbc.setBigDecimal(statement, 6, element.quantite());
@@ -101,8 +101,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
     @Override
     public void supprimer(long id) {
         database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM element_paie WHERE id = ?")) {
+            try (PreparedStatement statement = connection.prepareStatement("DELETE FROM element_paie WHERE id = ?")) {
                 statement.setLong(1, id);
                 return statement.executeUpdate();
             }
@@ -130,8 +129,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
                 resultSet.getInt("soumis_cfc") == 1,
                 resultSet.getInt("multiple") == 1,
                 resultSet.getInt("ordre"),
-                resultSet.getInt("actif") == 1
-        );
+                resultSet.getInt("actif") == 1);
         return new ElementPaie(
                 resultSet.getLong("id"),
                 resultSet.getLong("employe_id"),
@@ -141,7 +139,6 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
                 resultSet.getBigDecimal("base"),
                 resultSet.getBigDecimal("quantite"),
                 resultSet.getBigDecimal("taux"),
-                resultSet.getBigDecimal("montant")
-        );
+                resultSet.getBigDecimal("montant"));
     }
 }

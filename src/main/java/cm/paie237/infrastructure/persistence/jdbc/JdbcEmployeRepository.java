@@ -5,12 +5,12 @@ import cm.paie237.domain.model.Sexe;
 import cm.paie237.domain.model.StatutEmploye;
 import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** Adaptateur SQLite du port {@link EmployeRepository}. */
@@ -30,8 +30,8 @@ public final class JdbcEmployeRepository implements EmployeRepository {
     @Override
     public Optional<Employe> findById(long id) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM employe WHERE id = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM employe WHERE id = ?")) {
                 statement.setLong(1, id);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     return resultSet.next() ? Optional.of(mapper(resultSet)) : Optional.empty();
@@ -43,8 +43,8 @@ public final class JdbcEmployeRepository implements EmployeRepository {
     @Override
     public Optional<Employe> findByMatricule(String matricule) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM employe WHERE matricule = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM employe WHERE matricule = ?")) {
                 statement.setString(1, matricule);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     return resultSet.next() ? Optional.of(mapper(resultSet)) : Optional.empty();
@@ -56,8 +56,8 @@ public final class JdbcEmployeRepository implements EmployeRepository {
     @Override
     public List<Employe> findAll() {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM employe ORDER BY matricule")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM employe ORDER BY matricule")) {
                 return lireListe(statement);
             }
         });
@@ -66,9 +66,8 @@ public final class JdbcEmployeRepository implements EmployeRepository {
     @Override
     public List<Employe> findActifs() {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM employe "
-                            + "WHERE archive = 0 AND statut = 'ACTIF' ORDER BY nom, prenom")) {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT " + COLONNES + " FROM employe "
+                    + "WHERE archive = 0 AND statut = 'ACTIF' ORDER BY nom, prenom")) {
                 return lireListe(statement);
             }
         });
@@ -76,13 +75,12 @@ public final class JdbcEmployeRepository implements EmployeRepository {
 
     @Override
     public List<Employe> rechercher(String terme) {
-        String motif = "%" + terme.toLowerCase() + "%";
+        String motif = "%" + terme.toLowerCase(Locale.ROOT) + "%";
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM employe "
-                            + "WHERE archive = 0 AND (LOWER(matricule) LIKE ? "
-                            + "OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?) "
-                            + "ORDER BY nom, prenom")) {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT " + COLONNES + " FROM employe "
+                    + "WHERE archive = 0 AND (LOWER(matricule) LIKE ? "
+                    + "OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?) "
+                    + "ORDER BY nom, prenom")) {
                 statement.setString(1, motif);
                 statement.setString(2, motif);
                 statement.setString(3, motif);
@@ -160,19 +158,18 @@ public final class JdbcEmployeRepository implements EmployeRepository {
                 resultSet.getString("email"),
                 resultSet.getString("num_cnps"),
                 resultSet.getString("num_contribuable"),
-                Jdbc.date(resultSet, "date_embauche"),
+                Jdbc.dateObligatoire(resultSet, "date_embauche"),
                 StatutEmploye.valueOf(resultSet.getString("statut")),
-                resultSet.getInt("archive") == 1
-        );
+                resultSet.getInt("archive") == 1);
     }
 
-    private static void remplir(PreparedStatement statement, Employe employe, int index)
-            throws SQLException {
+    private static void remplir(PreparedStatement statement, Employe employe, int index) throws SQLException {
         statement.setString(index, employe.matricule());
         statement.setString(index + 1, employe.nom());
         statement.setString(index + 2, employe.prenom());
         Jdbc.setDate(statement, index + 3, employe.dateNaissance());
-        statement.setString(index + 4, employe.sexe() == null ? null : employe.sexe().name());
+        statement.setString(
+                index + 4, employe.sexe() == null ? null : employe.sexe().name());
         statement.setInt(index + 5, employe.nombreEnfants());
         statement.setString(index + 6, employe.telephone());
         statement.setString(index + 7, employe.email());

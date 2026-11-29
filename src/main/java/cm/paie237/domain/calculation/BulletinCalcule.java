@@ -26,8 +26,7 @@ public record BulletinCalcule(
         BigDecimal netAPayer,
         BigDecimal cotisationsPatronales,
         BigDecimal coutEmployeur,
-        List<LigneCalculee> lignes
-) {
+        List<LigneCalculee> lignes) {
 
     public BulletinCalcule {
         brut = nonNegatif(brut, "brut");

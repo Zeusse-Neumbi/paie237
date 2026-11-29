@@ -6,10 +6,22 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Compilation et tests
-    runs-on: ubuntu-latest
+    name: Verification (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Recuperer le depot
         uses: actions/checkout@v4
@@ -22,12 +34,21 @@ jobs:
           cache: maven
 
       - name: Verifier
-        run: mvn -B -ntp verify
+        shell: bash
+        run: ./mvnw -B -ntp verify
 
-      - name: Publier le rapport de couverture
+      - name: Publier les rapports de tests en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-${{ matrix.os }}
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Publier la couverture
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jacoco-report
+          name: jacoco-${{ matrix.os }}
           path: target/site/jacoco/
           if-no-files-found: ignore

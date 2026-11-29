@@ -1,7 +1,6 @@
 package cm.paie237.domain.repository;
 
 import cm.paie237.domain.model.Utilisateur;
-
 import java.util.Optional;
 
 /** Port de persistance des comptes applicatifs. */

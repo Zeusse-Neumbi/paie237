@@ -4,9 +4,6 @@ import cm.paie237.domain.calculation.ReferentielPaie;
 import cm.paie237.domain.calculation.TrancheIRPP;
 import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.infrastructure.persistence.Database;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,6 +14,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Charge le referentiel versionne applicable a une date. En cas de referentiel
@@ -27,8 +28,7 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
 
     private static final Logger LOG = LoggerFactory.getLogger(JdbcReferentielRepository.class);
 
-    private static final String[] CODES_REQUIS =
-            {"CNPS_PENSION", "CNPS_PF", "CNPS_AT", "CFC", "FNE"};
+    private static final String[] CODES_REQUIS = {"CNPS_PENSION", "CNPS_PF", "CNPS_AT", "CFC", "FNE"};
 
     private final Database database;
 
@@ -46,8 +46,7 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
         }
     }
 
-    private static ReferentielPaie construire(java.sql.Connection connection, LocalDate date)
-            throws SQLException {
+    private static ReferentielPaie construire(java.sql.Connection connection, LocalDate date) throws SQLException {
         Map<String, Parametre> parametres = lireParametres(connection, date);
         for (String code : CODES_REQUIS) {
             if (!parametres.containsKey(code)) {
@@ -63,11 +62,11 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
             return ReferentielPaie.reference2026();
         }
 
-        Parametre pension = parametres.get("CNPS_PENSION");
-        Parametre prestations = parametres.get("CNPS_PF");
-        Parametre accidents = parametres.get("CNPS_AT");
-        Parametre cfc = parametres.get("CFC");
-        Parametre fne = parametres.get("FNE");
+        Parametre pension = Objects.requireNonNull(parametres.get("CNPS_PENSION"), "Parametre CNPS_PENSION absent");
+        Parametre prestations = Objects.requireNonNull(parametres.get("CNPS_PF"), "Parametre CNPS_PF absent");
+        Parametre accidents = Objects.requireNonNull(parametres.get("CNPS_AT"), "Parametre CNPS_AT absent");
+        Parametre cfc = Objects.requireNonNull(parametres.get("CFC"), "Parametre CFC absent");
+        Parametre fne = Objects.requireNonNull(parametres.get("FNE"), "Parametre FNE absent");
 
         return new ReferentielPaie(
                 pension.tauxSalarie(),
@@ -83,12 +82,11 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
                 decimal(app, "ABATTEMENT_ANNUEL_IRPP", "500000"),
                 decimal(app, "SEUIL_EXONERATION_IRPP", "62000"),
                 Integer.parseInt(app.getOrDefault("JOURS_OUVRABLES_MOIS", "20")),
-                bareme
-        );
+                bareme);
     }
 
-    private static Map<String, Parametre> lireParametres(java.sql.Connection connection,
-                                                         LocalDate date) throws SQLException {
+    private static Map<String, Parametre> lireParametres(java.sql.Connection connection, LocalDate date)
+            throws SQLException {
         String sql = """
                 SELECT code, taux_salarie, taux_patronal, plafond, date_debut
                 FROM parametre_paie
@@ -102,21 +100,21 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
             statement.setString(2, date.toString());
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    parametres.putIfAbsent(resultSet.getString("code"), new Parametre(
-                            resultSet.getBigDecimal("taux_salarie"),
-                            resultSet.getBigDecimal("taux_patronal"),
-                            Jdbc.intNullable(resultSet, "plafond")));
+                    parametres.putIfAbsent(
+                            resultSet.getString("code"),
+                            new Parametre(
+                                    resultSet.getBigDecimal("taux_salarie"),
+                                    resultSet.getBigDecimal("taux_patronal"),
+                                    Jdbc.intNullable(resultSet, "plafond")));
                 }
             }
         }
         return parametres;
     }
 
-    private static Map<String, String> lireParametresApp(java.sql.Connection connection)
-            throws SQLException {
+    private static Map<String, String> lireParametresApp(java.sql.Connection connection) throws SQLException {
         Map<String, String> parametres = new HashMap<>();
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT cle, valeur FROM parametre_app")) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT cle, valeur FROM parametre_app")) {
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     parametres.put(resultSet.getString("cle"), resultSet.getString("valeur"));
@@ -126,8 +124,7 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
         return parametres;
     }
 
-    private static List<TrancheIRPP> lireBareme(java.sql.Connection connection, LocalDate date)
-            throws SQLException {
+    private static List<TrancheIRPP> lireBareme(java.sql.Connection connection, LocalDate date) throws SQLException {
         String sql = """
                 SELECT borne_min, borne_max, taux
                 FROM bareme_irpp
@@ -143,8 +140,7 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
                     tranches.add(new TrancheIRPP(
                             resultSet.getBigDecimal("borne_min"),
                             resultSet.getBigDecimal("borne_max"),
-                            resultSet.getBigDecimal("taux")
-                    ));
+                            resultSet.getBigDecimal("taux")));
                 }
             }
         }
@@ -155,6 +151,8 @@ public final class JdbcReferentielRepository implements ReferentielRepository {
         return new BigDecimal(parametres.getOrDefault(cle, defaut));
     }
 
-    private record Parametre(BigDecimal tauxSalarie, BigDecimal tauxPatronal, Integer plafond) {
-    }
+    private record Parametre(
+            BigDecimal tauxSalarie,
+            BigDecimal tauxPatronal,
+            @Nullable Integer plafond) {}
 }

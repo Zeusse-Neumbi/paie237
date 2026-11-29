@@ -4,12 +4,12 @@ import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.TypeRubrique;
 import cm.paie237.domain.repository.RubriqueRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** Adaptateur SQLite du port {@link RubriqueRepository}. */
@@ -28,9 +28,9 @@ public final class JdbcRubriqueRepository implements RubriqueRepository {
     @Override
     public Optional<Rubrique> findByCode(String code) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM rubrique WHERE code = ?")) {
-                statement.setString(1, code.toUpperCase());
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM rubrique WHERE code = ?")) {
+                statement.setString(1, code.toUpperCase(Locale.ROOT));
                 try (ResultSet resultSet = statement.executeQuery()) {
                     return resultSet.next() ? Optional.of(mapper(resultSet)) : Optional.empty();
                 }
@@ -65,7 +65,6 @@ public final class JdbcRubriqueRepository implements RubriqueRepository {
                 resultSet.getInt("soumis_cfc") == 1,
                 resultSet.getInt("multiple") == 1,
                 resultSet.getInt("ordre"),
-                resultSet.getInt("actif") == 1
-        );
+                resultSet.getInt("actif") == 1);
     }
 }

@@ -4,7 +4,6 @@ import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.TypeContrat;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -96,14 +95,13 @@ public final class JdbcContratRepository implements ContratRepository {
                 resultSet.getLong("id"),
                 resultSet.getLong("employe_id"),
                 TypeContrat.valueOf(resultSet.getString("type")),
-                Jdbc.date(resultSet, "date_debut"),
+                Jdbc.dateObligatoire(resultSet, "date_debut"),
                 Jdbc.date(resultSet, "date_fin"),
                 resultSet.getBigDecimal("salaire_base"),
                 resultSet.getString("poste"),
                 resultSet.getString("service"),
                 resultSet.getString("categorie"),
-                resultSet.getInt("actif") == 1
-        );
+                resultSet.getInt("actif") == 1);
     }
 
     private static void remplir(PreparedStatement statement, Contrat contrat) throws SQLException {

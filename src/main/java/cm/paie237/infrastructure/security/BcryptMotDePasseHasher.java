@@ -30,8 +30,7 @@ public final class BcryptMotDePasseHasher implements MotDePasseHasher {
 
     @Override
     public boolean verifier(String motDePasseEnClair, String hash) {
-        if (motDePasseEnClair == null || motDePasseEnClair.isEmpty()
-                || hash == null || hash.isBlank()) {
+        if (motDePasseEnClair == null || motDePasseEnClair.isEmpty() || hash == null || hash.isBlank()) {
             return false;
         }
         try {

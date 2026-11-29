@@ -2,6 +2,7 @@ package cm.paie237.domain.model;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Ligne figee d'un bulletin : la base, le taux et le montant sont conserves. */
 public record LigneBulletin(
@@ -9,10 +10,9 @@ public record LigneBulletin(
         String libelle,
         SensLigne sens,
         BigDecimal base,
-        BigDecimal taux,
+        @Nullable BigDecimal taux,
         BigDecimal montant,
-        int ordre
-) {
+        int ordre) {
 
     public LigneBulletin {
         if (codeRubrique == null || codeRubrique.isBlank()) {

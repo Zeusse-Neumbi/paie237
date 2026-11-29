@@ -2,9 +2,9 @@ package cm.paie237.domain.security;
 
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
-
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Session ouverte apres une authentification reussie. */
 public record Session(Utilisateur utilisateur, Instant ouverteLe) {
@@ -14,7 +14,7 @@ public record Session(Utilisateur utilisateur, Instant ouverteLe) {
         Objects.requireNonNull(ouverteLe, "La date d'ouverture est obligatoire.");
     }
 
-    public Long utilisateurId() {
+    public @Nullable Long utilisateurId() {
         return utilisateur.id();
     }
 

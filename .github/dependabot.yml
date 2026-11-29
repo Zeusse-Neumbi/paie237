@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      test:
+        patterns:
+          - org.junit*
+          - org.assertj*
+          - org.mockito*
+          - com.tngtech.archunit*
+      quality:
+        patterns:
+          - com.google.errorprone*
+          - com.uber.nullaway*
+          - com.diffplug.spotless*
+          - org.jacoco*
+          - org.pitest*
+          - de.thetaphi*
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

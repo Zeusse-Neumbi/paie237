@@ -4,23 +4,23 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Contrat de travail. Le salaire de base est porte par le contrat, jamais par l'employe,
  * afin de conserver l'historique des augmentations.
  */
 public record Contrat(
-        Long id,
+        @Nullable Long id,
         Long employeId,
         TypeContrat type,
         LocalDate dateDebut,
-        LocalDate dateFin,
+        @Nullable LocalDate dateFin,
         BigDecimal salaireBase,
-        String poste,
-        String service,
-        String categorie,
-        boolean actif
-) {
+        @Nullable String poste,
+        @Nullable String service,
+        @Nullable String categorie,
+        boolean actif) {
 
     public Contrat {
         Objects.requireNonNull(employeId, "L'employe est obligatoire.");
@@ -40,18 +40,15 @@ public record Contrat(
     }
 
     public boolean estActifPour(LocalDate date) {
-        return actif
-                && !dateDebut.isAfter(date)
-                && (dateFin == null || !dateFin.isBefore(date));
+        return actif && !dateDebut.isAfter(date) && (dateFin == null || !dateFin.isBefore(date));
     }
 
     public Contrat avecId(long nouvelId) {
-        return new Contrat(nouvelId, employeId, type, dateDebut, dateFin, salaireBase,
-                poste, service, categorie, actif);
+        return new Contrat(
+                nouvelId, employeId, type, dateDebut, dateFin, salaireBase, poste, service, categorie, actif);
     }
 
     public Contrat desactiver() {
-        return new Contrat(id, employeId, type, dateDebut, dateFin, salaireBase,
-                poste, service, categorie, false);
+        return new Contrat(id, employeId, type, dateDebut, dateFin, salaireBase, poste, service, categorie, false);
     }
 }

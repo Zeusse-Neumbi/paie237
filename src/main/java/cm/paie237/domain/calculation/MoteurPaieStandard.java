@@ -19,14 +19,14 @@ public final class MoteurPaieStandard implements MoteurPaie {
     private final CalculateurNet calculateurNet;
 
     public MoteurPaieStandard() {
-        this(new CalculateurBrut(), new CalculateurCotisations(),
-                new CalculateurIRPP(), new CalculateurNet());
+        this(new CalculateurBrut(), new CalculateurCotisations(), new CalculateurIRPP(), new CalculateurNet());
     }
 
-    public MoteurPaieStandard(CalculateurBrut calculateurBrut,
-                              CalculateurCotisations calculateurCotisations,
-                              CalculateurIRPP calculateurIRPP,
-                              CalculateurNet calculateurNet) {
+    public MoteurPaieStandard(
+            CalculateurBrut calculateurBrut,
+            CalculateurCotisations calculateurCotisations,
+            CalculateurIRPP calculateurIRPP,
+            CalculateurNet calculateurNet) {
         this.calculateurBrut = calculateurBrut;
         this.calculateurCotisations = calculateurCotisations;
         this.calculateurIRPP = calculateurIRPP;
@@ -36,11 +36,11 @@ public final class MoteurPaieStandard implements MoteurPaie {
     @Override
     public BulletinCalcule calculer(ContextePaie contexte) {
         CalculateurBrut.ResultatBrut resultatBrut = calculateurBrut.calculer(contexte);
-        CalculateurCotisations.ResultatCotisations resultatCotisations =
-                calculateurCotisations.calculer(resultatBrut.brut(),
-                        resultatBrut.brutSoumisCnps(),
-                        resultatBrut.brutSoumisCfc(),
-                        contexte.referentiel());
+        CalculateurCotisations.ResultatCotisations resultatCotisations = calculateurCotisations.calculer(
+                resultatBrut.brut(),
+                resultatBrut.brutSoumisCnps(),
+                resultatBrut.brutSoumisCfc(),
+                contexte.referentiel());
         CalculateurIRPP.ResultatIRPP resultatIRPP = calculateurIRPP.calculer(
                 resultatBrut.brutImposable(),
                 resultatBrut.brut(),
@@ -59,8 +59,7 @@ public final class MoteurPaieStandard implements MoteurPaie {
         lignes.addAll(resultatBrut.lignes());
         lignes.addAll(resultatCotisations.lignes());
         lignes.addAll(resultatIRPP.lignes());
-        lignes.sort(Comparator.comparingInt(LigneCalculee::ordre)
-                .thenComparing(LigneCalculee::code));
+        lignes.sort(Comparator.comparingInt(LigneCalculee::ordre).thenComparing(LigneCalculee::code));
 
         return new BulletinCalcule(
                 resultatBrut.brut(),
@@ -77,7 +76,6 @@ public final class MoteurPaieStandard implements MoteurPaie {
                 resultatNet.netAPayer(),
                 resultatCotisations.cotisationsPatronales(),
                 resultatNet.coutEmployeur(),
-                lignes
-        );
+                lignes);
     }
 }

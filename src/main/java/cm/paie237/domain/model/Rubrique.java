@@ -1,12 +1,14 @@
 package cm.paie237.domain.model;
 
+import java.util.Locale;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Rubrique de paie : comportement fiscal et social d'une ligne de bulletin.
  */
 public record Rubrique(
-        Long id,
+        @Nullable Long id,
         String code,
         String libelle,
         TypeRubrique type,
@@ -15,8 +17,7 @@ public record Rubrique(
         boolean soumisCfc,
         boolean multiple,
         int ordre,
-        boolean actif
-) {
+        boolean actif) {
 
     public Rubrique {
         if (code == null || code.isBlank()) {
@@ -26,7 +27,7 @@ public record Rubrique(
             throw new IllegalArgumentException("Le libelle de rubrique est obligatoire.");
         }
         Objects.requireNonNull(type, "Le type de rubrique est obligatoire.");
-        code = code.trim().toUpperCase();
+        code = code.trim().toUpperCase(Locale.ROOT);
     }
 
     public boolean estGain() {
