@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     name: Verification (${{ matrix.os }})
+    if: vars.CI_BILLING_BLOCKED != 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:

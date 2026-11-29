@@ -3,17 +3,32 @@
 Application desktop de paie camerounaise. Java 21 + JavaFX 21 + Maven + SQLite.
 Code, packages et documentation en francais. Montants en FCFA.
 
+## Flux obligatoire
+
+1. Partir d'une issue GitHub (label `type:*`, `area:*`, `priority:*`).
+2. Creer une branche depuis `main` a jour : `feat/<issue>-<slug>`, `fix/...`,
+   `docs/...` ou `chore/...`.
+3. Implementer, tester, documenter.
+4. Lancer les gates de l'issue avec `./scripts/gates.sh`.
+5. Commit Conventional Commits, push, PR avec `Closes #<issue>`.
+6. Merge uniquement via PR (squash), puis supprimer la branche.
+
+Interdits : push direct sur `main`, force-push, merge avec un gate en echec, PR hors
+sujet. Details : `docs/pr-flow.md`.
+
 ## Commandes
 
-- Verifier tout : `./mvnw verify`
+- Gates : `./scripts/gates.sh list` puis `./scripts/gates.sh <gate>`
+- Verification complete : `./scripts/gates.sh all`
+- Verification CI locale : `./scripts/gates.sh ci`
 - Tests rapides : `./mvnw test`
 - Un test : `./mvnw test -Dtest=MoteurPaieStandardTest`
 - Formater : `./mvnw spotless:apply`
 - Lancer l'application : `./mvnw javafx:run`
-- Paquet natif (OS courant) : `./mvnw -Pdist package`
-- Mutation testing : `./mvnw -Pmutation verify`
+- Paquet natif : `./scripts/gates.sh package`
+- Mutation testing : `./scripts/gates.sh mutation`
 
-Sur Windows, remplacer `./mvnw` par `mvnw.cmd`.
+Sur Windows, utiliser `mvnw.cmd` et Git Bash pour les scripts.
 
 ## Architecture (non negociable)
 
@@ -42,20 +57,35 @@ Details : `docs/architecture.md`. Regles executees par `ArchitectureTest`.
 - Ne jamais journaliser un mot de passe, un hash ou un secret.
 - Toute operation sensible verifie la session et alimente le journal d'audit.
 
-## Conventions
+## Gates et definition of done
 
-- Noms de classes, methodes et packages en francais.
-- Tests : JUnit 5 + AssertJ ; cas du rapport nommes `t7_...`, `t8_...`.
-- Un test par regle critique ; aucun test n'ouvre de fenetre JavaFX.
-- DTO dans `application.dto` ; pas d'entites de persistance dans l'UI.
-- Documentation et commentaires en francais, sans accent dans les identifiants.
+Matrice complete : `docs/gates.md`. Chaque gate affiche `PASS`/`FAIL` et retourne un code
+non nul en cas d'echec. Ne jamais declarer une tache terminee sans avoir lance le gate et
+lu son verdict.
 
-## Definition of done
+Definition of done :
 
-1. `./mvnw verify` vert (compilation stricte, tests, ArchUnit, Spotless, JaCoCo).
+1. Le ou les gates de l'issue sont `PASS`.
 2. Test ajoute ou mis a jour pour le comportement modifie.
 3. `docs/domain-paie.md` mis a jour si une regle, un taux ou un bareme change.
-4. Aucun fichier genere, aucune base locale, aucun secret dans le diff.
+4. Documentation et `CHANGELOG.md` mis a jour si necessaire.
+5. Aucun fichier genere, aucune base locale, aucun secret dans le diff.
+
+## Versionning
+
+- `main` reste en `X.Y.Z-SNAPSHOT`.
+- Une release part de `release/vX.Y.Z`, passe par une PR, puis est taguee `vX.Y.Z`.
+- `jpackage` derive sa version de `pom.xml` ; ne pas maintenir de version en double.
+- Gate de coherence : `./scripts/gates.sh version`.
+- Procedure complete : `docs/versioning.md`.
+
+## Planning
+
+- Plan de route, epics et sous-issues : `docs/planning.md`.
+- Project GitHub : https://github.com/users/Zeusse-Neumbi/projects/6
+- Une issue doit contenir objectif, perimetre, fichiers, criteres d'acceptation, gates,
+  dependances et milestone.
+- Une PR ferme une issue (`Closes #N`). Une issue bloquee porte `status:blocked`.
 
 ## Ou chercher
 
@@ -63,6 +93,9 @@ Details : `docs/architecture.md`. Regles executees par `ArchitectureTest`.
 - Architecture : `docs/architecture.md`
 - Recettes : `docs/recipes/`
 - Decisions : `docs/adr/`
+- Gates : `docs/gates.md`
+- Flux PR : `docs/pr-flow.md`
+- Versionning : `docs/versioning.md`
 - Exemples canoniques : `CalculateurIRPP`, `JdbcEmployeRepository`, `EmployeService`,
   `EmployeDto`, `MoteurPaieStandardTest`.
 
@@ -70,17 +103,11 @@ Details : `docs/architecture.md`. Regles executees par `ArchitectureTest`.
 
 Utiliser les skills reels deja installes, ne pas en creer de nouveaux :
 
-- `java-development` : Java standard, Maven, Spotless, Error Prone, jpackage, CI.
-- `java-junit` : tests JUnit 5/AssertJ/Mockito, JaCoCo, PIT.
-- `java-docs` : Javadoc et documentation Java.
-- `java-diagnostics` : diagnostic JVM (jcmd, JFR, fuites memoire).
-- `maven-dependency-audit` : audit des dependances et vulnerabilites.
-- `java-code-review` : revue de code Java structuree.
-- `test-quality` : qualite des tests JUnit 5/AssertJ.
+- `java-development`, `java-junit`, `java-docs`, `java-diagnostics` (awesome-copilot).
+- `maven-dependency-audit`, `java-code-review`, `test-quality` (decebals).
 
-MCP disponibles : `context7` (documentation de bibliotheques), `javadocs`
-(Javadoc et sources Maven Central). `maven-indexer` est optionnel et desactive par
-defaut (indexation du cache Maven local). Configuration : `opencode.json`.
+MCP : `context7` (documentation de bibliotheques), `javadocs` (Javadoc et sources Maven
+Central), `maven-indexer` (cache Maven local, active). Configuration : `opencode.json`.
 
 ## Limites d'action
 
@@ -88,3 +115,7 @@ defaut (indexation du cache Maven local). Configuration : `opencode.json`.
 - Ne pas ajouter ou changer une dependance sans justification et verification.
 - Ne pas changer l'architecture sans ADR.
 - Ne pas modifier les resultats de reference sans demande explicite.
+- Ne pas pousser directement sur `main` ni contourner une PR.
+- La CI GitHub est configuree mais actuellement bloquee par la facturation du compte :
+  la variable `CI_BILLING_BLOCKED=true` fait sauter les jobs. Les gates locaux sont la
+  source de verite ; ne jamais affirmer qu'un check CI est vert s'il n'a pas tourne.

@@ -1,0 +1,98 @@
+name: Feature
+description: Proposer une fonctionnalite visible
+title: "feat: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Probleme utilisateur ou besoin metier.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Perimetre
+      description: Ce qui est inclus et ce qui est explicitement exclu.
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Fichiers / zones concernes
+      description: Packages, classes, ecrans, tables, documentation.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Etapes d'implementation
+      description: Decoupage suffisamment fin pour un agent.
+      value: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criteres d'acceptation
+      value: |
+        - [ ] ...
+        - [ ] Tests ajoutes.
+        - [ ] Documentation mise a jour.
+    validations:
+      required: true
+
+  - type: textarea
+    id: gates
+    attributes:
+      label: Gates
+      value: |
+        ./scripts/gates.sh compile
+        ./scripts/gates.sh tests
+        ./scripts/gates.sh coverage
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Zone
+      options: [Domain, Persistence, UI, Build, Docs, Security, Packaging]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorite
+      options: [P0, P1, P2]
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependances
+      description: Issues bloquantes, avec numero.
+
+  - type: checkboxes
+    id: ready
+    attributes:
+      label: Definition of ready
+      options:
+        - label: Objectif et perimetre clairs
+          required: true
+        - label: Criteres d'acceptation verifiables
+          required: true
+        - label: Gates identifies
+          required: true
+        - label: Dependances identifiees
+          required: true

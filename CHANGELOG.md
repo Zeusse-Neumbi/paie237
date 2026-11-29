@@ -1,0 +1,32 @@
+# Changelog
+
+Toutes les modifications notables de PAIE 237 sont documentees ici.
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
+versionning suit [SemVer](https://semver.org/lang/fr/).
+
+## [Unreleased]
+
+### Added
+
+- Fondation agent-ready : `AGENTS.md`, glossaire paie, recettes, ADR, guide de contribution.
+- Maven Wrapper 3.9.11 et configuration Error Prone.
+- Gates executables : compilation stricte, Spotless, ArchUnit, JaCoCo, Forbidden APIs,
+  analyse des dependances, PIT et packaging.
+- Skills Java reels (awesome-copilot, decebals) avec source et licence.
+- MCPs Context7 et javadocs ; maven-indexer active pour les agents.
+- Migrations SQLite versionnees par `PRAGMA user_version`.
+- Profil `-Pdist` jpackage et workflow de release Linux/Windows/macOS.
+- Documentation de gouvernance : flux issue -> branche -> PR, gates, versionning,
+  plan de route et Project GitHub.
+
+### Changed
+
+- Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
+- Couverture minimale : 80 % lignes / 65 % branches au global, 95 % / 85 % sur le moteur.
+- Tests du moteur et du domaine etendus aux cas limites et aux references CSV.
+
+### Fixed
+
+- Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
+- Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
+- Version `jpackage` derivee automatiquement de la version Maven.

@@ -77,18 +77,36 @@ jamais en clair.
 ## Commandes
 
 ```bash
-./mvnw verify                     # build strict : tests, ArchUnit, Spotless, JaCoCo, APIs interdites
+./scripts/gates.sh list           # matrice des gates
+./scripts/gates.sh fast           # compile, format, tests, architecture, coverage
+./scripts/gates.sh all            # tous les gates + mutation + package
+./mvnw verify                     # build strict complet
 ./mvnw test                       # tests rapides
 ./mvnw test -Dtest=MoteurPaieStandardTest   # un seul test
 ./mvnw spotless:apply             # formater le code
 ./mvnw javafx:run                 # lancer l'application
-./mvnw -Pdist package             # image applicative native dans target/dist/
-./mvnw -Pmutation verify          # mutation testing PIT du moteur
+./scripts/gates.sh package        # image applicative native
+./scripts/gates.sh mutation       # mutation testing PIT du moteur
 ```
 
+Chaque gate affiche son perimetre, sa commande et un verdict `PASS`/`FAIL`.
 La compilation active Error Prone et NullAway : les bugs courants et les erreurs de
 nullabilite sont refuses au build. Le formatage est verifie par Spotless
 (Palantir Java Format, 120 colonnes).
+
+## Gouvernance
+
+- **Issue-first** : tout travail part d'une issue GitHub.
+- **PR-only** : `main` est protege ; aucune poussee directe, merge en squash via PR.
+- **Gates executables** : [`docs/gates.md`](docs/gates.md) et `./scripts/gates.sh`.
+- **Flux complet** : [`docs/pr-flow.md`](docs/pr-flow.md).
+- **Versionning** : [`docs/versioning.md`](docs/versioning.md) et [`CHANGELOG.md`](CHANGELOG.md).
+- **Plan de route** : [`docs/planning.md`](docs/planning.md).
+- **Project** : https://github.com/users/Zeusse-Neumbi/projects/6
+- **Issues** : https://github.com/Zeusse-Neumbi/paie237/issues
+
+Les formulaires d'issues sont dans `.github/ISSUE_TEMPLATE/` (epic, feature, bug, task,
+release). La PR doit contenir `Closes #<issue>` et les verdicts des gates.
 
 ## Packaging natif
 
@@ -174,27 +192,37 @@ employeur 346 350 FCFA (voir `MoteurPaieStandardTest`).
 
 GitHub Actions execute `./mvnw verify` sur Linux et Windows a chaque push et pull request
 vers `main`, puis publie les rapports Surefire et JaCoCo. Un workflow hebdomadaire execute
-PIT sur le moteur de paie. Un workflow de release construit une image applicative pour
-Linux, Windows et macOS sur chaque tag `v*`.
+PIT sur le moteur de paie. Un workflow de release verifie le tag, construit une image
+applicative pour Linux, Windows et macOS, puis publie les archives.
+
+> Le compte GitHub utilisé pour ce depot a actuellement un blocage de facturation qui
+> empeche le demarrage des jobs Actions. La variable `CI_BILLING_BLOCKED=true` fait
+> sauter les jobs au lieu de produire des echecs rouges. Les gates locaux
+> (`./scripts/gates.sh`) sont la source de verite jusqu'a resolution. Pour reactiver :
+> `gh variable set CI_BILLING_BLOCKED --body false`.
 
 ## Developpement assiste par IA
 
-- [`AGENTS.md`](AGENTS.md) : commandes, invariants metier, definition of done pour les
-  agents.
+- [`AGENTS.md`](AGENTS.md) : flux obligatoire, commandes, invariants, planning.
 - [`docs/index.md`](docs/index.md) : architecture, glossaire paie, recettes, ADR.
+- [`docs/planning.md`](docs/planning.md) : roadmap, epics, sous-issues et protocole.
+- [`docs/gates.md`](docs/gates.md) : perimetre et commande de chaque gate.
 - [`docs/domain-paie.md`](docs/domain-paie.md) : glossaire, formules, arrondis et cas de
   reference.
 - Skills installes : `java-development`, `java-junit`, `java-docs`, `java-diagnostics`,
   `maven-dependency-audit`, `java-code-review`, `test-quality`.
-- MCP configures : `context7`, `javadocs` (voir `opencode.json`) ;
-  `maven-indexer` est optionnel et desactive par defaut.
+- MCP configures : `context7`, `javadocs`, `maven-indexer` (voir `opencode.json`).
+  `maven-indexer` utilise Node 22 LTS via `scripts/mcp/maven-indexer.sh`.
 
 ## Prochains increments
 
-1. Remplacer l'adaptateur JDBC par Hibernate ORM 6 (entites JPA + mappers) tout en gardant
-   les ports `domain/repository`.
-2. CRUD complet des employes et contrats dans l'interface.
-3. Saisie des elements de paie et cycle de vie complet d'une periode (validation, cloture).
-4. Generation des bulletins PDF avec OpenPDF et export de l'etat des paies avec Apache POI.
-5. Ecran d'administration des barèmes, des utilisateurs et consultation du journal d'audit.
-6. Packaging natif avec `jpackage` et sauvegardes `VACUUM INTO`.
+Le plan detaille et les issues sont dans [`docs/planning.md`](docs/planning.md) et le
+[Project GitHub](https://github.com/users/Zeusse-Neumbi/projects/6).
+
+| Milestone | Contenu |
+|---|---|
+| v0.2.0 | CRUD employes et contrats ([#14](https://github.com/Zeusse-Neumbi/paie237/issues/14)). |
+| v0.3.0 | Saisie de paie et cycle des periodes ([#15](https://github.com/Zeusse-Neumbi/paie237/issues/15)). |
+| v0.4.0 | Bulletins PDF et exports Excel ([#16](https://github.com/Zeusse-Neumbi/paie237/issues/16)). |
+| v0.5.0 | Administration, audit et securite ([#17](https://github.com/Zeusse-Neumbi/paie237/issues/17)). |
+| v1.0.0 | Release 1.0, sauvegardes, installateurs et manuel ([#18](https://github.com/Zeusse-Neumbi/paie237/issues/18)). |

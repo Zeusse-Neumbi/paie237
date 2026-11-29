@@ -1,0 +1,67 @@
+name: Epic
+description: Un objectif large, decoupe en sous-issues
+title: "epic: "
+labels: ["type:epic"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un epic doit etre decoupe en sous-issues. Chaque sous-issue doit etre
+        executable independamment et avoir ses propres criteres d'acceptation.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+      description: Resultat attendu, mesurable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Perimetre
+      description: Ce qui est inclus, ce qui ne l'est pas.
+    validations:
+      required: true
+
+  - type: textarea
+    id: subissues
+    attributes:
+      label: Sous-issues prevues
+      description: Liste initiale ; les lier ensuite comme sub-issues GitHub.
+      value: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criteres d'acceptation de l'epic
+      value: |
+        - [ ] Toutes les sous-issues sont closes.
+        - [ ] Les gates de l'epic sont verts.
+        - [ ] La documentation et le CHANGELOG sont a jour.
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependances
+      description: Issues ou epics bloquants.
+
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options:
+        - v0.1.0
+        - v0.2.0
+        - v0.3.0
+        - v0.4.0
+        - v0.5.0
+        - v1.0.0
+    validations:
+      required: true

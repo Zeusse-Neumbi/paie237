@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
       test:
         patterns:
@@ -21,8 +21,32 @@ updates:
           - org.jacoco*
           - org.pitest*
           - de.thetaphi*
+    ignore:
+      # JavaFX majors require a newer JDK than the project baseline.
+      - dependency-name: "org.openjfx:*"
+        update-types: ["version-update:semver-major"]
+      # JUnit 6 is a separate migration.
+      - dependency-name: "org.junit*:*"
+        update-types: ["version-update:semver-major"]
+      # Logback majors are not verified against this runtime.
+      - dependency-name: "ch.qos.logback:*"
+        update-types: ["version-update:semver-major"]
+      # The Maven wrapper is upgraded manually with a full gate run.
+      - dependency-name: "org.apache.maven:apache-maven"
+      # Static analysis majors change diagnostics and need a dedicated PR.
+      - dependency-name: "com.google.errorprone:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "com.uber.nullaway:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.pitest:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      # Major action bumps are applied manually after CI is available again.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
