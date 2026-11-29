@@ -17,11 +17,10 @@
       "maven-indexer": {
         "type": "local",
         "command": [
-          "npx",
-          "-y",
-          "maven-indexer-mcp@latest"
+          "bash",
+          "scripts/mcp/maven-indexer.sh"
         ],
-        "disabled": true,
+        "disabled": false,
         "timeout": {
           "startup": 300000
         }

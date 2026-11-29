@@ -15,6 +15,7 @@ concurrency:
 jobs:
   package:
     name: Paquet (${{ matrix.os }})
+    if: vars.CI_BILLING_BLOCKED != 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -37,6 +38,22 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      - name: Verifier la version et le CHANGELOG
+        shell: bash
+        run: |
+          version="$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version)"
+          echo "project.version=$version"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            test "v$version" = "${GITHUB_REF_NAME}" || {
+              echo "Tag ${GITHUB_REF_NAME} does not match v$version"; exit 1;
+            }
+            grep -q "^## \[$version\]" CHANGELOG.md || {
+              echo "CHANGELOG.md has no section for $version"; exit 1;
+            }
+          else
+            echo "Manual dispatch: tag/version check skipped."
+          fi
 
       - name: Construire l'image applicative
         shell: bash

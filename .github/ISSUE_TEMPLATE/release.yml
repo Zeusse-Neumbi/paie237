@@ -1,0 +1,41 @@
+name: Release
+description: Preparer et publier une version
+title: "release: "
+labels: ["type:chore", "area:build", "priority:p0"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Format X.Y.Z (sans le prefixe v).
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: changes
+    attributes:
+      label: Contenu de la release
+      description: Resume des changements, issues fermees, risques.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist release
+      options:
+        - label: CHANGELOG.md complete
+          required: true
+        - label: ./scripts/gates.sh all PASS
+          required: true
+        - label: ./scripts/prepare-release.sh X.Y.Z execute
+          required: true
+        - label: PR de release relue et mergee
+          required: true
+        - label: ./scripts/tag-release.sh vX.Y.Z execute
+          required: true
+        - label: Archives Linux/Windows/macOS verifiees
+          required: true
+        - label: CHANGELOG et documentation a jour
+          required: true

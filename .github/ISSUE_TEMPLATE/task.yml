@@ -1,0 +1,61 @@
+name: Task
+description: Tache technique, documentation ou outillage
+title: "chore: "
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Etapes
+      value: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criteres d'acceptation
+      value: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: gates
+    attributes:
+      label: Gates
+      value: |
+        ./scripts/gates.sh compile
+        ./scripts/gates.sh tests
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Zone
+      options: [Build, Docs, Governance, Security, Packaging, Domain, Persistence, UI]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorite
+      options: [P0, P1, P2]
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependances

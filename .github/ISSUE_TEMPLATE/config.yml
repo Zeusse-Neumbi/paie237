@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Project roadmap
+    url: https://github.com/users/Zeusse-Neumbi/projects/6
+    about: Vue synthetique des epics, taches et priorites.
+  - name: Documentation
+    url: https://github.com/Zeusse-Neumbi/paie237/tree/main/docs
+    about: Architecture, domaine paie, gates, versionning et recettes.
+  - name: Security advisory
+    url: https://github.com/Zeusse-Neumbi/paie237/security/advisories/new
+    about: Signaler une vulnerabilite en prive.

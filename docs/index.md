@@ -6,10 +6,20 @@ Point d'entree pour les developpeurs et les agents.
 |---|---|
 | [Architecture](architecture.md) | Regle de dependance, packages, moteur, persistance, securite. |
 | [Domaine paie](domain-paie.md) | Glossaire, chaine de calcul, arrondis, source des taux, cas de reference. |
+| [Planning](planning.md) | Roadmap, epics, sous-issues, dependances et protocole d'execution. |
+| [Flux PR](pr-flow.md) | Issue -> branche -> gates -> PR -> merge. |
+| [Gates](gates.md) | Matrice des gates, commandes, criteres et mapping CI. |
+| [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
 | [Contribution](../CONTRIBUTING.md) | Branches, commits, verification, revue. |
 | [Agent guide](../AGENTS.md) | Commandes, invariants et definition of done pour les agents. |
+
+## Liens GitHub
+
+- Project : https://github.com/users/Zeusse-Neumbi/projects/6
+- Issues : https://github.com/Zeusse-Neumbi/paie237/issues
+- Pull requests : https://github.com/Zeusse-Neumbi/paie237/pulls
 
 ## Regle de mise a jour
 
@@ -17,3 +27,4 @@ Point d'entree pour les developpeurs et les agents.
 - Une modification de regle, taux, bareme ou schema met a jour `domain-paie.md`.
 - Une decision structurante ajoute un ADR.
 - Une nouvelle procedure recurrente ajoute une recette.
+- Une modification de gate ou de version met a jour `gates.md` ou `versioning.md`.

@@ -1,0 +1,71 @@
+name: Bug
+description: Signaler un comportement incorrect
+title: "fix: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: current
+    attributes:
+      label: Comportement observe
+      description: Ce qui se passe, avec message et etapes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      value: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Profils, donnees, paie concernee, contournement.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Preuves
+      description: Logs, capture, bulletin de reference. Ne pas inclure de donnees personnelles reelles.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Zone
+      options: [Domain, Persistence, UI, Build, Docs, Security, Packaging]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorite
+      options: [P0, P1, P2]
+    validations:
+      required: true
+
+  - type: textarea
+    id: gates
+    attributes:
+      label: Gates de non-regression
+      value: |
+        ./scripts/gates.sh compile
+        ./scripts/gates.sh tests
+        ./scripts/gates.sh coverage
+    validations:
+      required: true
