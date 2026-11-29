@@ -6,13 +6,13 @@ import cm.paie237.domain.model.SensLigne;
 import cm.paie237.domain.model.StatutBulletin;
 import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /** Adaptateur SQLite du port {@link BulletinRepository}. */
@@ -71,8 +71,8 @@ public final class JdbcBulletinRepository implements BulletinRepository {
     @Override
     public List<Bulletin> remplacerPourPeriode(long periodeId, List<Bulletin> bulletins) {
         return database.enTransaction(connection -> {
-            try (PreparedStatement suppression = connection.prepareStatement(
-                    "DELETE FROM bulletin WHERE periode_id = ?")) {
+            try (PreparedStatement suppression =
+                    connection.prepareStatement("DELETE FROM bulletin WHERE periode_id = ?")) {
                 suppression.setLong(1, periodeId);
                 suppression.executeUpdate();
             }
@@ -90,8 +90,8 @@ public final class JdbcBulletinRepository implements BulletinRepository {
     @Override
     public boolean existePourPeriode(long periodeId) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT COUNT(*) FROM bulletin WHERE periode_id = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT COUNT(*) FROM bulletin WHERE periode_id = ?")) {
                 statement.setLong(1, periodeId);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     resultSet.next();
@@ -101,8 +101,7 @@ public final class JdbcBulletinRepository implements BulletinRepository {
         });
     }
 
-    private static long insererEntete(Connection connection, long periodeId, Bulletin bulletin)
-            throws SQLException {
+    private static long insererEntete(Connection connection, long periodeId, Bulletin bulletin) throws SQLException {
         String sql = """
                 INSERT INTO bulletin (employe_id, periode_id, numero, brut, cotisations_salarie,
                     cfc_salarie, irpp, cac, autres_retenues, net, cotisations_patronales,
@@ -128,8 +127,8 @@ public final class JdbcBulletinRepository implements BulletinRepository {
         return Jdbc.dernierId(connection);
     }
 
-    private static void insererLignes(Connection connection, long bulletinId,
-                                      List<LigneBulletin> lignes) throws SQLException {
+    private static void insererLignes(Connection connection, long bulletinId, List<LigneBulletin> lignes)
+            throws SQLException {
         String sql = """
                 INSERT INTO ligne_bulletin (bulletin_id, code_rubrique, libelle, sens, base,
                     taux, montant, ordre)
@@ -153,10 +152,10 @@ public final class JdbcBulletinRepository implements BulletinRepository {
 
     private static Bulletin avecLignes(Connection connection, Bulletin entete) throws SQLException {
         List<LigneBulletin> lignes = new ArrayList<>();
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT code_rubrique, libelle, sens, base, taux, montant, ordre "
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT code_rubrique, libelle, sens, base, taux, montant, ordre "
                         + "FROM ligne_bulletin WHERE bulletin_id = ? ORDER BY ordre, code_rubrique")) {
-            statement.setLong(1, entete.id());
+            statement.setLong(1, Objects.requireNonNull(entete.id(), "Bulletin sans identifiant"));
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     lignes.add(new LigneBulletin(
@@ -166,15 +165,26 @@ public final class JdbcBulletinRepository implements BulletinRepository {
                             resultSet.getBigDecimal("base"),
                             resultSet.getBigDecimal("taux"),
                             resultSet.getBigDecimal("montant"),
-                            resultSet.getInt("ordre")
-                    ));
+                            resultSet.getInt("ordre")));
                 }
             }
         }
-        return new Bulletin(entete.id(), entete.employeId(), entete.periodeId(), entete.numero(),
-                entete.brut(), entete.cotisationsSalarie(), entete.cfcSalarie(), entete.irpp(),
-                entete.cac(), entete.autresRetenues(), entete.net(),
-                entete.cotisationsPatronales(), entete.coutEmployeur(), entete.statut(), lignes);
+        return new Bulletin(
+                entete.id(),
+                entete.employeId(),
+                entete.periodeId(),
+                entete.numero(),
+                entete.brut(),
+                entete.cotisationsSalarie(),
+                entete.cfcSalarie(),
+                entete.irpp(),
+                entete.cac(),
+                entete.autresRetenues(),
+                entete.net(),
+                entete.cotisationsPatronales(),
+                entete.coutEmployeur(),
+                entete.statut(),
+                lignes);
     }
 
     private static Bulletin mapper(ResultSet resultSet) throws SQLException {
@@ -193,7 +203,6 @@ public final class JdbcBulletinRepository implements BulletinRepository {
                 resultSet.getBigDecimal("cotisations_patronales"),
                 resultSet.getBigDecimal("cout_employeur"),
                 StatutBulletin.valueOf(resultSet.getString("statut")),
-                List.of()
-        );
+                List.of());
     }
 }

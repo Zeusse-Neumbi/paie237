@@ -15,8 +15,7 @@ public final class ArrondiMonetaire {
     public static final int ECHELLE_CALCUL = 4;
     private static final BigDecimal MILLE = new BigDecimal("1000");
 
-    private ArrondiMonetaire() {
-    }
+    private ArrondiMonetaire() {}
 
     /** Arrondit un montant au franc. */
     public static BigDecimal arrondir(BigDecimal montant) {

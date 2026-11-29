@@ -9,8 +9,7 @@ public record EtatPaieDto(
         BigDecimal totalBrut,
         BigDecimal totalRetenues,
         BigDecimal totalNet,
-        BigDecimal totalCoutEmployeur
-) {
+        BigDecimal totalCoutEmployeur) {
 
     public static EtatPaieDto depuis(List<BulletinDto> bulletins) {
         BigDecimal brut = BigDecimal.ZERO;

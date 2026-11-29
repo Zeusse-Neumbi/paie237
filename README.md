@@ -15,11 +15,13 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Architecture en couches et arborescence de packages | Disponible |
 | Modele du domaine (employe, contrat, periode, bulletin, rubriques) | Disponible |
 | Moteur de calcul (brut, CNPS, CFC, FNE, IRPP, CAC, net, cout employeur) | Implemente et teste |
-| Schema SQLite versionne | Disponible (`src/main/resources/db/schema.sql`) |
+| Schema SQLite versionne et migrations | Disponible (`PRAGMA user_version`) |
 | Adaptateurs de persistance JDBC/SQLite | Disponibles pour le noyau |
 | Authentification BCrypt et verrouillage apres 5 echecs | Disponible |
 | Ecran de connexion et tableau de bord JavaFX | Disponibles |
 | Journal d'audit | Disponible cote persistance et services |
+| Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
+| Packaging natif jpackage (Linux, Windows, macOS) | Disponible via `-Pdist` et la CI |
 | Generation PDF et export Excel | Increment suivant (OpenPDF, Apache POI) |
 | CRUD complet de l'interface | Increment suivant |
 
@@ -29,8 +31,9 @@ l'adaptateur JDBC sans modifier le domaine, les services ni l'interface.
 
 ## Prerequis
 
-- JDK 21 (`java -version`)
-- Maven 3.8+
+- JDK 21 (`java -version`).
+- Aucun Maven a installer : le wrapper `./mvnw` (ou `mvnw.cmd`) telecharge la version
+  epinglee 3.9.11.
 
 Aucune installation de serveur de base de donnees n'est necessaire : SQLite est embarque.
 
@@ -38,8 +41,10 @@ Aucune installation de serveur de base de donnees n'est necessaire : SQLite est 
 
 ```bash
 cd paie237
-mvn javafx:run
+./mvnw javafx:run
 ```
+
+Sur Windows, remplacer `./mvnw` par `mvnw.cmd`.
 
 Au premier demarrage, l'application :
 
@@ -72,11 +77,37 @@ jamais en clair.
 ## Commandes
 
 ```bash
-mvn test                 # tests unitaires et d'integration
-mvn verify               # tests + rapport JaCoCo dans target/site/jacoco/
-mvn javafx:run           # lancer l'application
-mvn -q clean package     # construire le jar
+./mvnw verify                     # build strict : tests, ArchUnit, Spotless, JaCoCo, APIs interdites
+./mvnw test                       # tests rapides
+./mvnw test -Dtest=MoteurPaieStandardTest   # un seul test
+./mvnw spotless:apply             # formater le code
+./mvnw javafx:run                 # lancer l'application
+./mvnw -Pdist package             # image applicative native dans target/dist/
+./mvnw -Pmutation verify          # mutation testing PIT du moteur
 ```
+
+La compilation active Error Prone et NullAway : les bugs courants et les erreurs de
+nullabilite sont refuses au build. Le formatage est verifie par Spotless
+(Palantir Java Format, 120 colonnes).
+
+## Packaging natif
+
+`./mvnw -Pdist package` produit une image applicative autonome (runtime Java inclus)
+dans `target/dist/` :
+
+- Linux/macOS : `target/dist/PAIE237/` (ou `PAIE237.app` sur macOS) ;
+- Windows : `target\dist\PAIE237\`.
+
+L'application peut ensuite etre lancee sans Java installe. Pour un installateur du systeme
+courant, surcharger le type :
+
+```bash
+./mvnw -Pdist package -Djpackage.type=DEB   # Debian/Ubuntu
+./mvnw -Pdist package -Djpackage.type=MSI   # Windows (WiX requis)
+./mvnw -Pdist package -Djpackage.type=DMG   # macOS
+```
+
+La CI publie une archive par systeme (Linux, Windows, macOS) sur chaque tag `v*`.
 
 ## Structure
 
@@ -104,6 +135,9 @@ src/main/java/cm/paie237
     |-- view/                     fichiers FXML et CSS
     `-- component/                composants reutilisables
 ```
+
+Le schema SQLite est versionne par `PRAGMA user_version` ; les migrations vivent dans
+`src/main/resources/db/migration/` et sont listees dans `index.txt`.
 
 La regle de dependance est detaillee dans [`docs/architecture.md`](docs/architecture.md).
 
@@ -138,8 +172,22 @@ employeur 346 350 FCFA (voir `MoteurPaieStandardTest`).
 
 ## Integration continue
 
-GitHub Actions execute `mvn verify` sur chaque push et pull request vers `main`, puis publie
-le rapport JaCoCo.
+GitHub Actions execute `./mvnw verify` sur Linux et Windows a chaque push et pull request
+vers `main`, puis publie les rapports Surefire et JaCoCo. Un workflow hebdomadaire execute
+PIT sur le moteur de paie. Un workflow de release construit une image applicative pour
+Linux, Windows et macOS sur chaque tag `v*`.
+
+## Developpement assiste par IA
+
+- [`AGENTS.md`](AGENTS.md) : commandes, invariants metier, definition of done pour les
+  agents.
+- [`docs/index.md`](docs/index.md) : architecture, glossaire paie, recettes, ADR.
+- [`docs/domain-paie.md`](docs/domain-paie.md) : glossaire, formules, arrondis et cas de
+  reference.
+- Skills installes : `java-development`, `java-junit`, `java-docs`, `java-diagnostics`,
+  `maven-dependency-audit`, `java-code-review`, `test-quality`.
+- MCP configures : `context7`, `javadocs` (voir `opencode.json`) ;
+  `maven-indexer` est optionnel et desactive par defaut.
 
 ## Prochains increments
 

@@ -27,12 +27,13 @@ import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.security.Session;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -50,14 +51,15 @@ public final class PaieService {
     private final MoteurPaie moteurPaie;
     private final AuditService auditService;
 
-    public PaieService(PeriodePaieRepository periodeRepository,
-                       EmployeRepository employeRepository,
-                       ContratRepository contratRepository,
-                       ElementPaieRepository elementRepository,
-                       BulletinRepository bulletinRepository,
-                       ReferentielRepository referentielRepository,
-                       MoteurPaie moteurPaie,
-                       AuditService auditService) {
+    public PaieService(
+            PeriodePaieRepository periodeRepository,
+            EmployeRepository employeRepository,
+            ContratRepository contratRepository,
+            ElementPaieRepository elementRepository,
+            BulletinRepository bulletinRepository,
+            ReferentielRepository referentielRepository,
+            MoteurPaie moteurPaie,
+            AuditService auditService) {
         this.periodeRepository = periodeRepository;
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
@@ -72,12 +74,12 @@ public final class PaieService {
         if (session == null) {
             throw new AccesRefuseException("Vous devez etre connecte pour calculer la paie.");
         }
-        PeriodePaie periode = periodeRepository.findById(periodeId)
+        PeriodePaie periode = periodeRepository
+                .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
         if (!periode.statut().accepteCalcul()) {
-            throw new RegleMetierException(
-                    "La periode " + periode.libelle() + " est " + periode.statut().name().toLowerCase()
-                            + " et ne peut plus etre calculee.");
+            throw new RegleMetierException("La periode " + periode.libelle() + " est "
+                    + periode.statut().name().toLowerCase(Locale.ROOT) + " et ne peut plus etre calculee.");
         }
 
         List<Employe> employes = employeRepository.findActifs();
@@ -90,20 +92,19 @@ public final class PaieService {
         List<Bulletin> bulletins = new ArrayList<>();
 
         for (Employe employe : employes) {
-            Optional<Contrat> contrat = contratRepository.findActifPour(employe.id(), periode.dateFin());
+            long employeId = idEmploye(employe);
+            Optional<Contrat> contrat = contratRepository.findActifPour(employeId, periode.dateFin());
             if (contrat.isEmpty()) {
-                avertissements.add("Aucun contrat actif pour " + employe.matricule()
-                        + " a la date du " + periode.dateFin() + " : employe ignore.");
+                avertissements.add("Aucun contrat actif pour " + employe.matricule() + " a la date du "
+                        + periode.dateFin() + " : employe ignore.");
                 continue;
             }
             if (employe.numCnps() == null || employe.numCnps().isBlank()) {
                 avertissements.add("Numero CNPS manquant pour " + employe.matricule() + ".");
             }
 
-            List<ElementPaie> elements = elementRepository.findByEmployeEtPeriode(
-                    employe.id(), periodeId);
-            ContextePaie contexte = new ContextePaie(employe, contrat.get(), periode, elements,
-                    referentiel);
+            List<ElementPaie> elements = elementRepository.findByEmployeEtPeriode(employeId, periodeId);
+            ContextePaie contexte = new ContextePaie(employe, contrat.get(), periode, elements, referentiel);
             BulletinCalcule calcule = moteurPaie.calculer(contexte);
 
             List<LigneBulletin> lignes = calcule.lignes().stream()
@@ -114,7 +115,7 @@ public final class PaieService {
             BigDecimal autresRetenues = calcule.autresRetenues().add(calcule.avances());
             Bulletin bulletin = new Bulletin(
                     null,
-                    employe.id(),
+                    employeId,
                     periodeId,
                     numeroBulletin(periode, employe),
                     calcule.brut(),
@@ -127,37 +128,45 @@ public final class PaieService {
                     calcule.cotisationsPatronales(),
                     calcule.coutEmployeur(),
                     StatutBulletin.CALCULE,
-                    lignes
-            );
+                    lignes);
             bulletins.add(bulletin);
         }
 
         if (bulletins.isEmpty()) {
-            throw new RegleMetierException(
-                    "Aucun bulletin n'a pu etre calcule : verifiez les contrats actifs.");
+            throw new RegleMetierException("Aucun bulletin n'a pu etre calcule : verifiez les contrats actifs.");
         }
 
         List<Bulletin> enregistres = bulletinRepository.remplacerPourPeriode(periodeId, bulletins);
         PeriodePaie periodeCalculee = periodeRepository.changerStatut(periodeId, StatutPeriode.CALCULEE);
 
         Map<Long, Employe> employesParId = new HashMap<>();
-        employes.forEach(employe -> employesParId.put(employe.id(), employe));
+        employes.forEach(employe -> employesParId.put(idEmploye(employe), employe));
         List<BulletinDto> dtos = enregistres.stream()
-                .map(bulletin -> BulletinDto.depuis(bulletin,
-                        employesParId.get(bulletin.employeId()), periodeCalculee))
+                .map(bulletin -> BulletinDto.depuis(
+                        bulletin,
+                        Objects.requireNonNull(
+                                employesParId.get(bulletin.employeId()),
+                                "Employe introuvable pour le bulletin " + bulletin.numero()),
+                        periodeCalculee))
                 .toList();
 
         EtatPaieDto etat = EtatPaieDto.depuis(dtos);
-        auditService.journaliser(session, "CALCUL_PAIE", "PERIODE_PAIE", periodeId,
-                periode.statut().name(), periodeCalculee.statut().name(),
-                "Calcul de " + periode.libelle() + " : " + etat.nombreBulletins()
-                        + " bulletins, net total " + etat.totalNet() + " FCFA.");
+        auditService.journaliser(
+                session,
+                "CALCUL_PAIE",
+                "PERIODE_PAIE",
+                periodeId,
+                periode.statut().name(),
+                periodeCalculee.statut().name(),
+                "Calcul de " + periode.libelle() + " : " + etat.nombreBulletins() + " bulletins, net total "
+                        + etat.totalNet() + " FCFA.");
 
         return new ResultatCalculDto(dtos, avertissements);
     }
 
     public List<BulletinDto> bulletinsPeriode(long periodeId) {
-        PeriodePaie periode = periodeRepository.findById(periodeId)
+        PeriodePaie periode = periodeRepository
+                .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
         return construireDtos(bulletinRepository.findByPeriode(periodeId), periode);
     }
@@ -168,7 +177,7 @@ public final class PaieService {
 
     private List<BulletinDto> construireDtos(List<Bulletin> bulletins, PeriodePaie periode) {
         Map<Long, Employe> employesParId = new HashMap<>();
-        employeRepository.findAll().forEach(employe -> employesParId.put(employe.id(), employe));
+        employeRepository.findAll().forEach(employe -> employesParId.put(idEmploye(employe), employe));
         return bulletins.stream()
                 .map(bulletin -> {
                     Employe employe = employesParId.get(bulletin.employeId());
@@ -189,11 +198,14 @@ public final class PaieService {
                 ligne.base() == null ? BigDecimal.ZERO : ligne.base(),
                 ligne.taux(),
                 ligne.montant(),
-                ligne.ordre()
-        );
+                ligne.ordre());
     }
 
     private static String numeroBulletin(PeriodePaie periode, Employe employe) {
-        return "PAIE-%04d%02d-%s".formatted(periode.annee(), periode.mois(), employe.matricule());
+        return String.format(Locale.ROOT, "PAIE-%04d%02d-%s", periode.annee(), periode.mois(), employe.matricule());
+    }
+
+    private static long idEmploye(Employe employe) {
+        return Objects.requireNonNull(employe.id(), "Employe sans identifiant : " + employe.matricule());
     }
 }

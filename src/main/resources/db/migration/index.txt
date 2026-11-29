@@ -1,0 +1,3 @@
+# Une migration par ligne, dans l'ordre croissant des versions.
+# Le nom doit respecter V<n>__description.sql et la version doit suivre la version courante.
+# Exemple : V2__ajoute_colonne_statut.sql

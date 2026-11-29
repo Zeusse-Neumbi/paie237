@@ -4,7 +4,6 @@ import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.SensLigne;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -19,8 +18,7 @@ import java.util.Set;
  */
 public final class CalculateurBrut {
 
-    private static final Set<String> CODES_CALCULES =
-            Set.of("CNPS_PENSION", "CFC", "IRPP", "CAC");
+    private static final Set<String> CODES_CALCULES = Set.of("CNPS_PENSION", "CFC", "IRPP", "CAC");
 
     public ResultatBrut calculer(ContextePaie contexte) {
         BigDecimal salaireBase = contexte.contrat().salaireBase();
@@ -32,12 +30,13 @@ public final class CalculateurBrut {
         BigDecimal avances = BigDecimal.ZERO;
 
         List<LigneCalculee> lignes = new ArrayList<>();
-        lignes.add(new LigneCalculee("SALAIRE_BASE", "Salaire de base", SensLigne.GAIN,
-                salaireBase, null, salaireBase, 10));
+        lignes.add(new LigneCalculee(
+                "SALAIRE_BASE", "Salaire de base", SensLigne.GAIN, salaireBase, null, salaireBase, 10));
 
         List<ElementPaie> elements = contexte.elements().stream()
                 .filter(element -> element.rubrique().actif())
-                .sorted(Comparator.comparingInt((ElementPaie element) -> element.rubrique().ordre())
+                .sorted(Comparator.comparingInt(
+                                (ElementPaie element) -> element.rubrique().ordre())
                         .thenComparingInt(ElementPaie::ligneNo))
                 .toList();
 
@@ -52,9 +51,14 @@ public final class CalculateurBrut {
             BigDecimal montant = montant(element);
             switch (rubrique.type()) {
                 case GAIN -> {
-                    lignes.add(new LigneCalculee(code, rubrique.libelle(), SensLigne.GAIN,
+                    lignes.add(new LigneCalculee(
+                            code,
+                            rubrique.libelle(),
+                            SensLigne.GAIN,
                             element.base().signum() > 0 ? element.base() : montant,
-                            element.taux(), montant, rubrique.ordre()));
+                            element.taux(),
+                            montant,
+                            rubrique.ordre()));
                     brut = brut.add(montant);
                     if (rubrique.imposable()) {
                         imposable = imposable.add(montant);
@@ -68,34 +72,56 @@ public final class CalculateurBrut {
                 }
                 case RETENUE -> {
                     if ("ABSENCE".equals(code)) {
-                        BigDecimal baseAbsence = element.base().signum() > 0
-                                ? element.base()
-                                : salaireBase;
-                        BigDecimal deduction = montantAbsence(element, baseAbsence,
-                                contexte.referentiel().joursOuvrablesMois());
+                        BigDecimal baseAbsence = element.base().signum() > 0 ? element.base() : salaireBase;
+                        BigDecimal deduction = montantAbsence(
+                                element, baseAbsence, contexte.referentiel().joursOuvrablesMois());
                         if (deduction.compareTo(brut) > 0) {
                             throw new RegleMetierException(
                                     "L'absence non payee depasse le salaire brut de la periode.");
                         }
-                        lignes.add(new LigneCalculee(code, rubrique.libelle(), SensLigne.RETENUE,
-                                baseAbsence, null, deduction, rubrique.ordre()));
+                        lignes.add(new LigneCalculee(
+                                code,
+                                rubrique.libelle(),
+                                SensLigne.RETENUE,
+                                baseAbsence,
+                                null,
+                                deduction,
+                                rubrique.ordre()));
                         brut = brut.subtract(deduction);
                         imposable = imposable.subtract(deduction).max(BigDecimal.ZERO);
                         soumisCnps = soumisCnps.subtract(deduction).max(BigDecimal.ZERO);
                         soumisCfc = soumisCfc.subtract(deduction).max(BigDecimal.ZERO);
                     } else if ("AVANCE".equals(code)) {
-                        lignes.add(new LigneCalculee(code, rubrique.libelle(), SensLigne.RETENUE,
-                                BigDecimal.ZERO, null, montant, rubrique.ordre()));
+                        lignes.add(new LigneCalculee(
+                                code,
+                                rubrique.libelle(),
+                                SensLigne.RETENUE,
+                                BigDecimal.ZERO,
+                                null,
+                                montant,
+                                rubrique.ordre()));
                         avances = avances.add(montant);
                     } else {
-                        lignes.add(new LigneCalculee(code, rubrique.libelle(), SensLigne.RETENUE,
-                                element.base(), element.taux(), montant, rubrique.ordre()));
+                        lignes.add(new LigneCalculee(
+                                code,
+                                rubrique.libelle(),
+                                SensLigne.RETENUE,
+                                element.base(),
+                                element.taux(),
+                                montant,
+                                rubrique.ordre()));
                         autresRetenues = autresRetenues.add(montant);
                     }
                 }
-                case INFORMATION -> lignes.add(new LigneCalculee(code, rubrique.libelle(),
-                        SensLigne.INFORMATION, element.base(), element.taux(),
-                        BigDecimal.ZERO, rubrique.ordre()));
+                case INFORMATION ->
+                    lignes.add(new LigneCalculee(
+                            code,
+                            rubrique.libelle(),
+                            SensLigne.INFORMATION,
+                            element.base(),
+                            element.taux(),
+                            BigDecimal.ZERO,
+                            rubrique.ordre()));
             }
         }
 
@@ -103,8 +129,14 @@ public final class CalculateurBrut {
             throw new RegleMetierException("Le brut calcule ne peut pas etre negatif.");
         }
 
-        return new ResultatBrut(brut, imposable.max(BigDecimal.ZERO), soumisCnps.max(BigDecimal.ZERO),
-                soumisCfc.max(BigDecimal.ZERO), autresRetenues, avances, lignes);
+        return new ResultatBrut(
+                brut,
+                imposable.max(BigDecimal.ZERO),
+                soumisCnps.max(BigDecimal.ZERO),
+                soumisCfc.max(BigDecimal.ZERO),
+                autresRetenues,
+                avances,
+                lignes);
     }
 
     /**
@@ -115,11 +147,13 @@ public final class CalculateurBrut {
         if (element.montant().signum() > 0) {
             return ArrondiMonetaire.arrondir(element.montant());
         }
-        if (element.quantite().signum() > 0 && element.taux() != null
+        if (element.quantite().signum() > 0
+                && element.taux() != null
                 && element.taux().signum() > 0) {
             return ArrondiMonetaire.arrondir(element.quantite().multiply(element.taux()));
         }
-        if (element.base().signum() > 0 && element.taux() != null
+        if (element.base().signum() > 0
+                && element.taux() != null
                 && element.taux().signum() > 0) {
             return ArrondiMonetaire.arrondir(element.base().multiply(element.taux()));
         }
@@ -135,8 +169,7 @@ public final class CalculateurBrut {
                     "Le nombre de jours d'absence ne peut pas depasser " + joursOuvrables + " jours.");
         }
         return base.multiply(element.quantite())
-                .divide(BigDecimal.valueOf(joursOuvrables), ArrondiMonetaire.ECHELLE_CALCUL,
-                        RoundingMode.HALF_UP)
+                .divide(BigDecimal.valueOf(joursOuvrables), ArrondiMonetaire.ECHELLE_CALCUL, RoundingMode.HALF_UP)
                 .setScale(0, RoundingMode.HALF_UP);
     }
 
@@ -147,7 +180,5 @@ public final class CalculateurBrut {
             BigDecimal brutSoumisCfc,
             BigDecimal autresRetenues,
             BigDecimal avances,
-            List<LigneCalculee> lignes
-    ) {
-    }
+            List<LigneCalculee> lignes) {}
 }

@@ -2,7 +2,6 @@ package cm.paie237.domain.repository;
 
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
-
 import java.util.List;
 import java.util.Optional;
 

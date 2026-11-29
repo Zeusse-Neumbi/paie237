@@ -2,6 +2,7 @@ package cm.paie237.domain.model;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Fiche administrative d'un salarie.
@@ -10,21 +11,20 @@ import java.util.Objects;
  * suivant ; les champs absents restent nuls dans la base.</p>
  */
 public record Employe(
-        Long id,
+        @Nullable Long id,
         String matricule,
         String nom,
         String prenom,
-        LocalDate dateNaissance,
-        Sexe sexe,
+        @Nullable LocalDate dateNaissance,
+        @Nullable Sexe sexe,
         int nombreEnfants,
-        String telephone,
-        String email,
-        String numCnps,
-        String numContribuable,
+        @Nullable String telephone,
+        @Nullable String email,
+        @Nullable String numCnps,
+        @Nullable String numContribuable,
         LocalDate dateEmbauche,
         StatutEmploye statut,
-        boolean archive
-) {
+        boolean archive) {
 
     public Employe {
         matricule = obligatoire(matricule, "matricule");
@@ -46,13 +46,39 @@ public record Employe(
     }
 
     public Employe avecId(long nouvelId) {
-        return new Employe(nouvelId, matricule, nom, prenom, dateNaissance, sexe, nombreEnfants,
-                telephone, email, numCnps, numContribuable, dateEmbauche, statut, archive);
+        return new Employe(
+                nouvelId,
+                matricule,
+                nom,
+                prenom,
+                dateNaissance,
+                sexe,
+                nombreEnfants,
+                telephone,
+                email,
+                numCnps,
+                numContribuable,
+                dateEmbauche,
+                statut,
+                archive);
     }
 
     public Employe archiver() {
-        return new Employe(id, matricule, nom, prenom, dateNaissance, sexe, nombreEnfants,
-                telephone, email, numCnps, numContribuable, dateEmbauche, StatutEmploye.SORTI, true);
+        return new Employe(
+                id,
+                matricule,
+                nom,
+                prenom,
+                dateNaissance,
+                sexe,
+                nombreEnfants,
+                telephone,
+                email,
+                numCnps,
+                numContribuable,
+                dateEmbauche,
+                StatutEmploye.SORTI,
+                true);
     }
 
     private static String obligatoire(String valeur, String champ) {

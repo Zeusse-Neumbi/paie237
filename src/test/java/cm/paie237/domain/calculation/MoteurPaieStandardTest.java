@@ -1,5 +1,8 @@
 package cm.paie237.domain.calculation;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.ElementPaie;
@@ -11,14 +14,10 @@ import cm.paie237.domain.model.StatutEmploye;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.model.TypeContrat;
 import cm.paie237.domain.model.TypeRubrique;
-import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 /** Cas de reference T7 a T12 de la grille de tests du rapport. */
 class MoteurPaieStandardTest {
@@ -52,10 +51,10 @@ class MoteurPaieStandardTest {
 
     @Test
     void t10_absenceNonPayee_reduitLeBrutEtLesAssiettes() {
-        Rubrique absence = rubrique(5L, "ABSENCE", "Absence non payee", TypeRubrique.RETENUE,
-                false, true, true, false, 50);
-        ElementPaie element = new ElementPaie(1L, 1L, 1L, absence, 1,
-                new BigDecimal("300000"), new BigDecimal("2"), null, BigDecimal.ZERO);
+        Rubrique absence =
+                rubrique(5L, "ABSENCE", "Absence non payee", TypeRubrique.RETENUE, false, true, true, false, 50);
+        ElementPaie element = new ElementPaie(
+                1L, 1L, 1L, absence, 1, new BigDecimal("300000"), new BigDecimal("2"), null, BigDecimal.ZERO);
 
         BulletinCalcule bulletin = moteur.calculer(contexte("300000", List.of(element)));
 
@@ -67,10 +66,18 @@ class MoteurPaieStandardTest {
 
     @Test
     void t11_heuresSupplementaires_ajoutentUneLigneDeGain() {
-        Rubrique heuresSup = rubrique(4L, "HEURE_SUP", "Heures supplementaires",
-                TypeRubrique.GAIN, true, true, true, true, 40);
-        ElementPaie element = new ElementPaie(1L, 1L, 1L, heuresSup, 1,
-                BigDecimal.ZERO, new BigDecimal("8"), new BigDecimal("1500"), BigDecimal.ZERO);
+        Rubrique heuresSup =
+                rubrique(4L, "HEURE_SUP", "Heures supplementaires", TypeRubrique.GAIN, true, true, true, true, 40);
+        ElementPaie element = new ElementPaie(
+                1L,
+                1L,
+                1L,
+                heuresSup,
+                1,
+                BigDecimal.ZERO,
+                new BigDecimal("8"),
+                new BigDecimal("1500"),
+                BigDecimal.ZERO);
 
         BulletinCalcule bulletin = moteur.calculer(contexte("300000", List.of(element)));
 
@@ -80,10 +87,10 @@ class MoteurPaieStandardTest {
 
     @Test
     void t12_avance_estDeduiteApresLeNet() {
-        Rubrique avance = rubrique(6L, "AVANCE", "Avance sur salaire", TypeRubrique.RETENUE,
-                false, false, false, true, 60);
-        ElementPaie element = new ElementPaie(1L, 1L, 1L, avance, 1,
-                BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal("50000"));
+        Rubrique avance =
+                rubrique(6L, "AVANCE", "Avance sur salaire", TypeRubrique.RETENUE, false, false, false, true, 60);
+        ElementPaie element =
+                new ElementPaie(1L, 1L, 1L, avance, 1, BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal("50000"));
 
         BulletinCalcule bulletin = moteur.calculer(contexte("300000", List.of(element)));
 
@@ -94,10 +101,10 @@ class MoteurPaieStandardTest {
 
     @Test
     void t12_avanceSuperieureAuNet_estRefusee() {
-        Rubrique avance = rubrique(6L, "AVANCE", "Avance sur salaire", TypeRubrique.RETENUE,
-                false, false, false, true, 60);
-        ElementPaie element = new ElementPaie(1L, 1L, 1L, avance, 1,
-                BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal("300000"));
+        Rubrique avance =
+                rubrique(6L, "AVANCE", "Avance sur salaire", TypeRubrique.RETENUE, false, false, false, true, 60);
+        ElementPaie element =
+                new ElementPaie(1L, 1L, 1L, avance, 1, BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal("300000"));
 
         assertThatThrownBy(() -> moteur.calculer(contexte("300000", List.of(element))))
                 .isInstanceOf(RegleMetierException.class)
@@ -121,35 +128,56 @@ class MoteurPaieStandardTest {
     }
 
     private static ContextePaie contexte(String salaire, List<ElementPaie> elements) {
-        return new ContextePaie(
-                employe(),
-                contrat(salaire),
-                periode(),
-                elements,
-                ReferentielPaie.reference2026()
-        );
+        return new ContextePaie(employe(), contrat(salaire), periode(), elements, ReferentielPaie.reference2026());
     }
 
     private static Employe employe() {
-        return new Employe(1L, "MAT-001", "NGONO", "Marie", null, Sexe.F, 0,
-                null, null, "CNPS-001", null, LocalDate.of(2024, 1, 15),
-                StatutEmploye.ACTIF, false);
+        return new Employe(
+                1L,
+                "MAT-001",
+                "NGONO",
+                "Marie",
+                null,
+                Sexe.F,
+                0,
+                null,
+                null,
+                "CNPS-001",
+                null,
+                LocalDate.of(2024, 1, 15),
+                StatutEmploye.ACTIF,
+                false);
     }
 
     private static Contrat contrat(String salaire) {
-        return new Contrat(1L, 1L, TypeContrat.CDI, LocalDate.of(2024, 1, 15), null,
-                new BigDecimal(salaire), "Comptable", "Comptabilite", null, true);
+        return new Contrat(
+                1L,
+                1L,
+                TypeContrat.CDI,
+                LocalDate.of(2024, 1, 15),
+                null,
+                new BigDecimal(salaire),
+                "Comptable",
+                "Comptabilite",
+                null,
+                true);
     }
 
     private static PeriodePaie periode() {
-        return new PeriodePaie(1L, 2026, 11, LocalDate.of(2026, 11, 1),
-                LocalDate.of(2026, 11, 30), StatutPeriode.BROUILLON);
+        return new PeriodePaie(
+                1L, 2026, 11, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), StatutPeriode.BROUILLON);
     }
 
-    private static Rubrique rubrique(long id, String code, String libelle, TypeRubrique type,
-                                     boolean imposable, boolean soumisCnps, boolean soumisCfc,
-                                     boolean multiple, int ordre) {
-        return new Rubrique(id, code, libelle, type, imposable, soumisCnps, soumisCfc,
-                multiple, ordre, true);
+    private static Rubrique rubrique(
+            long id,
+            String code,
+            String libelle,
+            TypeRubrique type,
+            boolean imposable,
+            boolean soumisCnps,
+            boolean soumisCfc,
+            boolean multiple,
+            int ordre) {
+        return new Rubrique(id, code, libelle, type, imposable, soumisCnps, soumisCfc, multiple, ordre, true);
     }
 }

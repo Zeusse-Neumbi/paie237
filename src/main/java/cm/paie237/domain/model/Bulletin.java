@@ -3,10 +3,11 @@ package cm.paie237.domain.model;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** En-tete d'un bulletin calcule, avec ses lignes figees. */
 public record Bulletin(
-        Long id,
+        @Nullable Long id,
         Long employeId,
         Long periodeId,
         String numero,
@@ -20,8 +21,7 @@ public record Bulletin(
         BigDecimal cotisationsPatronales,
         BigDecimal coutEmployeur,
         StatutBulletin statut,
-        List<LigneBulletin> lignes
-) {
+        List<LigneBulletin> lignes) {
 
     public Bulletin {
         Objects.requireNonNull(employeId, "L'employe est obligatoire.");
@@ -47,9 +47,22 @@ public record Bulletin(
     }
 
     public Bulletin avecId(long nouvelId) {
-        return new Bulletin(nouvelId, employeId, periodeId, numero, brut, cotisationsSalarie,
-                cfcSalarie, irpp, cac, autresRetenues, net, cotisationsPatronales,
-                coutEmployeur, statut, lignes);
+        return new Bulletin(
+                nouvelId,
+                employeId,
+                periodeId,
+                numero,
+                brut,
+                cotisationsSalarie,
+                cfcSalarie,
+                irpp,
+                cac,
+                autresRetenues,
+                net,
+                cotisationsPatronales,
+                coutEmployeur,
+                statut,
+                lignes);
     }
 
     private static BigDecimal nonNegatif(BigDecimal valeur, String champ) {

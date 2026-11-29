@@ -5,8 +5,7 @@ import java.nio.file.Path;
 /** Emplacements de donnees de l'application. */
 public final class AppPaths {
 
-    private AppPaths() {
-    }
+    private AppPaths() {}
 
     public static Path dossierDonnees() {
         String surcharge = System.getenv("PAIE237_HOME");

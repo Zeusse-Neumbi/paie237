@@ -2,9 +2,10 @@ package cm.paie237.domain.calculation;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Une tranche du bareme progressif de l'IRPP. */
-public record TrancheIRPP(BigDecimal borneMin, BigDecimal borneMax, BigDecimal taux) {
+public record TrancheIRPP(BigDecimal borneMin, @Nullable BigDecimal borneMax, BigDecimal taux) {
 
     public TrancheIRPP {
         Objects.requireNonNull(borneMin, "La borne minimale est obligatoire.");
@@ -21,7 +22,7 @@ public record TrancheIRPP(BigDecimal borneMin, BigDecimal borneMax, BigDecimal t
     }
 
     /** Part du revenu comprise dans cette tranche. */
-    public BigDecimal baseImposable(BigDecimal revenu) {
+    public BigDecimal baseImposable(@Nullable BigDecimal revenu) {
         if (revenu == null || revenu.compareTo(borneMin) <= 0) {
             return BigDecimal.ZERO;
         }
@@ -30,7 +31,7 @@ public record TrancheIRPP(BigDecimal borneMin, BigDecimal borneMax, BigDecimal t
     }
 
     /** Impot theorique de cette tranche, avec quatre decimales. */
-    public BigDecimal impot(BigDecimal revenu) {
+    public BigDecimal impot(@Nullable BigDecimal revenu) {
         return ArrondiMonetaire.appliquerTaux(baseImposable(revenu), taux);
     }
 }

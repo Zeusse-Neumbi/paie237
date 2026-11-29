@@ -1,7 +1,6 @@
 package cm.paie237.domain.calculation;
 
 import cm.paie237.domain.model.SensLigne;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -20,13 +19,17 @@ public final class CalculateurIRPP {
 
     private static final BigDecimal DOUZE = new BigDecimal("12");
 
-    public ResultatIRPP calculer(BigDecimal brutImposableMensuel, BigDecimal brutMensuel,
-                                 BigDecimal cnpsSalarieMensuel, ReferentielPaie referentiel) {
+    public ResultatIRPP calculer(
+            BigDecimal brutImposableMensuel,
+            BigDecimal brutMensuel,
+            BigDecimal cnpsSalarieMensuel,
+            ReferentielPaie referentiel) {
         if (brutMensuel.compareTo(referentiel.seuilExonerationIrppMensuel()) < 0) {
             return ResultatIRPP.zero();
         }
 
-        BigDecimal assietteAnnuelle = brutImposableMensuel.max(BigDecimal.ZERO)
+        BigDecimal assietteAnnuelle = brutImposableMensuel
+                .max(BigDecimal.ZERO)
                 .multiply(DOUZE)
                 .multiply(BigDecimal.ONE.subtract(referentiel.abattementFraisProfessionnels()))
                 .subtract(cnpsSalarieMensuel.max(BigDecimal.ZERO).multiply(DOUZE))
@@ -42,12 +45,11 @@ public final class CalculateurIRPP {
         // imposent la base exacte, sans arrondi prealable au millier.
         BigDecimal base = baseAnnuelle.max(BigDecimal.ZERO);
         BigDecimal irppAnnuel = ArrondiMonetaire.arrondir(referentiel.calculerImpotAnnuel(base));
-        BigDecimal cacAnnuel = ArrondiMonetaire.arrondir(
-                ArrondiMonetaire.appliquerTaux(irppAnnuel, referentiel.tauxCac()));
+        BigDecimal cacAnnuel =
+                ArrondiMonetaire.arrondir(ArrondiMonetaire.appliquerTaux(irppAnnuel, referentiel.tauxCac()));
 
         BigDecimal totalMensuel = ArrondiMonetaire.arrondir(
-                irppAnnuel.add(cacAnnuel).divide(DOUZE, ArrondiMonetaire.ECHELLE_CALCUL,
-                        RoundingMode.HALF_UP));
+                irppAnnuel.add(cacAnnuel).divide(DOUZE, ArrondiMonetaire.ECHELLE_CALCUL, RoundingMode.HALF_UP));
         BigDecimal irppMensuel = ArrondiMonetaire.arrondir(
                 irppAnnuel.divide(DOUZE, ArrondiMonetaire.ECHELLE_CALCUL, RoundingMode.HALF_UP));
         BigDecimal cacMensuel = totalMensuel.subtract(irppMensuel);
@@ -55,15 +57,18 @@ public final class CalculateurIRPP {
         List<LigneCalculee> lignes = totalMensuel.signum() == 0
                 ? List.of()
                 : List.of(
-                        new LigneCalculee("IRPP", "Impot sur le revenu", SensLigne.RETENUE,
-                                base, null, irppMensuel, 90),
-                        new LigneCalculee("CAC", "Centimes additionnels communaux",
-                                SensLigne.RETENUE, irppMensuel, referentiel.tauxCac(),
-                                cacMensuel, 95)
-                );
+                        new LigneCalculee(
+                                "IRPP", "Impot sur le revenu", SensLigne.RETENUE, base, null, irppMensuel, 90),
+                        new LigneCalculee(
+                                "CAC",
+                                "Centimes additionnels communaux",
+                                SensLigne.RETENUE,
+                                irppMensuel,
+                                referentiel.tauxCac(),
+                                cacMensuel,
+                                95));
 
-        return new ResultatIRPP(base, irppAnnuel, cacAnnuel, irppMensuel, cacMensuel,
-                totalMensuel, lignes);
+        return new ResultatIRPP(base, irppAnnuel, cacAnnuel, irppMensuel, cacMensuel, totalMensuel, lignes);
     }
 
     public record ResultatIRPP(
@@ -73,16 +78,21 @@ public final class CalculateurIRPP {
             BigDecimal irppMensuel,
             BigDecimal cacMensuel,
             BigDecimal totalMensuel,
-            List<LigneCalculee> lignes
-    ) {
+            List<LigneCalculee> lignes) {
 
         public ResultatIRPP {
             lignes = List.copyOf(lignes);
         }
 
         public static ResultatIRPP zero() {
-            return new ResultatIRPP(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, List.of());
+            return new ResultatIRPP(
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    List.of());
         }
     }
 }

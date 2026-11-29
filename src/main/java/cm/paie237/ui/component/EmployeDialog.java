@@ -2,6 +2,11 @@ package cm.paie237.ui.component;
 
 import cm.paie237.application.dto.NouvelEmployeDto;
 import cm.paie237.domain.model.TypeContrat;
+import java.math.BigDecimal;
+import java.net.URL;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
@@ -14,17 +19,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Window;
-
-import java.math.BigDecimal;
-import java.net.URL;
-import java.time.LocalDate;
-import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** Formulaire minimal de creation d'un employe et de son contrat initial. */
 public final class EmployeDialog {
 
-    private EmployeDialog() {
-    }
+    private EmployeDialog() {}
 
     public static Optional<NouvelEmployeDto> afficher(Window proprietaire) {
         Dialog<NouvelEmployeDto> dialog = new Dialog<>();
@@ -43,7 +43,7 @@ public final class EmployeDialog {
         TextField telephone = new TextField();
         TextField email = new TextField();
         TextField numCnps = new TextField();
-        DatePicker embauche = new DatePicker(LocalDate.now());
+        DatePicker embauche = new DatePicker(LocalDate.now(ZoneId.systemDefault()));
         ComboBox<TypeContrat> type = new ComboBox<>();
         type.getItems().setAll(TypeContrat.values());
         type.setValue(TypeContrat.CDI);
@@ -112,16 +112,20 @@ public final class EmployeDialog {
                     fin.getValue(),
                     new BigDecimal(salaire.getText().trim().replace(" ", "").replace(",", ".")),
                     texteOuNull(poste.getText()),
-                    texteOuNull(service.getText())
-            );
+                    texteOuNull(service.getText()));
         });
 
         return dialog.showAndWait();
     }
 
-    private static void validerChamps(TextField matricule, TextField nom, TextField prenom,
-                                      DatePicker embauche, ComboBox<TypeContrat> type,
-                                      DatePicker fin, TextField salaire) {
+    private static void validerChamps(
+            TextField matricule,
+            TextField nom,
+            TextField prenom,
+            DatePicker embauche,
+            ComboBox<TypeContrat> type,
+            DatePicker fin,
+            TextField salaire) {
         if (vide(matricule) || vide(nom) || vide(prenom)) {
             throw new IllegalArgumentException("Matricule, nom et prenom sont obligatoires.");
         }
@@ -148,8 +152,7 @@ public final class EmployeDialog {
         }
     }
 
-    private static void ajouter(GridPane grille, int ligne, String libelle,
-                                javafx.scene.Node controle) {
+    private static void ajouter(GridPane grille, int ligne, String libelle, javafx.scene.Node controle) {
         Label etiquette = new Label(libelle);
         etiquette.getStyleClass().add("field-label");
         grille.add(etiquette, 0, ligne);
@@ -160,7 +163,7 @@ public final class EmployeDialog {
         return champ.getText() == null || champ.getText().isBlank();
     }
 
-    private static String texteOuNull(String valeur) {
+    private static @Nullable String texteOuNull(String valeur) {
         return valeur == null || valeur.isBlank() ? null : valeur.trim();
     }
 }

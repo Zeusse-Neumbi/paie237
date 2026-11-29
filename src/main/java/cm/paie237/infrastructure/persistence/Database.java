@@ -1,8 +1,5 @@
 package cm.paie237.infrastructure.persistence;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +8,9 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Connexion SQLite et initialisation du schema.
@@ -21,6 +21,10 @@ import java.sql.Statement;
  */
 public final class Database {
 
+    /** Version courante du schema, portee par {@code PRAGMA user_version}. */
+    public static final int VERSION_SCHEMA = 1;
+
+    private static final String INDEX_MIGRATIONS = "/db/migration/index.txt";
     private static final Logger LOG = LoggerFactory.getLogger(Database.class);
 
     static {
@@ -43,7 +47,12 @@ public final class Database {
         return fichier;
     }
 
-    /** Cree le dossier et applique le schema si la table principale est absente. */
+    /**
+     * Cree le dossier, applique le schema initial puis les migrations versionnees.
+     *
+     * <p>Une base creee avant le versionnement ({@code user_version = 0} mais table
+     * {@code employe} presente) est marquee en version 1 sans rejouer le schema.</p>
+     */
     public void initialiser() {
         try {
             Path parent = fichier.getParent();
@@ -51,15 +60,82 @@ public final class Database {
                 Files.createDirectories(parent);
             }
             try (Connection connection = ouvrir()) {
-                if (!tableExiste(connection, "employe")) {
-                    LOG.info("Application du schema SQLite version 1 dans {}", fichier);
-                    SqlScript.executer(connection, SqlScript.lireRessource("/db/schema.sql"));
+                int version = lireVersion(connection);
+                if (version == 0) {
+                    if (tableExiste(connection, "employe")) {
+                        ecrireVersion(connection, VERSION_SCHEMA);
+                        version = VERSION_SCHEMA;
+                        LOG.info("Base existante marquee en version {} dans {}", version, fichier);
+                    } else {
+                        LOG.info("Application du schema SQLite version 1 dans {}", fichier);
+                        SqlScript.executer(connection, SqlScript.lireRessource("/db/schema.sql"));
+                        version = lireVersion(connection);
+                    }
                 }
+                if (version > VERSION_SCHEMA) {
+                    throw new DataAccessException("Version de schema " + version
+                            + " plus recente que l'application (" + VERSION_SCHEMA
+                            + ") : mettez l'application a jour.");
+                }
+                appliquerMigrations(connection, version);
             }
         } catch (IOException ex) {
             throw new DataAccessException("Creation du dossier de donnees impossible.", ex);
         } catch (SQLException ex) {
             throw new DataAccessException("Initialisation de la base SQLite impossible.", ex);
+        }
+    }
+
+    private void appliquerMigrations(Connection connection, int version) throws SQLException {
+        for (String migration : lireIndexMigrations()) {
+            int cible = versionMigration(migration);
+            if (cible <= version) {
+                continue;
+            }
+            if (cible != version + 1) {
+                throw new DataAccessException(
+                        "Migration hors sequence : " + migration + " (version courante " + version + ").");
+            }
+            LOG.info("Application de la migration {} dans {}", migration, fichier);
+            SqlScript.executer(connection, SqlScript.lireRessource("/db/migration/" + migration));
+            version = cible;
+            ecrireVersion(connection, version);
+        }
+    }
+
+    private static List<String> lireIndexMigrations() {
+        String index = SqlScript.lireRessource(INDEX_MIGRATIONS);
+        return index.lines()
+                .map(String::strip)
+                .filter(ligne -> !ligne.isEmpty() && !ligne.startsWith("#"))
+                .toList();
+    }
+
+    private static int versionMigration(String nom) {
+        int separateur = nom.indexOf("__");
+        if (!nom.startsWith("V") || separateur < 0 || !nom.endsWith(".sql")) {
+            throw new DataAccessException("Nom de migration invalide : " + nom);
+        }
+        try {
+            return Integer.parseInt(nom.substring(1, separateur));
+        } catch (NumberFormatException ex) {
+            throw new DataAccessException("Version de migration invalide : " + nom, ex);
+        }
+    }
+
+    private static int lireVersion(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("PRAGMA user_version")) {
+            if (!resultSet.next()) {
+                throw new DataAccessException("PRAGMA user_version illisible.");
+            }
+            return resultSet.getInt(1);
+        }
+    }
+
+    private static void ecrireVersion(Connection connection, int version) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA user_version = " + version);
         }
     }
 

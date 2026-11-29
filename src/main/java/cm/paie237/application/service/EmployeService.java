@@ -9,8 +9,8 @@ import cm.paie237.domain.model.StatutEmploye;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.security.Session;
-
 import java.util.List;
+import java.util.Objects;
 
 /** Cas d'usage de gestion des employes et de leur contrat actif. */
 public final class EmployeService {
@@ -19,9 +19,8 @@ public final class EmployeService {
     private final ContratRepository contratRepository;
     private final AuditService auditService;
 
-    public EmployeService(EmployeRepository employeRepository,
-                          ContratRepository contratRepository,
-                          AuditService auditService) {
+    public EmployeService(
+            EmployeRepository employeRepository, ContratRepository contratRepository, AuditService auditService) {
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
         this.auditService = auditService;
@@ -35,7 +34,9 @@ public final class EmployeService {
         if (terme == null || terme.isBlank()) {
             return listerActifs();
         }
-        return employeRepository.rechercher(terme.trim()).stream().map(EmployeDto::depuis).toList();
+        return employeRepository.rechercher(terme.trim()).stream()
+                .map(EmployeDto::depuis)
+                .toList();
     }
 
     public EmployeDto creer(NouvelEmployeDto dto, Session session) {
@@ -52,22 +53,48 @@ public final class EmployeService {
             throw new DonneesInvalidesException("Le salaire de base est obligatoire.");
         }
         if (employeRepository.findByMatricule(dto.matricule()).isPresent()) {
-            throw new DonneesInvalidesException(
-                    "Le matricule " + dto.matricule() + " est deja utilise.");
+            throw new DonneesInvalidesException("Le matricule " + dto.matricule() + " est deja utilise.");
         }
 
-        Employe employe = new Employe(null, dto.matricule(), dto.nom(), dto.prenom(),
-                dto.dateNaissance(), null, 0, dto.telephone(), dto.email(), dto.numCnps(),
-                null, dto.dateEmbauche(), StatutEmploye.ACTIF, false);
+        Employe employe = new Employe(
+                null,
+                dto.matricule(),
+                dto.nom(),
+                dto.prenom(),
+                dto.dateNaissance(),
+                null,
+                0,
+                dto.telephone(),
+                dto.email(),
+                dto.numCnps(),
+                null,
+                dto.dateEmbauche(),
+                StatutEmploye.ACTIF,
+                false);
         Employe enregistre = employeRepository.save(employe);
+        long employeId = Objects.requireNonNull(enregistre.id(), "Identifiant employe manquant apres enregistrement.");
 
-        Contrat contrat = new Contrat(null, enregistre.id(), dto.typeContrat(),
-                dto.dateEmbauche(), dto.dateFinContrat(), dto.salaireBase(), dto.poste(),
-                dto.service(), null, true);
+        Contrat contrat = new Contrat(
+                null,
+                employeId,
+                dto.typeContrat(),
+                dto.dateEmbauche(),
+                dto.dateFinContrat(),
+                dto.salaireBase(),
+                dto.poste(),
+                dto.service(),
+                null,
+                true);
         contratRepository.save(contrat);
 
-        auditService.journaliser(session, "CREATION_EMPLOYE", "EMPLOYE", enregistre.id(),
-                null, enregistre.matricule(), "Creation de " + enregistre.nomComplet());
+        auditService.journaliser(
+                session,
+                "CREATION_EMPLOYE",
+                "EMPLOYE",
+                employeId,
+                null,
+                enregistre.matricule(),
+                "Creation de " + enregistre.nomComplet());
         return EmployeDto.depuis(enregistre);
     }
 
@@ -75,12 +102,18 @@ public final class EmployeService {
         if (session == null) {
             throw new DonneesInvalidesException("Vous devez etre connecte pour archiver un employe.");
         }
-        Employe employe = employeRepository.findById(employeId)
+        Employe employe = employeRepository
+                .findById(employeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Employe introuvable."));
         Employe archive = employe.archiver();
         employeRepository.save(archive);
-        auditService.journaliser(session, "ARCHIVAGE_EMPLOYE", "EMPLOYE", employeId,
-                employe.statut().name(), archive.statut().name(),
+        auditService.journaliser(
+                session,
+                "ARCHIVAGE_EMPLOYE",
+                "EMPLOYE",
+                employeId,
+                employe.statut().name(),
+                archive.statut().name(),
                 "Archivage de " + employe.nomComplet());
     }
 }

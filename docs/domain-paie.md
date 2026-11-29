@@ -1,0 +1,117 @@
+# Domaine paie camerounaise
+
+Ce document est la reference metier du depot. Il explique le vocabulaire, la chaine de
+calcul et les invariants que le code doit respecter. En cas de divergence, le code et les
+tests font foi : corriger ce document dans la meme modification.
+
+## 1. Vocabulaire
+
+| Terme | Code / table | Sens |
+|---|---|---|
+| Employe | `domain.model.Employe`, `employe` | Salarie identifie par un matricule unique. |
+| Contrat | `domain.model.Contrat`, `contrat` | Engagement CDI, CDD ou stage, avec un salaire de base en FCFA. |
+| Periode de paie | `domain.model.PeriodePaie`, `periode_paie` | Mois de paie, unique par annee/mois, avec un statut. |
+| Rubrique | `domain.model.Rubrique`, `rubrique` | Type de gain, retenue ou information (prime, absence, avance...). |
+| Element de paie | `domain.model.ElementPaie`, `element_paie` | Saisie d'une rubrique pour un employe et une periode. |
+| Bulletin | `domain.model.Bulletin`, `bulletin` | Resultat fige d'un calcul pour un employe et une periode. |
+| Ligne de bulletin | `domain.model.LigneBulletin`, `ligne_bulletin` | Ligne figee avec base, taux et montant. |
+| Brut | `BulletinCalcule.brut()` | Salaire de base + gains - absences non payees. |
+| Brut imposable | `BulletinCalcule.brutImposable()` | Assiette de l'IRPP apres application des flags de rubrique. |
+| Base CNPS | `BulletinCalcule.baseCnps()` | `min(brut soumis CNPS, 750 000)` FCFA. |
+| Base CFC | `BulletinCalcule.baseCfc()` | Brut soumis CFC arrondi au millier inferieur. |
+| CNPS salarie | `BulletinCalcule.cotisationsSalarie()` | Pension salariale, 4,20 % de la base CNPS. |
+| CFC salarie | `BulletinCalcule.cfcSalarie()` | Credit foncier salarial, 1,00 % de la base CFC. |
+| IRPP | `BulletinCalcule.irpp()` | Impot sur le revenu mensuel, issu du bareme annuel. |
+| CAC | `BulletinCalcule.cac()` | Centimes additionnels communaux, 10 % de l'IRPP. |
+| Net avant avances | `BulletinCalcule.netAvantAvances()` | Brut moins toutes les retenues, hors avances. |
+| Net a payer | `BulletinCalcule.netAPayer()` | Net avant avances moins les avances. |
+| Cout employeur | `BulletinCalcule.coutEmployeur()` | Brut + cotisations patronales. |
+| Referentiel | `ReferentielPaie` | Taux, plafonds, abattements et bareme applicables a une date. |
+
+## 2. Chaine de calcul
+
+Le moteur est pur et deterministe (`domain.calculation.MoteurPaieStandard`).
+
+1. **Brut** : salaire de base du contrat, plus les gains saisis, moins les absences non
+   payees. Une absence est calculee sur `base x jours / jours ouvrables` (20 par defaut)
+   ou sur un montant explicite. Une absence ne peut pas depasser le brut.
+2. **CNPS** : base = `min(brut soumis CNPS, 750 000)`. Pension salarie = 4,20 %,
+   pension patronale = 4,20 %, prestations familiales = 7,00 %.
+3. **CFC** : base = brut soumis CFC arrondi au millier inferieur. Salarie = 1,00 %,
+   patronal = 1,50 %.
+4. **AT** : accidents du travail, 1,75 % du brut soumis CNPS (non plafonne dans le code).
+5. **FNE** : 1,00 % du brut (non plafonne dans le code).
+6. **IRPP** : si le brut mensuel est inferieur a 62 000 FCFA, l'impot est nul. Sinon :
+   `base annuelle = max(0, brut imposable x 12 x 0,70 - CNPS salarie x 12 - 500 000)`.
+   Le bareme progressif est applique par tranches : 10 %, 15 %, 25 %, 35 %.
+7. **CAC** : 10 % de l'IRPP annuel. Le mensuel est calcule par difference pour que
+   `IRPP mensuel + CAC mensuel = arrondi((IRPP annuel + CAC annuel) / 12)`.
+8. **Net** : `brut - CNPS - CFC - IRPP - CAC - autres retenues`, puis moins les avances.
+   Le net ne peut pas etre negatif ; une avance superieure au net est refusee.
+9. **Cout employeur** : `brut + cotisations patronales`.
+
+Les lignes sont figees avec leur base, leur taux et leur montant. Les totaux doivent
+toujours egaler la somme des lignes affichees.
+
+## 3. Regles d'arrondi
+
+- Montants monetaires : `BigDecimal`, arrondi au franc avec `RoundingMode.HALF_UP`.
+- Calculs intermediaires : echelle 4 (`ArrondiMonetaire.ECHELLE_CALCUL`).
+- Base CFC : arrondi au millier inferieur (`RoundingMode.FLOOR`).
+- IRPP et CAC : arrondi annuel, puis division mensuelle avec `HALF_UP`.
+- Jamais de `double` ni de `float` pour un montant.
+
+## 4. Source de verite des taux
+
+En production, `JdbcReferentielRepository.charger(date)` lit :
+
+- `parametre_paie` : taux salaries/patronaux, plafonds, assiettes, versions par
+  `date_debut` / `date_fin` ;
+- `bareme_irpp` : tranches versionnees ;
+- `parametre_app` : CAC, abattements, seuil d'exoneration, jours ouvrables.
+
+`ReferentielPaie.reference2026()` est **un repli et une fixture de test**, pas la source
+de production. Pour changer un taux :
+
+1. ajouter une nouvelle ligne versionnee (`date_debut`) dans le seeder ou une migration ;
+2. ne jamais modifier une ligne historique ;
+3. ajouter ou mettre a jour un cas de reference dans les tests ;
+4. mettre a jour ce document.
+
+## 5. Cas de reference
+
+| Cas | Entree | Resultat attendu |
+|---|---|---|
+| T7 | Brut 300 000, aucun element | Net 267 269 ; cout employeur 346 350. |
+| T8 | Brut 900 000 | Base CNPS 750 000 ; CNPS 31 500 ; CFC 9 000 ; cout 1 022 250. |
+| T9 | Base annuelle 2 500 000 | IRPP annuel 275 000 ; CAC annuel 27 500 ; total mensuel 25 208. |
+| T10 | Brut 300 000, absence 2 jours | Brut 270 000 ; deduction 30 000. |
+| T11 | Brut 300 000, 8 heures a 1 500 | Brut 312 000 ; ligne HEURE_SUP 12 000. |
+| T12 | Brut 300 000, avance 50 000 | Net avant avances 267 269 ; net a payer 217 269. |
+| T12b | Avance 300 000 | `RegleMetierException` (avance > net). |
+
+Le detail du cas T7 :
+
+```text
+brut                 300 000
+CNPS salarie          12 600   (4,20 %)
+CFC salarie            3 000   (1,00 %)
+base IRPP annuelle 1 868 800   (300 000 x 12 x 0,70 - 12 600 x 12 - 500 000)
+IRPP annuel          186 880
+CAC annuel            18 688
+IRPP mensuel          15 573
+CAC mensuel            1 558
+net a payer          267 269
+cotisations patronales 46 350  (12 600 + 21 000 + 5 250 + 4 500 + 3 000)
+cout employeur       346 350
+```
+
+## 6. Pieges a eviter
+
+- Ne pas coder un taux, un plafond ou une borne en dur dans un calculateur.
+- Ne pas modifier les resultats de reference sans specification explicite.
+- Ne pas oublier que l'AT et le FNE ne sont pas plafonnes comme la pension CNPS.
+- Ne pas arrondir la base IRPP au millier : le cas T7 exige la base exacte.
+- Ne pas stocker un montant decimal en base : les colonnes sont des entiers FCFA.
+- Ne pas exposer les entites de persistance dans l'UI : passer par les DTO.
+- Ne pas affaiblir un test pour faire passer un calcul.

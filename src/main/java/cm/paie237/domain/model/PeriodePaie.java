@@ -2,16 +2,11 @@ package cm.paie237.domain.model;
 
 import java.time.LocalDate;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Periode mensuelle de paie et son statut dans le cycle de vie. */
 public record PeriodePaie(
-        Long id,
-        int annee,
-        int mois,
-        LocalDate dateDebut,
-        LocalDate dateFin,
-        StatutPeriode statut
-) {
+        @Nullable Long id, int annee, int mois, LocalDate dateDebut, LocalDate dateFin, StatutPeriode statut) {
 
     public PeriodePaie {
         if (annee < 2000) {

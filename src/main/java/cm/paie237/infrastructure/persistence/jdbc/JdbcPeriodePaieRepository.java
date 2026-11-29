@@ -4,7 +4,6 @@ import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,8 +25,8 @@ public final class JdbcPeriodePaieRepository implements PeriodePaieRepository {
     @Override
     public Optional<PeriodePaie> findById(long id) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM periode_paie WHERE id = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM periode_paie WHERE id = ?")) {
                 statement.setLong(1, id);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     return resultSet.next() ? Optional.of(mapper(resultSet)) : Optional.empty();
@@ -119,8 +118,8 @@ public final class JdbcPeriodePaieRepository implements PeriodePaieRepository {
                     throw new SQLException("Periode de paie introuvable : " + id);
                 }
             }
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM periode_paie WHERE id = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM periode_paie WHERE id = ?")) {
                 statement.setLong(1, id);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     if (!resultSet.next()) {
@@ -137,9 +136,8 @@ public final class JdbcPeriodePaieRepository implements PeriodePaieRepository {
                 resultSet.getLong("id"),
                 resultSet.getInt("annee"),
                 resultSet.getInt("mois"),
-                Jdbc.date(resultSet, "date_debut"),
-                Jdbc.date(resultSet, "date_fin"),
-                StatutPeriode.valueOf(resultSet.getString("statut"))
-        );
+                Jdbc.dateObligatoire(resultSet, "date_debut"),
+                Jdbc.dateObligatoire(resultSet, "date_fin"),
+                StatutPeriode.valueOf(resultSet.getString("statut")));
     }
 }

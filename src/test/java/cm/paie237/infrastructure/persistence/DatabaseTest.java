@@ -1,20 +1,19 @@
 package cm.paie237.infrastructure.persistence;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import cm.paie237.domain.calculation.ReferentielPaie;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class DatabaseTest {
 
@@ -62,18 +61,16 @@ class DatabaseTest {
 
         database.avecConnexion(connection -> {
             try (Statement statement = connection.createStatement()) {
-                statement.executeUpdate(
-                        "INSERT INTO journal_audit (action, entite) VALUES ('TEST', 'TEST')");
+                statement.executeUpdate("INSERT INTO journal_audit (action, entite) VALUES ('TEST', 'TEST')");
                 assertThatThrownBy(() -> statement.executeUpdate(
-                        "UPDATE journal_audit SET action = 'MODIFIE' WHERE action = 'TEST'"))
+                                "UPDATE journal_audit SET action = 'MODIFIE' WHERE action = 'TEST'"))
                         .isInstanceOf(SQLException.class)
                         .hasMessageContaining("immuable");
-                assertThatThrownBy(() -> statement.executeUpdate(
-                        "DELETE FROM journal_audit WHERE action = 'TEST'"))
+                assertThatThrownBy(() -> statement.executeUpdate("DELETE FROM journal_audit WHERE action = 'TEST'"))
                         .isInstanceOf(SQLException.class)
                         .hasMessageContaining("immuable");
             }
-            return null;
+            return Boolean.TRUE;
         });
     }
 
@@ -83,8 +80,7 @@ class DatabaseTest {
         database.initialiser();
         new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
 
-        ReferentielPaie referentiel = new JdbcReferentielRepository(database)
-                .charger(LocalDate.of(2026, 11, 30));
+        ReferentielPaie referentiel = new JdbcReferentielRepository(database).charger(LocalDate.of(2026, 11, 30));
 
         assertThat(referentiel.tauxCnpsPensionSalarie()).isEqualByComparingTo("0.042");
         assertThat(referentiel.tauxPrestationsFamiliales()).isEqualByComparingTo("0.07");
@@ -95,20 +91,18 @@ class DatabaseTest {
 
     @Test
     void leDecoupageConserveLesTriggersEntiers() {
-        List<String> instructions = SqlScript.decouper(
-                SqlScript.lireRessource("/db/schema.sql"));
+        List<String> instructions = SqlScript.decouper(SqlScript.lireRessource("/db/schema.sql"));
 
-        assertThat(instructions).anyMatch(instruction ->
-                instruction.startsWith("CREATE TRIGGER trg_audit_no_update")
+        assertThat(instructions)
+                .anyMatch(instruction -> instruction.startsWith("CREATE TRIGGER trg_audit_no_update")
                         && instruction.strip().endsWith("END;"));
-        assertThat(instructions).anyMatch(instruction ->
-                instruction.startsWith("PRAGMA user_version"));
+        assertThat(instructions).anyMatch(instruction -> instruction.startsWith("PRAGMA user_version"));
     }
 
     private static int compter(Database database, String table) {
         return database.avecConnexion(connection -> {
             try (Statement statement = connection.createStatement();
-                 ResultSet resultSet = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+                    ResultSet resultSet = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
                 resultSet.next();
                 return resultSet.getInt(1);
             }

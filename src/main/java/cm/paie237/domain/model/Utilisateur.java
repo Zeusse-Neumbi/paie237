@@ -2,19 +2,19 @@ package cm.paie237.domain.model;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Compte applicatif et etat de verrouillage apres echecs de connexion. */
 public record Utilisateur(
-        Long id,
+        @Nullable Long id,
         String login,
         String motDePasseHash,
         String nomComplet,
         Role role,
         boolean actif,
         int tentatives,
-        LocalDateTime verrouilleJusqua,
-        LocalDateTime derniereConnexion
-) {
+        @Nullable LocalDateTime verrouilleJusqua,
+        @Nullable LocalDateTime derniereConnexion) {
 
     public Utilisateur {
         if (login == null || login.isBlank()) {
@@ -38,26 +38,39 @@ public record Utilisateur(
     }
 
     public Utilisateur avecId(long nouvelId) {
-        return new Utilisateur(nouvelId, login, motDePasseHash, nomComplet, role, actif,
-                tentatives, verrouilleJusqua, derniereConnexion);
+        return new Utilisateur(
+                nouvelId,
+                login,
+                motDePasseHash,
+                nomComplet,
+                role,
+                actif,
+                tentatives,
+                verrouilleJusqua,
+                derniereConnexion);
     }
 
     public Utilisateur avecEchec(LocalDateTime maintenant, int maxTentatives, java.time.Duration dureeVerrouillage) {
         int nouvellesTentatives = tentatives + 1;
-        LocalDateTime verrouillage = nouvellesTentatives >= maxTentatives
-                ? maintenant.plus(dureeVerrouillage)
-                : verrouilleJusqua;
-        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
-                nouvellesTentatives, verrouillage, derniereConnexion);
+        LocalDateTime verrouillage =
+                nouvellesTentatives >= maxTentatives ? maintenant.plus(dureeVerrouillage) : verrouilleJusqua;
+        return new Utilisateur(
+                id,
+                login,
+                motDePasseHash,
+                nomComplet,
+                role,
+                actif,
+                nouvellesTentatives,
+                verrouillage,
+                derniereConnexion);
     }
 
     public Utilisateur avecSucces(LocalDateTime maintenant) {
-        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
-                0, null, maintenant);
+        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif, 0, null, maintenant);
     }
 
     public Utilisateur avecVerrouillageExpire() {
-        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif,
-                0, null, derniereConnexion);
+        return new Utilisateur(id, login, motDePasseHash, nomComplet, role, actif, 0, null, derniereConnexion);
     }
 }

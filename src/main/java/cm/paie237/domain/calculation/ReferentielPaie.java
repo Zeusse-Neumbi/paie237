@@ -26,8 +26,7 @@ public record ReferentielPaie(
         BigDecimal abattementAnnuelIrpp,
         BigDecimal seuilExonerationIrppMensuel,
         int joursOuvrablesMois,
-        List<TrancheIRPP> baremeIrpp
-) {
+        List<TrancheIRPP> baremeIrpp) {
 
     public ReferentielPaie {
         Objects.requireNonNull(tauxCnpsPensionSalarie, "taux CNPS salarie");
@@ -75,15 +74,11 @@ public record ReferentielPaie(
                         new TrancheIRPP(BigDecimal.ZERO, new BigDecimal("2000000"), new BigDecimal("0.10")),
                         new TrancheIRPP(new BigDecimal("2000000"), new BigDecimal("3000000"), new BigDecimal("0.15")),
                         new TrancheIRPP(new BigDecimal("3000000"), new BigDecimal("5000000"), new BigDecimal("0.25")),
-                        new TrancheIRPP(new BigDecimal("5000000"), null, new BigDecimal("0.35"))
-                )
-        );
+                        new TrancheIRPP(new BigDecimal("5000000"), null, new BigDecimal("0.35"))));
     }
 
     /** Impot annuel theorique avant centimes additionnels. */
     public BigDecimal calculerImpotAnnuel(BigDecimal baseAnnuelle) {
-        return baremeIrpp.stream()
-                .map(tranche -> tranche.impot(baseAnnuelle))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return baremeIrpp.stream().map(tranche -> tranche.impot(baseAnnuelle)).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

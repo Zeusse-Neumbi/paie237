@@ -10,14 +10,15 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Petites conversions JDBC communes aux adaptateurs SQLite. */
 final class Jdbc {
 
-    private Jdbc() {
-    }
+    private Jdbc() {}
 
-    static LocalDate date(ResultSet resultSet, String colonne) throws SQLException {
+    static @Nullable LocalDate date(ResultSet resultSet, String colonne) throws SQLException {
         String valeur = resultSet.getString(colonne);
         if (valeur == null || valeur.isBlank()) {
             return null;
@@ -25,7 +26,7 @@ final class Jdbc {
         return LocalDate.parse(valeur.substring(0, 10));
     }
 
-    static LocalDateTime dateHeure(ResultSet resultSet, String colonne) throws SQLException {
+    static @Nullable LocalDateTime dateHeure(ResultSet resultSet, String colonne) throws SQLException {
         String valeur = resultSet.getString(colonne);
         if (valeur == null || valeur.isBlank()) {
             return null;
@@ -41,17 +42,24 @@ final class Jdbc {
         }
     }
 
-    static void setDate(PreparedStatement statement, int index, LocalDate valeur) throws SQLException {
+    static LocalDate dateObligatoire(ResultSet resultSet, String colonne) throws SQLException {
+        return Objects.requireNonNull(date(resultSet, colonne), "Colonne obligatoire absente : " + colonne);
+    }
+
+    static LocalDateTime dateHeureObligatoire(ResultSet resultSet, String colonne) throws SQLException {
+        return Objects.requireNonNull(dateHeure(resultSet, colonne), "Colonne obligatoire absente : " + colonne);
+    }
+
+    static void setDate(PreparedStatement statement, int index, @Nullable LocalDate valeur) throws SQLException {
         statement.setString(index, valeur == null ? null : valeur.toString());
     }
 
-    static void setDateHeure(PreparedStatement statement, int index, LocalDateTime valeur)
+    static void setDateHeure(PreparedStatement statement, int index, @Nullable LocalDateTime valeur)
             throws SQLException {
         statement.setString(index, valeur == null ? null : valeur.toString());
     }
 
-    static void setBigDecimal(PreparedStatement statement, int index, BigDecimal valeur)
-            throws SQLException {
+    static void setBigDecimal(PreparedStatement statement, int index, @Nullable BigDecimal valeur) throws SQLException {
         if (valeur == null) {
             statement.setNull(index, Types.NUMERIC);
         } else {
@@ -59,12 +67,12 @@ final class Jdbc {
         }
     }
 
-    static Long longNullable(ResultSet resultSet, String colonne) throws SQLException {
+    static @Nullable Long longNullable(ResultSet resultSet, String colonne) throws SQLException {
         Object valeur = resultSet.getObject(colonne);
         return valeur == null ? null : ((Number) valeur).longValue();
     }
 
-    static Integer intNullable(ResultSet resultSet, String colonne) throws SQLException {
+    static @Nullable Integer intNullable(ResultSet resultSet, String colonne) throws SQLException {
         Object valeur = resultSet.getObject(colonne);
         return valeur == null ? null : ((Number) valeur).intValue();
     }
@@ -75,7 +83,7 @@ final class Jdbc {
 
     static long dernierId(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery("SELECT last_insert_rowid()")) {
+                ResultSet resultSet = statement.executeQuery("SELECT last_insert_rowid()")) {
             if (!resultSet.next()) {
                 throw new SQLException("Identifiant genere introuvable.");
             }

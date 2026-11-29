@@ -28,10 +28,9 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.nio.file.Path;
 
 /**
  * Racine de composition : assemble la base SQLite, les adaptateurs et les services.
@@ -61,15 +60,19 @@ public final class AppConfig {
         JournalAuditRepository auditRepository = new JdbcJournalAuditRepository(database);
 
         this.auditService = new AuditService(auditRepository);
-        this.authentificationService = new AuthentificationService(utilisateurRepository,
-                hasher, auditService);
-        this.employeService = new EmployeService(employeRepository, contratRepository,
-                auditService);
+        this.authentificationService = new AuthentificationService(utilisateurRepository, hasher, auditService);
+        this.employeService = new EmployeService(employeRepository, contratRepository, auditService);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService);
         MoteurPaie moteurPaie = new MoteurPaieStandard();
-        this.paieService = new PaieService(periodeRepository, employeRepository,
-                contratRepository, elementRepository, bulletinRepository, referentielRepository,
-                moteurPaie, auditService);
+        this.paieService = new PaieService(
+                periodeRepository,
+                employeRepository,
+                contratRepository,
+                elementRepository,
+                bulletinRepository,
+                referentielRepository,
+                moteurPaie,
+                auditService);
     }
 
     public static AppConfig creer() {

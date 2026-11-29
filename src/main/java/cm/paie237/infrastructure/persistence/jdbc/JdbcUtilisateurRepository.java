@@ -4,7 +4,6 @@ import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.infrastructure.persistence.Database;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -27,8 +26,8 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
     @Override
     public Optional<Utilisateur> findById(long id) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM utilisateur WHERE id = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM utilisateur WHERE id = ?")) {
                 statement.setLong(1, id);
                 return lire(statement);
             }
@@ -38,8 +37,8 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
     @Override
     public Optional<Utilisateur> findByLogin(String login) {
         return database.avecConnexion(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT " + COLONNES + " FROM utilisateur WHERE login = ?")) {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM utilisateur WHERE login = ?")) {
                 statement.setString(1, login);
                 return lire(statement);
             }
@@ -91,13 +90,11 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
                     resultSet.getInt("actif") == 1,
                     resultSet.getInt("tentatives"),
                     Jdbc.dateHeure(resultSet, "verrouille_jusqua"),
-                    Jdbc.dateHeure(resultSet, "derniere_connexion")
-            ));
+                    Jdbc.dateHeure(resultSet, "derniere_connexion")));
         }
     }
 
-    private static void remplir(PreparedStatement statement, Utilisateur utilisateur)
-            throws SQLException {
+    private static void remplir(PreparedStatement statement, Utilisateur utilisateur) throws SQLException {
         statement.setString(1, utilisateur.login());
         statement.setString(2, utilisateur.motDePasseHash());
         statement.setString(3, utilisateur.nomComplet());

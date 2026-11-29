@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Paquet (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: paie237-linux
+          - os: windows-latest
+            artifact: paie237-windows
+          - os: macos-latest
+            artifact: paie237-macos
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Construire l'image applicative
+        shell: bash
+        run: ./mvnw -B -ntp -Pdist verify
+
+      - name: Archiver (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: tar -C target/dist -czf "${{ matrix.artifact }}.tar.gz" PAIE237
+
+      - name: Archiver (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: tar -C target/dist -czf "${{ matrix.artifact }}.tar.gz" PAIE237.app
+
+      - name: Archiver (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path target/dist/PAIE237 -DestinationPath "${{ matrix.artifact }}.zip"
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.tar.gz
+            ${{ matrix.artifact }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Publier la release
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Telecharger les artefacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Creer la release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
