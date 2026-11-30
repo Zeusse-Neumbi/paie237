@@ -8,7 +8,7 @@ restent la reference d'execution ; la CI les rejoue et bloque la fusion.
 | Workflow | Fichier | Declencheur | Role |
 |---|---|---|---|
 | `CI` | `.github/workflows/ci.yml` | PR, push `main`, manuel | `./scripts/gates.sh ci` sur Ubuntu |
-| `CI` (cross-platform) | `.github/workflows/ci.yml` | push `main`, manuel | tests Windows et macOS |
+| `Cross-platform` | `.github/workflows/cross-platform.yml` | push `main`, manuel | tests Windows et macOS |
 | `PR title` | `.github/workflows/pr-title.yml` | PR | Conventional Commits |
 | `Dependency review` | `.github/workflows/dependency-review.yml` | PR | vulnerabilites hautes |
 | `Mutation testing` | `.github/workflows/mutation.yml` | lundi 03:00, PR calcul, manuel | PIT >= 90 % |

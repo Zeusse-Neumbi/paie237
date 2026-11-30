@@ -63,7 +63,7 @@ L'agent doit :
 | Workflow | Commande | Declencheur |
 |---|---|---|
 | `ci.yml` | `./scripts/gates.sh ci` | PR, push `main`, manuel |
-| `ci.yml` (cross-platform) | `./mvnw -B -ntp clean test` | push `main`, manuel |
+| `cross-platform.yml` | `./mvnw -B -ntp clean test` | push `main`, manuel |
 | `pr-title.yml` | regex Conventional Commits | PR |
 | `dependency-review.yml` | `actions/dependency-review-action` | PR |
 | `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, PR calcul, manuel |
