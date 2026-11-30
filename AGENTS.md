@@ -95,6 +95,7 @@ Definition of done :
 - Recettes : `docs/recipes/`
 - Decisions : `docs/adr/`
 - Gates : `docs/gates.md`
+- Contrat UI/UX : `docs/ui/` et `design/DESIGN.md`
 - Flux PR : `docs/pr-flow.md`
 - Versionning : `docs/versioning.md`
 - Exemples canoniques : `CalculateurIRPP`, `JdbcEmployeRepository`, `EmployeService`,

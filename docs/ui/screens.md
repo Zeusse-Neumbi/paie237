@@ -1,0 +1,362 @@
+# Ecrans PAIE 237
+
+Chaque fiche decrit : objectif, reference de la maquette, layout, composants,
+donnees, actions, etats et criteres d'acceptation. Les captures sont dans
+`design/reference/`.
+
+## Shell global
+
+- Sidebar 236 px navy, top bar 76 px surface, contenu `page`.
+- Sidebar : marque PAIE 237, societe, navigation (Tableau de bord, Employes,
+  Elements de paie, Calcul de la paie, Etat des paies, Fiches de paie,
+  Parametres), footer, deconnexion.
+- Top bar : titre de l'ecran, selecteur de periode, cloche + badge, utilisateur
+  (nom, role), chevron.
+- Le selecteur de periode est global et toujours visible. Changer de periode
+  avec des modifications non enregistrees affiche une confirmation.
+- Le footer affiche "Derniere mise a jour" et "Donnees de demonstration ·
+  FCFA (XAF)" une seule fois.
+- La session et le role viennent de `Session` ; aucun selecteur de role.
+
+## Etats transverses
+
+| Etat | Regle |
+|---|---|
+| Vide | Icone, titre, texte, action primaire ; remplace le tableau. |
+| Aucun resultat | "Aucun ... ne correspond a ces filtres." + "Reinitialiser". |
+| Chargement | Squelettes de lignes/cartes ; pas de spinner plein ecran. |
+| Erreur | Langage clair, cause, action, "Reessayer" ; saisie preservee. |
+| Permission | Icone verrou, "Acces reserve aux administrateurs." |
+| Desactive | Opacite 45 %, curseur par defaut, tooltip explicite. |
+| Focus | Anneau 2 px, contraste 3:1, jamais supprime. |
+
+---
+
+## 1. Connexion
+
+**Reference** : page 1.
+
+**Objectif** : ouvrir une session et charger le role depuis le compte.
+
+**Layout** : fond navy `#0B2447`, carte blanche 520 px centree, rayon 16,
+padding 40. Marque 56 px orange, titre "PAIE 237", sous-titre "Connectez-vous a
+votre espace de gestion." Champs Identifiant et Mot de passe (avec afficher /
+masquer), bouton "Se connecter →" pleine largeur, zone d'erreur au-dessus.
+Bas de page : "Vos donnees de paie restent confidentielles." Footer gauche
+"La paie, en toute serenite." droite "Concu pour les PME du Cameroun."
+
+**Donnees** : email + mot de passe ; `AuthentificationService.connecter`.
+
+**Actions** : Entree soumet, focus initial sur Identifiant, erreur affichee sans
+stack trace, mot de passe vide apres echec.
+
+**Etats** : defaut, chargement (bouton desactive), erreur, focus.
+
+**Acceptation**
+
+- [ ] Aucun selecteur de profil.
+- [ ] Entree soumet ; Tab suit Identifiant -> Mot de passe -> bouton.
+- [ ] Contraste AA ; focus visible.
+- [ ] Erreur en langage clair, mot de passe efface.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 2. Tableau de bord
+
+**Reference** : page 2.
+
+**Objectif** : repondre en 5 secondes : periode, effectif, masse salariale,
+retenues, net, alertes, prochaine action.
+
+**Layout**
+
+1. Eyebrow "VOTRE ESPACE DE TRAVAIL" ; titre "Bonjour {prenom}," ; sous-titre
+   "Voici l'essentiel de votre paie de {mois}." ; CTA "Calculer la paie →".
+2. 4 cartes KPI : Employes (42, "39 actifs · 3 en conge"), Masse salariale brute
+   (18 450 000 FCFA, delta), Total des retenues, Net a payer (accent).
+3. Ligne 2 : graphique 6 mois (2/3), alertes recentes (1/3) avec 3 lignes max
+   + "Tout voir".
+4. Ligne 3 : "Votre cycle de paie" (Novembre 2026) + 3 etapes avec "Ouvrir →".
+5. Footer : derniere mise a jour + mention demonstration.
+
+**Donnees** : `EmployeService` (effectif/statuts), `PaieService.etatPeriode`
+(brut/retenues/net/cout), 6 dernieres periodes pour le graphique, alertes
+calculees. Si la periode n'est pas calculee, afficher "A calculer", pas des zeros.
+
+**Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
+calculer, ajouter un employe.
+
+**Etats** : pas de periode, non calcule, chargement, erreur, aucune alerte.
+
+**Acceptation**
+
+- [ ] Les 4 KPI viennent des services, jamais de constantes.
+- [ ] Le graphique a 6 points reels ou un etat vide explicite.
+- [ ] Les alertes sont calculees et cliquables.
+- [ ] "Calculer la paie" visible ; blockers listes avant.
+- [ ] Aucun total en dur.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 3. Employes
+
+**Reference** : page 3.
+
+**Objectif** : trouver, comparer et ouvrir un dossier employe.
+
+**Layout** : titre "Vos employes", sous-titre, CTA "+ Ajouter un employe".
+Barre d'outils : recherche 320 px, filtre Service, filtre Statut, compteur
+"42 employes" a droite. Table : Employe (nom + matricule), Service, Contrat,
+Brut (FCFA), Statut (badge), Action ("Voir →"). Lignes 48 px, en-tete fixe.
+Footer : compteur + "Faites defiler..." + densite.
+
+**Donnees** : `EmployeService.listerActifs/rechercher`, contrats, brut du mois.
+Filtres service/statut ; 42 employes.
+
+**Actions** : rechercher, filtrer, reinitialiser, ouvrir le dossier, ajouter,
+archiver (admin, confirmation), changer la densite.
+
+**Etats** : aucun resultat, vide, chargement, erreur.
+
+**Acceptation**
+
+- [ ] Premiere colonne = nom lisible, pas un ID.
+- [ ] Montants a droite ; statut avec texte + couleur.
+- [ ] Recherche et filtres visibles ; compteur ; reinitialisation.
+- [ ] Dossier en panneau lateral (ou page avec shell).
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 4. Dossier employe
+
+**Reference** : pages 53-95.
+
+**Objectif** : consulter et modifier le dossier sans perdre le contexte de la
+liste.
+
+**Layout** : panneau lateral 480 px (ou page avec shell). Header "Dossier
+employe" + fermer ; sous-titre. Sections :
+
+1. Informations personnelles : nom, matricule, email, telephone, date de
+   naissance, enfants.
+2. Contrat et remuneration : service, type, **salaire de base**, date d'entree,
+   date de fin, poste.
+3. Coordonnees de paie : CNPS, numero contribuable, banque/RIB (lecture seule si
+   non implemente).
+4. Fiche de paie du mois : brut, net, "Voir la fiche →" ; etat "Ce dossier
+   debute en decembre" si aucun bulletin.
+
+Footer sticky : "Enregistrer les modifications" + "Annuler" ; garde des
+modifications non enregistrees.
+
+**Donnees** : `Employe`, `Contrat`, bulletin du mois. Le **brut du mois** est
+calcule et en lecture seule ; le **salaire de base** est contractuel et editable.
+
+**Actions** : enregistrer, annuler, voir la fiche, fermer.
+
+**Etats** : creation, modification, aucune fiche, chargement, erreur, dirty.
+
+**Acceptation**
+
+- [ ] Salaire de base et brut du mois sont deux champs distincts.
+- [ ] Aucun champ editable sans service de mise a jour.
+- [ ] Validation inline ; saisie preservee en erreur.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 5. Elements de paie
+
+**Reference** : page 4.
+
+**Objectif** : saisir les variables du mois avant le calcul.
+
+**Layout** : titre "Elements de paie", CTA "Enregistrer la saisie". Bandeau
+"Periode ouverte : 1 – 30 novembre 2026. Montants en FCFA, absences en jours."
+Carte "Variables mensuelles" + "+ Ajouter un element". Table editable :
+Employe (nom + matricule), Primes, Heures sup., Absences (j), Avances, Action
+(Modifier). Lignes 48 px, champs 40 px. Footer totaux : primes, HS, avances +
+"Passer au calcul →". Filtre/recherche sur les 42 employes.
+
+**Donnees** : `ElementPaieService` (E2), periode ouverte, rubriques. Totaux
+calcules a partir des lignes.
+
+**Actions** : editer une cellule, enregistrer, ajouter, modifier (commentaire/
+historique), filtrer, passer au calcul.
+
+**Etats** : periode figee (lecture seule + message), vide, chargement, erreur,
+dirty, validation.
+
+**Acceptation**
+
+- [ ] Un seul modele d'edition (inline + enregistrement explicite) ; pas de
+      doublon avec une modale qui reprend les memes champs.
+- [ ] Totaux corrects et compteur.
+- [ ] Recherche/filtre sur les 42 employes.
+- [ ] Periode figee non editable.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 6. Calcul de la paie
+
+**Reference** : pages 5 et 22.
+
+**Objectif** : controler, calculer, puis valider ; rien d'irreversible sans
+consequence explicite.
+
+**Layout**
+
+- Titre "Preparez votre paie de novembre", sous-titre, badge "A calculer".
+- Stepper 3 etapes : Preparation, Calcul, Validation.
+- Carte "Controles avant calcul" : 42 employes, elements saisis, parametres,
+  alertes + "Consulter les alertes →".
+- Carte navy "La paie du mois" : 42 employes eligibles, devise FCFA, blockers
+  listes, CTA "Lancer le calcul →".
+- Bandeau "Un calcul indicatif, a controler avant validation."
+- Resultat : "Le calcul de la paie est termine", bandeau succes, 3 KPI
+  (brut/retenues/net), "Repartition des montants", "Et maintenant ?", boutons
+  "Recalculer", "Consulter les alertes", "Valider la paie".
+
+**Donnees** : `PaieService.calculerPeriode`, `EtatPaieDto`, avertissements.
+
+**Actions** : consulter les alertes, calculer (Task, progression, annulation),
+recalculer, valider (E7.7), retour aux elements.
+
+**Etats** : blockers, calcul en cours, succes, erreur, periode deja calculee,
+periode validee.
+
+**Acceptation**
+
+- [ ] Un blocker empeche le calcul ; un warning ne l'empeche pas.
+- [ ] Progression visible ; interface non bloquee.
+- [ ] Aucun total en dur ; tout vient du moteur.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 7. Etat des paies
+
+**Reference** : pages 6 et 43.
+
+**Objectif** : relire le resultat, comprendre les ecarts, valider la paie.
+
+**Layout** : titre "Etat des paies", sous-titre, "Exporter ⌄", chip de statut,
+bouton "Valider". Carte periode "NOVEMBRE 2026 · 42 employes · FCFA (XAF)".
+Table : Employe, Service, Brut, Retenues, Net a payer, Fiche ("Voir →").
+Vue "Variance" (vs octobre) : tri par ecart, explication, "revu". Barre de
+totaux navy : effectif, brut, retenues, net, cout employeur.
+
+**Donnees** : `PaieService.etatPeriode`, `bulletinsPeriode`, periode precedente.
+
+**Actions** : exporter (PDF/Excel), valider, voir la fiche, marquer un ecart
+revu, changer de periode.
+
+**Etats** : non calcule ("Calculez d'abord la paie"), calcule, valide, vide,
+chargement, erreur.
+
+**Acceptation**
+
+- [ ] La validation est un recu : brut, net, cout employeur, effectif, date de
+      paiement, cutoff, variances non revues.
+- [ ] Seul un ADMIN valide ; sinon message clair.
+- [ ] Apres validation : lecture seule.
+- [ ] Aucune action "Valider" avec un blocker.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 8. Fiches de paie
+
+**Reference** : page 7 et pages 96-137.
+
+**Objectif** : consulter et editer les bulletins individuels.
+
+**Layout** : titre "Fiches de paie", CTA "Editer les 42 fiches". Master-detail :
+liste 320 px (nom, matricule, periode) + apercu du bulletin. Bulletin : en-tete
+PAIE 237 + societe + "BULLETIN DE PAIE" + periode ; identite ; lignes avec base,
+gains, retenues : salaire de base, primes, HS, absences, CNPS 4,20 %, CFC 1,00 %,
+IRPP, CAC, avances ; NET A PAYER ; brut/retenues/paiement ; mention specimen.
+Actions "PDF" et "Imprimer".
+
+**Donnees** : `BulletinDto`, `LigneBulletinDto`, cout employeur.
+
+**Actions** : selectionner, PDF, imprimer, editer en lot, exporter.
+
+**Etats** : aucun bulletin, chargement, erreur, succes d'edition.
+
+**Acceptation**
+
+- [ ] Lignes de cotisations detaillees, pas un montant unique.
+- [ ] Cout employeur visible pour le controle.
+- [ ] PDF/imprimer avec progression et erreurs lisibles.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 9. Parametres
+
+**Reference** : page 8.
+
+**Objectif** : configurer la societe et consulter les parametres de paie sans
+fausse affordance.
+
+**Layout** : titre "Parametres de l'entreprise", CTA "Enregistrer". Deux
+colonnes : Informations de l'entreprise (raison sociale, ville, pays, devise) ;
+Acces et profils (utilisateur, role, session). "Parametres de paie" :
+periodicite, date de paiement, version du referentiel, date d'effet (lecture
+seule, lien E4.2). "Securite" : uniquement les fonctions reelles.
+
+**Donnees** : societe, session, `ReferentielPaie` (version/date).
+
+**Actions** : enregistrer les champs supportes ; ouvrir E4.2 ; ouvrir l'audit.
+
+**Etats** : lecture seule, chargement, erreur, succes.
+
+**Acceptation**
+
+- [ ] Aucun bareme editable tant que E4.2 n'est pas livre.
+- [ ] Aucune garantie de securite non implementee.
+- [ ] 1440x1024 et 1280x800.
+
+---
+
+## 10. Modales
+
+| Modale | Contenu | Actions | Etats |
+|---|---|---|---|
+| Periode de paie | Novembre 2026 ouvert ; autres mois non inclus | Revenir a la paie | info |
+| Alertes | 3 lignes avec personne, probleme, correction | Ouvrir le dossier | warning/danger |
+| Exporter | PDF / Excel ; mention simulation si non implemente | Preparer / Annuler | loading, success |
+| Ajouter un employe | nom, service, contrat, salaire, date d'entree, email | Creer / Annuler | validation, error |
+| Modifier un element | prime, HS, absences, avance, commentaire | Enregistrer / Annuler | validation |
+| Lancer le calcul | 42 employes, alertes restantes, simulation | Calculer / Annuler | loading |
+| Valider la paie | recu complet + cutoff + variances | Confirmer / Annuler | blocked, loading |
+| Succes | resume contextuel (heure, nombre, avertissements) | Fermer / Voir | success |
+| Acces refuse | role requis, action demandee | Fermer | permission |
+
+Regles communes : `ModalOverlay`, scrim, focus trap, Esc, clic exterieur sauf
+destructif, retour du focus, action primaire nommee par le verbe et la
+consequence.
+
+## 11. Responsive et clavier
+
+- 1440x1024 : layout de reference.
+- 1280x800 : KPI 2x2, cartes empilees, tables scrollables, contenu scroll.
+- 1180x720 : minimum ; pas de contenu coupe.
+- Clavier : Tab/Shift+Tab, Entree, Espace, Esc, fleches, Ctrl+S (enregistrer),
+  Ctrl+Entree (calculer), F5 (actualiser).
+- Le shell et la periode restent visibles ; le focus ne se perd pas.
+
+## 12. Checklist d'acceptation d'un ecran
+
+- [ ] Fiche respectee ; reference comparee.
+- [ ] 1440x1024 et 1280x800.
+- [ ] Etats vide/chargement/erreur/permission.
+- [ ] Focus visible et parcours clavier.
+- [ ] Contraste AA.
+- [ ] Aucun total en dur, aucune affordance factice.
+- [ ] Capture jointe a la PR.
