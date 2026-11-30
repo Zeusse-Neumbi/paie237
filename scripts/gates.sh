@@ -146,10 +146,13 @@ gate_fast() {
 }
 
 gate_ci() {
-    gate_fast || true
+    # Les gates "fast" terminent par coverage et laissent target/surefire-reports
+    # et target/site/jacoco pour les artefacts CI. Les gates bytecode passent
+    # avant pour ne pas les effacer.
     gate_forbidden || true
     gate_dependencies || true
     gate_version || true
+    gate_fast || true
 }
 
 gate_all() {

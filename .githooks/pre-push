@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#
+# Hook pre-push : refuse un push direct sur main et execute les gates rapides.
+# Installation : ./scripts/install-hooks.sh
+# Derogation ponctuelle : SKIP_GATES=1 git push
+#
+set -euo pipefail
+
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [[ "$branch" == "main" ]]; then
+    echo "Push direct sur main interdit. Creez une branche et une PR." >&2
+    echo "Voir docs/pr-flow.md." >&2
+    exit 1
+fi
+
+if [[ "${SKIP_GATES:-0}" == "1" ]]; then
+    echo "SKIP_GATES=1 : gates locaux ignores pour ce push." >&2
+    exit 0
+fi
+
+echo "Execution des gates rapides avant push..."
+./scripts/gates.sh fast

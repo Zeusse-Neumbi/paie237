@@ -119,24 +119,15 @@ Une release suit le flux decrit dans [`docs/versioning.md`](versioning.md) :
 5. tag `vX.Y.Z` via `./scripts/tag-release.sh vX.Y.Z` ;
 6. publication des archives par le workflow de release.
 
-## 8. Etat de GitHub Actions
+## 8. Protection de main et CI
 
-Les workflows CI, mutation et release sont dans le depot. Le compte GitHub utilisé pour
-ce depot a un blocage de facturation qui empeche actuellement le demarrage des jobs
-Actions. La variable de depot `CI_BILLING_BLOCKED=true` fait donc **sauter** les jobs
-au lieu de produire des echecs rouges.
+`main` est protege : PR obligatoire pour tous (proprietaire inclus), checks
+requis, historique lineaire, conversations resolues, pas de force-push, pas de
+suppression et aucun contournement admin.
 
-Tant que ce blocage existe :
+Les checks requis sont `Gates`, `Conventional Commits`, `Dependency review` et
+`CodeQL`. La CI execute `./scripts/gates.sh ci` et publie les rapports.
 
-- les gates locaux (`./scripts/gates.sh`) sont la source de verite ;
-- les resultats des gates sont copies dans la PR ;
-- la protection de `main` exige une PR mais pas encore les checks CI.
-
-Des que la facturation est retablie :
-
-```bash
-gh variable set CI_BILLING_BLOCKED --body false
-```
-
-Puis ajouter les checks `Verification (ubuntu-latest)` et
-`Verification (windows-latest)` aux checks obligatoires de la protection de branche.
+Si GitHub Actions est indisponible, `main` reste bloque : les gates locaux
+preparent la PR mais ne remplacent pas les checks requis. Details et commandes :
+[`docs/ci.md`](ci.md).
