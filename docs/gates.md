@@ -62,26 +62,18 @@ L'agent doit :
 
 | Workflow | Commande | Declencheur |
 |---|---|---|
-| `ci.yml` | `./mvnw -B -ntp verify` | push `main`, PR |
-| `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, manuel |
+| `ci.yml` | `./scripts/gates.sh ci` | PR, push `main`, manuel |
+| `cross-platform.yml` | `./mvnw -B -ntp clean test` | push `main`, manuel |
+| `pr-title.yml` | regex Conventional Commits | PR |
+| `dependency-review.yml` | `actions/dependency-review-action` | PR |
+| `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, PR calcul, manuel |
 | `release.yml` | `./mvnw -B -ntp -Pdist verify` | tag `v*`, manuel |
 
-Le workflow de release verifie que le tag correspond a la version Maven avant de
-construire les archives Linux, Windows et macOS.
+La CI rejoue les gates et bloque la fusion. La protection de `main`, les checks
+requis, les tags et le hook local sont documentes dans [`docs/ci.md`](ci.md).
 
-## Etat actuel de la CI
-
-Le compte GitHub a un blocage de facturation : les jobs Actions ne demarrent pas. La
-variable de depot `CI_BILLING_BLOCKED=true` fait sauter les jobs pour eviter des echecs
-rouges. Les gates locaux restent la source de verite. Voir
-[`docs/pr-flow.md`](pr-flow.md#8-etat-de-github-actions) et
-[`docs/versioning.md`](versioning.md#ci-et-release).
-
-Pour reactiver la CI :
-
-```bash
-gh variable set CI_BILLING_BLOCKED --body false
-```
+Le workflow de release verifie que le tag correspond a la version Maven, genere
+les checksums SHA256 et atteste la provenance des archives.
 
 ## Ajouter un gate
 

@@ -1,0 +1,35 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  conventional:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verifier le titre
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: .{1,90}$'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error title=Titre de PR invalide::Utilisez Conventional Commits : type(scope): resume"
+            echo "Titre recu : $TITLE"
+            exit 1
+          fi
+          if (( ${#TITLE} > 100 )); then
+            echo "::error title=Titre de PR trop long::Maximum 100 caracteres."
+            exit 1
+          fi
+          echo "Titre conforme : $TITLE"

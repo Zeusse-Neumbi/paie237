@@ -21,6 +21,7 @@ sujet. Details : `docs/pr-flow.md`.
 - Gates : `./scripts/gates.sh list` puis `./scripts/gates.sh <gate>`
 - Verification complete : `./scripts/gates.sh all`
 - Verification CI locale : `./scripts/gates.sh ci`
+- Installer les hooks : `./scripts/install-hooks.sh`
 - Tests rapides : `./mvnw test`
 - Un test : `./mvnw test -Dtest=MoteurPaieStandardTest`
 - Formater : `./mvnw spotless:apply`
@@ -116,6 +117,8 @@ Central), `maven-indexer` (cache Maven local, active). Configuration : `opencode
 - Ne pas changer l'architecture sans ADR.
 - Ne pas modifier les resultats de reference sans demande explicite.
 - Ne pas pousser directement sur `main` ni contourner une PR.
-- La CI GitHub est configuree mais actuellement bloquee par la facturation du compte :
-  la variable `CI_BILLING_BLOCKED=true` fait sauter les jobs. Les gates locaux sont la
-  source de verite ; ne jamais affirmer qu'un check CI est vert s'il n'a pas tourne.
+- La CI GitHub est obligatoire : `main` exige une PR, les checks `Gates`,
+  `Conventional Commits`, `Dependency review` et `CodeQL`, un historique lineaire et
+  aucun contournement admin. Voir `docs/ci.md`.
+- Si GitHub Actions est indisponible, `main` reste bloque. Les gates locaux preparent
+  la PR ; ne jamais affirmer qu'un check CI est vert s'il n'a pas tourne.

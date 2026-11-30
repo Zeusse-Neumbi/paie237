@@ -24,6 +24,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
 - Couverture minimale : 80 % lignes / 65 % branches au global, 95 % / 85 % sur le moteur.
 - Tests du moteur et du domaine etendus aux cas limites et aux references CSV.
+- CI durcie : gates complets sur PR, matrice Windows/macOS sur `main`, checks requis,
+  dependency review, titre Conventional Commits, hook `pre-push`, tags `v*` proteges
+  et actions epinglees par SHA.
 
 ### Fixed
 
