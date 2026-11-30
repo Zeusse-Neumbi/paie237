@@ -35,6 +35,7 @@ Project GitHub : https://github.com/users/Zeusse-Neumbi/projects/6
 | E4 | [#17](https://github.com/Zeusse-Neumbi/paie237/issues/17) | v0.5.0 | 5 |
 | E5 | [#18](https://github.com/Zeusse-Neumbi/paie237/issues/18) | v1.0.0 | 4 |
 | E6 | [#2](https://github.com/Zeusse-Neumbi/paie237/issues/2) | v0.1.0 | 8 |
+| E7 | [#55](https://github.com/Zeusse-Neumbi/paie237/issues/55) | v0.2.0 -> v0.5.0 | 8 |
 
 ## Protocole d'execution d'une issue
 
@@ -135,6 +136,27 @@ Rendre l'application exploitable en production sur Linux, Windows et macOS.
 | E5.3 test: smoke tests des paquets natifs | [#41](https://github.com/Zeusse-Neumbi/paie237/issues/41) | Build | P0 | M | E5.2 | `package` |
 | E5.4 docs: manuel utilisateur, exploitation et release 1.0 | [#42](https://github.com/Zeusse-Neumbi/paie237/issues/42) | Docs | P0 | M | E5.1, E5.2, E5.3 | `format`, `version` |
 
+## E7 - Design system et refonte UI/UX
+
+Epic : [#55](https://github.com/Zeusse-Neumbi/paie237/issues/55) · Milestones `v0.2.0` a `v0.5.0`
+
+La maquette `CHARGE PAIE.pdf` est la direction visuelle. Le contrat est
+[`docs/ui/`](ui/README.md). OpenDesign produit une reference HTML, pas du code
+JavaFX. Les chiffres viennent du moteur ; aucune affordance factice.
+
+| Sous-issue | Issue | Zone | Priorite | Taille | Depend de | Gates |
+|---|---|---|---|---|---|---|
+| E7.1 docs(ui): contrat de design, tokens et ecrans | [#56](https://github.com/Zeusse-Neumbi/paie237/issues/56) | Docs | P0 | M | - | `format`, `version` |
+| E7.2 feat(ui): fondation du design system JavaFX | [#57](https://github.com/Zeusse-Neumbi/paie237/issues/57) | UI | P0 | L | E7.1 | `compile`, `tests`, `architecture`, `format` |
+| E7.3 chore(design): projet OpenDesign et prototype | [#58](https://github.com/Zeusse-Neumbi/paie237/issues/58) | UI/Docs | P1 | S | E7.1 | `format`, `version` |
+| E7.4 chore(demo): fixture 42 employes, 6 mois | [#59](https://github.com/Zeusse-Neumbi/paie237/issues/59) | Persistence | P1 | M | E1.1, E1.2, E2.1 | `compile`, `tests`, `coverage` |
+| E7.5 feat(ui): shell, connexion, tableau de bord | [#60](https://github.com/Zeusse-Neumbi/paie237/issues/60) | UI | P0 | L | E7.2, E7.4 | `compile`, `tests`, `coverage`, `format` |
+| E7.6 test(ui): captures, fidelite, accessibilite | [#61](https://github.com/Zeusse-Neumbi/paie237/issues/61) | UI | P1 | S | E7.5 | `compile`, `tests`, `format` |
+| E7.7 feat(ui): calcul, etat des paies, validation | [#62](https://github.com/Zeusse-Neumbi/paie237/issues/62) | UI | P1 | M | E7.2, E7.5, E2.3 | `compile`, `tests`, `coverage`, `format` |
+| E7.8 feat(ui): parametres, modales, etats | [#63](https://github.com/Zeusse-Neumbi/paie237/issues/63) | UI | P1 | M | E7.2, E7.5, E4.2 | `compile`, `tests`, `coverage`, `format` |
+
+Les issues UI existantes #22, #23, #28, #32 et #35 consomment ce contrat.
+
 ## E6 - Gouvernance, gates et planning
 
 Epic existante : [#2](https://github.com/Zeusse-Neumbi/paie237/issues/2) · Milestone `v0.1.0`
@@ -158,12 +180,14 @@ Epic existante : [#2](https://github.com/Zeusse-Neumbi/paie237/issues/2) · Mile
 
 ## Ordre recommande
 
-1. E6 (gouvernance) - termine dans la PR de gouvernance.
-2. E1 (employes/contrats).
-3. E2 (saisie et periodes).
-4. E3 (documents).
-5. E4 (administration/securite).
-6. E5 (release 1.0).
+1. E6 (gouvernance) - termine.
+2. E7.1 (contrat de design), puis E7.2 et E7.4 en parallele de E1.
+3. E7.5 (shell, connexion, tableau de bord), puis E7.6.
+4. E1 (employes/contrats) et #22/#23.
+5. E2 (saisie et periodes), #28, puis E7.7.
+6. E3 (documents) et #32.
+7. E4 (administration/securite), puis E7.8.
+8. E5 (release 1.0).
 
 ## Regle de mise a jour
 

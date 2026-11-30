@@ -10,6 +10,7 @@ Point d'entree pour les developpeurs et les agents.
 | [Flux PR](pr-flow.md) | Issue -> branche -> gates -> PR -> merge. |
 | [Gates](gates.md) | Matrice des gates, commandes, criteres et mapping CI. |
 | [CI](ci.md) | Workflows, checks requis, protection de main, tags et hooks. |
+| [UI/UX](ui/README.md) | Contrat de design, tokens, ecrans, UX, accessibilite, fidelite. |
 | [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
