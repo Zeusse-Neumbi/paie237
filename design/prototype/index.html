@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PAIE 237 — prototype de référence pour la gestion de la paie des PME camerounaises.">
+  <title>PAIE 237 · Connexion</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-login">
+  <a class="skip-link" href="#main">Aller au contenu principal</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+    <symbol id="i-calculator" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="8" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8.4 12.2 2.4 2.4 4.8-5"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V2h12v7"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="i-rows" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="15" width="18" height="5" rx="1"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  </svg>
+
+  <!-- Connexion -->
+  <section class="login" id="screen-connexion" data-screen="connexion" aria-labelledby="login-title">
+    <div class="login-brand">PAIE 237</div>
+    <main class="login-card">
+      <div class="login-mark" aria-hidden="true">P237</div>
+      <h1 class="login-title" id="login-title">PAIE 237</h1>
+      <p class="login-subtitle">Connectez-vous à votre espace de gestion.</p>
+      <form class="login-form" id="login-form" novalidate>
+        <div class="field">
+          <label for="login-id">Identifiant</label>
+          <input class="input" id="login-id" name="identifiant" type="email" value="marie.njoya@atelierswouri.cm" autocomplete="username" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="login-password">Mot de passe</label>
+          <div class="password-wrap">
+            <input class="input" id="login-password" name="motdepasse" type="password" value="paie237demo" autocomplete="current-password">
+            <button class="password-toggle" type="button" id="password-toggle" aria-label="Afficher le mot de passe" title="Afficher le mot de passe" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-error" id="login-error" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+          <span id="login-error-text">Identifiant ou mot de passe requis. Complétez les deux champs.</span>
+        </div>
+        <button class="btn btn-primary btn-block login-submit" id="login-submit" type="submit">
+          <span class="btn-label">Se connecter</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </button>
+        <p class="login-demo">Données de démonstration · identifiants préremplis</p>
+      </form>
+      <p class="login-privacy">Vos données de paie restent confidentielles.</p>
+    </main>
+    <footer class="login-footer">
+      <span>La paie, en toute sérénité.</span>
+      <span>Conçu pour les PME du Cameroun.</span>
+    </footer>
+  </section>
+
+  <!-- Application -->
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" aria-label="Navigation principale">
+      <a class="brand" href="#/tableau-de-bord" aria-label="PAIE 237, tableau de bord">
+        <span class="brand-mark" aria-hidden="true">P237</span>
+        <span class="brand-text"><strong>PAIE 237</strong><span>GESTION DE LA PAIE</span></span>
+      </a>
+
+      <div class="company-card">
+        <strong>LES ATELIERS DU WOURI</strong>
+        <span>Douala, Cameroun</span>
+      </div>
+
+      <nav class="main-nav" aria-label="Sections de l'application">
+        <a class="nav-link" href="#/tableau-de-bord" data-nav="tableau-de-bord" aria-label="Tableau de bord"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg><span>Tableau de bord</span></a>
+        <a class="nav-link" href="#/employes" data-nav="employes" aria-label="Employés"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span>Employés</span></a>
+        <a class="nav-link" href="#/elements-de-paie" data-nav="elements-de-paie" aria-label="Éléments de paie"><svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg><span>Éléments de paie</span></a>
+        <a class="nav-link" href="#/calcul-de-la-paie" data-nav="calcul-de-la-paie" aria-label="Calcul de la paie"><svg class="icon" aria-hidden="true"><use href="#i-calculator"></use></svg><span>Calcul de la paie</span></a>
+        <a class="nav-link" href="#/etat-des-paies" data-nav="etat-des-paies" aria-label="État des paies"><svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg><span>État des paies</span></a>
+        <a class="nav-link" href="#/fiches-de-paie" data-nav="fiches-de-paie" aria-label="Fiches de paie"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg><span>Fiches de paie</span></a>
+        <a class="nav-link" href="#/parametres" data-nav="parametres" aria-label="Paramètres"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>Paramètres</span></a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-quote">
+          <strong>Un mois de paie serein.</strong>
+          <span>Vos données, en toute confiance.</span>
+        </div>
+        <button class="logout-row" type="button" data-logout aria-label="Déconnexion">
+          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg><span>Déconnexion</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-column">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-title" id="topbar-title">Tableau de bord</div>
+          <div class="topbar-actions">
+            <button class="period-btn" type="button" data-open-modal="periode" aria-haspopup="dialog" aria-label="Période de paie : novembre 2026, à calculer">
+              <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+              <span class="period-btn-label">Novembre 2026</span>
+              <span class="period-status is-warning" id="period-status"><span class="status-dot" aria-hidden="true"></span><span id="period-status-text">À calculer</span></span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <button class="icon-btn bell-btn" type="button" data-open-modal="alertes" aria-label="Notifications : 3 alertes" aria-haspopup="dialog" title="Notifications">
+              <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+              <span class="bell-badge" aria-hidden="true">3</span>
+            </button>
+            <span class="topbar-sep" aria-hidden="true"></span>
+            <div class="user-menu-wrap">
+              <button class="user-btn" type="button" id="user-menu-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Menu du compte de Marie Njoya">
+                <span class="avatar" aria-hidden="true">MN</span>
+                <span class="user-copy"><strong>Marie Njoya</strong><span>Comptable</span></span>
+                <svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="user-menu" id="user-menu" role="menu" aria-labelledby="user-menu-button" hidden>
+                <div class="user-menu-head">
+                  <span class="avatar avatar-sm" aria-hidden="true">MN</span>
+                  <div><strong>Marie Njoya</strong><span>marie.njoya@atelierswouri.cm</span><span class="badge badge-neutral">Comptable</span></div>
+                </div>
+                <a class="menu-item" href="#/parametres" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Paramètres de l'entreprise</a>
+                <button class="menu-item" type="button" role="menuitem" data-open-modal="acces"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>Gérer les barèmes (E4.2)</button>
+                <div class="menu-sep" role="separator"></div>
+                <button class="menu-item menu-item-danger" type="button" role="menuitem" data-logout><svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>Se déconnecter</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <div class="content">
+          <!-- Tableau de bord -->
+          <section class="screen" data-screen="tableau-de-bord" aria-labelledby="dashboard-title" hidden>
+            <header class="page-header">
+              <div class="page-heading">
+                <p class="eyebrow">Votre espace de travail</p>
+                <h1 class="page-title" id="dashboard-title">Bonjour Marie,</h1>
+                <p class="page-subtitle">Voici l'essentiel de votre paie de novembre.</p>
+              </div>
+              <div class="page-actions">
+                <a class="btn btn-primary" href="#/calcul-de-la-paie">Calculer la paie<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+              </div>
+            </header>
+
+            <div class="kpi-grid">
+              <article class="kpi">
+                <p class="kpi-label">Employés</p>
+                <div class="kpi-value-row"><span class="kpi-value">42</span></div>
+                <p class="kpi-hint">39 actifs · 3 en congé</p>
+              </article>
+              <article class="kpi">
+                <p class="kpi-label">Masse salariale brute</p>
+                <div class="kpi-value-row"><span class="kpi-value">18&#8239;450&#8239;000</span><span class="kpi-unit">FCFA</span></div>
+                <p class="kpi-hint"><span class="delta-up"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-up"></use></svg>+4,2 %</span> sur octobre</p>
+              </article>
+              <article class="kpi">
+                <p class="kpi-label">Total des retenues</p>
+                <div class="kpi-value-row"><span class="kpi-value">3&#8239;120&#8239;000</span><span class="kpi-unit">FCFA</span></div>
+                <p class="kpi-hint">Cotisations et impôts</p>
+              </article>
+              <article class="kpi kpi-accent">
+                <p class="kpi-label">Net à payer</p>
+                <div class="kpi-value-row"><span class="kpi-value">15&#8239;330&#8239;000</span><span class="kpi-unit">FCFA</span></div>
+                <p class="kpi-hint">Pour novembre 2026</p>
+              </article>
+            </div>
+
+            <div class="dashboard-row">
+              <section class="card chart-card" aria-labelledby="chart-title">
+                <div class="card-head">
+                  <div><h2 class="card-title" id="chart-title">Évolution de la masse salariale</h2><p class="card-subtitle">6 derniers mois · montants en millions de FCFA</p></div>
+                  <span class="badge badge-success"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-up"></use></svg>+4,2 %</span>
+                </div>
+                <div class="chart" role="img" aria-labelledby="chart-title chart-summary">
+                  <div class="chart-frame">
+                    <div class="chart-yaxis" aria-hidden="true"><span>20 M</span><span>15 M</span><span>10 M</span><span>5 M</span><span>0</span></div>
+                    <div class="chart-plot">
+                      <div class="chart-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                      <div class="chart-bars">
+                        <div class="bar-slot" title="Juin · 15,2 M FCFA"><div class="bar" style="--bar-height:76%"></div></div>
+                        <div class="bar-slot" title="Juillet · 15,8 M FCFA"><div class="bar" style="--bar-height:79%"></div></div>
+                        <div class="bar-slot" title="Août · 16,3 M FCFA"><div class="bar" style="--bar-height:81.5%"></div></div>
+                        <div class="bar-slot" title="Septembre · 16,9 M FCFA"><div class="bar" style="--bar-height:84.5%"></div></div>
+                        <div class="bar-slot" title="Octobre · 17,7 M FCFA"><div class="bar" style="--bar-height:88.5%"></div></div>
+                        <div class="bar-slot is-current" title="Novembre · 18,45 M FCFA"><span class="bar-value">18,45</span><div class="bar" style="--bar-height:92.25%"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="chart-xaxis" aria-hidden="true"><span>Juin</span><span>Juil.</span><span>Août</span><span>Sept.</span><span>Oct.</span><span>Nov.</span></div>
+                  <p class="sr-only" id="chart-summary">Masse salariale brute sur six mois, en millions de FCFA : juin 15,2 ; juillet 15,8 ; août 16,3 ; septembre 16,9 ; octobre 17,7 ; novembre 18,45, en hausse de 4,2 % sur octobre.</p>
+                </div>
+              </section>
+
+              <section class="card alerts-card" aria-labelledby="alerts-title">
+                <div class="card-head"><h2 class="card-title" id="alerts-title">Alertes récentes</h2><span class="badge badge-warning">3 alertes</span></div>
+                <div class="alert-list">
+                  <button class="alert-row" type="button" data-open-modal="alertes">
+                    <span class="alert-icon is-warning"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span>
+                    <span class="alert-copy"><span class="alert-title">Salaire inférieur au SMIG</span><span class="alert-sub">M. Mbarga · contrôle requis</span></span>
+                    <svg class="icon alert-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                  </button>
+                  <button class="alert-row" type="button" data-open-modal="alertes">
+                    <span class="alert-icon is-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></span>
+                    <span class="alert-copy"><span class="alert-title">Coordonnées bancaires manquantes</span><span class="alert-sub">Mme Abena · compléter le dossier</span></span>
+                    <svg class="icon alert-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                  </button>
+                  <button class="alert-row" type="button" data-open-modal="alertes">
+                    <span class="alert-icon is-info"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></span>
+                    <span class="alert-copy"><span class="alert-title">Fin de contrat dans 15 jours</span><span class="alert-sub">M. Tchoumi · 13 décembre 2026</span></span>
+                    <svg class="icon alert-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                  </button>
+                </div>
+                <div class="alerts-footer"><button class="link-action" type="button" data-open-modal="alertes">Tout voir<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+              </section>
+            </div>
+
+            <section class="card cycle-card" aria-labelledby="cycle-title">
+              <div class="cycle-intro"><h2 class="section-title" id="cycle-title">Votre cycle de paie</h2><p class="cycle-period">Novembre 2026</p></div>
+              <div class="cycle-steps">
+                <div class="cycle-step is-active"><span class="cycle-num">01</span><h3>Saisir les éléments</h3><p>Primes, absences, retenues</p><a class="link-action" href="#/elements-de-paie">Ouvrir<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+                <div class="cycle-step"><span class="cycle-num">02</span><h3>Calculer les salaires</h3><p>Contrôler les montants</p><a class="link-action" href="#/calcul-de-la-paie">Ouvrir<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+                <div class="cycle-step"><span class="cycle-num">03</span><h3>Éditer les fiches</h3><p>Finaliser et distribuer</p><a class="link-action" href="#/fiches-de-paie">Ouvrir<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+              </div>
+            </section>
+
+          </section>
+
+          <!-- Employés -->
+          <section class="screen" data-screen="employes" aria-labelledby="employees-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><h1 class="page-title" id="employees-title">Vos employés</h1><p class="page-subtitle">Centralisez les dossiers et préparez chaque paie en toute confiance.</p></div>
+              <div class="page-actions"><button class="btn btn-primary" type="button" data-open-modal="employe"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Ajouter un employé</button></div>
+            </header>
+
+            <div class="toolbar" role="search" aria-label="Filtrer les employés">
+              <div class="search-wrap">
+                <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <label class="sr-only" for="employee-search">Rechercher un employé</label>
+                <input class="input search-input" id="employee-search" type="search" placeholder="Rechercher un nom, un matricule..." autocomplete="off">
+                <button class="search-clear" type="button" id="employee-search-clear" aria-label="Effacer la recherche" title="Effacer la recherche" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
+              </div>
+              <div class="select-wrap filter-select"><label class="sr-only" for="employee-service">Filtrer par service</label><select class="input" id="employee-service"><option value="">Tous les services</option><option>Administration</option><option>Commercial</option><option>Logistique</option><option>Finance</option><option>Production</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div>
+              <div class="select-wrap filter-select"><label class="sr-only" for="employee-status">Filtrer par statut</label><select class="input" id="employee-status"><option value="">Tous les statuts</option><option>Actif</option><option>En congé</option><option>À vérifier</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div>
+              <p class="toolbar-count" id="employees-count-toolbar" aria-live="polite">42 employés</p>
+            </div>
+
+            <div class="list-panel" data-panel="default">
+              <div class="card table-card">
+                <div class="table-scroll">
+                  <table class="table" id="employees-table">
+                    <caption class="sr-only">Liste des 42 employés de novembre 2026</caption>
+                    <thead><tr><th scope="col">Employé</th><th scope="col">Service</th><th scope="col">Contrat</th><th scope="col" class="money-th">Brut (FCFA)</th><th scope="col">Statut</th><th scope="col" class="action-th">Action</th></tr></thead>
+                    <tbody id="employees-body"></tbody>
+                  </table>
+                </div>
+                <div class="table-footer"><p class="table-meta" id="employees-table-meta">42 dossiers · Faites défiler la liste pour voir tous les employés</p><button class="density-toggle" type="button" id="density-toggle" aria-pressed="false" title="Changer la densité du tableau"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-rows"></use></svg><span id="density-label">Compacte</span></button></div>
+              </div>
+            </div>
+            <div class="list-panel" data-panel="empty" hidden>
+              <div class="card state-card"><div class="empty-state"><span class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span><h2>Aucun employé dans cet espace</h2><p>Ajoutez votre premier employé pour préparer la paie de votre entreprise.</p><button class="btn btn-primary" type="button" data-open-modal="employe"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Ajouter un employé</button></div></div>
+            </div>
+            <div class="list-panel" data-panel="loading" hidden>
+              <div class="card table-card"><div class="skeleton-table" data-skeleton-rows="6" data-skeleton-cols="6" role="status" aria-label="Chargement de la liste des employés"></div></div>
+            </div>
+            <div class="list-panel" data-panel="error" hidden>
+              <div class="card state-card"><div class="error-state"><span class="state-icon is-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg></span><h2>La liste des employés n'a pas pu être chargée</h2><p>Vérifiez votre connexion, puis réessayez. Aucune donnée n'a été modifiée.</p><button class="btn btn-secondary" type="button" data-retry><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Réessayer</button></div></div>
+            </div>
+          </section>
+
+          <!-- Éléments de paie -->
+          <section class="screen" data-screen="elements-de-paie" aria-labelledby="elements-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><h1 class="page-title" id="elements-title">Éléments de paie</h1><p class="page-subtitle" id="elements-subtitle">Saisissez les variables de novembre avant de lancer le calcul.</p></div>
+              <div class="page-actions"><button class="btn btn-primary" type="button" id="save-elements">Enregistrer la saisie</button></div>
+            </header>
+
+            <div class="banner banner-info" id="elements-info"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><strong>Période ouverte : 1 – 30 novembre 2026.</strong><p>Les montants sont exprimés en FCFA. Les absences sont exprimées en jours.</p></div></div>
+            <div class="banner banner-warning" id="elements-locked" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><div><strong>Période clôturée le 30/11/2026.</strong><p>La saisie est en lecture seule. Toute correction nécessite une réouverture auditée de la période par un administrateur.</p></div></div>
+            <div class="banner banner-warning" id="elements-unsaved" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><div><strong>Des modifications ne sont pas enregistrées.</strong><p>Enregistrez la saisie avant de passer au calcul.</p></div></div>
+
+            <div class="list-panel" data-panel="default">
+              <div class="card">
+                <div class="card-head card-head-pad">
+                  <div><h2 class="section-title">Variables mensuelles</h2><p class="card-subtitle" id="elements-count">5 employés avec des éléments variables · 37 sans modification</p></div>
+                  <div class="card-head-actions">
+                    <div class="search-wrap search-compact"><svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg><label class="sr-only" for="elements-search">Rechercher un employé</label><input class="input search-input" id="elements-search" type="search" placeholder="Rechercher..." autocomplete="off"><button class="search-clear" type="button" id="elements-search-clear" aria-label="Effacer la recherche" title="Effacer la recherche" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+                    <button class="btn btn-secondary btn-sm" type="button" id="add-element"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Ajouter un élément</button>
+                  </div>
+                </div>
+                <div class="table-scroll elements-scroll">
+                  <table class="table table-elements" id="elements-table">
+                    <caption class="sr-only">Éléments variables des employés pour novembre 2026</caption>
+                    <thead><tr><th scope="col">Employé</th><th scope="col" class="money-th">Primes · FCFA</th><th scope="col" class="money-th">Heures sup. · FCFA</th><th scope="col" class="money-th">Absences · j</th><th scope="col" class="money-th">Avances · FCFA</th><th scope="col" class="action-th">Action</th></tr></thead>
+                    <tbody id="elements-body"></tbody>
+                  </table>
+                </div>
+                <div class="table-footer"><p class="table-meta" id="elements-meta">5 employés avec des éléments variables · 37 sans modification</p><span class="save-state" id="elements-save-state" aria-live="polite">Saisie à jour</span></div>
+              </div>
+              <div class="card totals-strip">
+                <div class="totals-strip-grid">
+                  <div class="mini-total"><span class="mini-total-label">Total des primes</span><span class="mini-total-value"><span id="total-primes">130&#8239;000</span> <small>FCFA</small></span></div>
+                  <div class="mini-total"><span class="mini-total-label">Heures supplémentaires</span><span class="mini-total-value"><span id="total-hs">30&#8239;000</span> <small>FCFA</small></span></div>
+                  <div class="mini-total"><span class="mini-total-label">Avances sur salaire</span><span class="mini-total-value"><span id="total-avances">45&#8239;000</span> <small>FCFA</small></span></div>
+                </div>
+                <a class="btn btn-primary" href="#/calcul-de-la-paie" id="elements-next">Passer au calcul<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+              </div>
+            </div>
+            <div class="list-panel" data-panel="empty" hidden>
+              <div class="card state-card"><div class="empty-state"><span class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg></span><h2>Aucun élément variable saisi</h2><p>Ajoutez des primes, des heures supplémentaires ou des absences avant de lancer le calcul de novembre.</p><button class="btn btn-primary" type="button" id="empty-add-element"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Ajouter un élément</button></div></div>
+            </div>
+            <div class="list-panel" data-panel="loading" hidden>
+              <div class="card table-card"><div class="skeleton-table" data-skeleton-rows="6" data-skeleton-cols="6" role="status" aria-label="Chargement de la saisie des éléments"></div></div>
+            </div>
+            <div class="list-panel" data-panel="error" hidden>
+              <div class="card state-card"><div class="error-state"><span class="state-icon is-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg></span><h2>La saisie n'a pas pu être chargée</h2><p>La période est peut-être momentanément indisponible. Réessayez dans un instant.</p><button class="btn btn-secondary" type="button" data-retry><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Réessayer</button></div></div>
+            </div>
+          </section>
+
+          <!-- Calcul de la paie -->
+          <section class="screen" data-screen="calcul-de-la-paie" aria-labelledby="calc-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><p class="eyebrow">Cycle de novembre 2026</p><h1 class="page-title" id="calc-title">Préparez votre paie de novembre</h1><p class="page-subtitle" id="calc-subtitle">Un dernier contrôle, puis calculez les salaires de vos équipes.</p></div>
+              <div class="page-actions"><span class="badge badge-warning badge-lg" id="calc-status">À calculer</span></div>
+            </header>
+
+            <div class="card stepper-card">
+              <ol class="stepper" aria-label="Étapes du calcul de la paie">
+                <li class="step is-current" data-step="1"><span class="step-num" aria-hidden="true">01</span><span class="step-copy"><strong>Préparation</strong><span>Vérifier les informations</span></span></li>
+                <li class="step" data-step="2"><span class="step-num" aria-hidden="true">02</span><span class="step-copy"><strong>Calcul</strong><span>Générer les montants</span></span></li>
+                <li class="step" data-step="3"><span class="step-num" aria-hidden="true">03</span><span class="step-copy"><strong>Validation</strong><span>Clôturer la période</span></span></li>
+              </ol>
+            </div>
+
+            <div data-calc-view="ready">
+              <div class="calc-grid">
+                <section class="card card-pad" aria-labelledby="checks-title">
+                  <h2 class="section-title" id="checks-title">Contrôles avant calcul</h2>
+                  <div class="check-list">
+                    <div class="check-row"><span class="check-icon is-success"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div class="check-copy"><h3>42 employés à traiter</h3><p>Dossiers inclus dans la paie de novembre</p></div></div>
+                    <div class="check-row"><span class="check-icon is-success"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div class="check-copy"><h3>Éléments variables saisis</h3><p>Primes, heures supplémentaires et avances</p></div></div>
+                    <div class="check-row"><span class="check-icon is-success"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div class="check-copy"><h3>Paramètres de paie disponibles</h3><p>Barème de démonstration à vérifier</p></div></div>
+                    <div class="check-row is-warning"><span class="check-icon is-warning"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span><div class="check-copy"><h3>3 alertes nécessitent votre attention</h3><p>Un salaire bas, un RIB manquant et une échéance de contrat.</p><button class="link-action" type="button" data-open-modal="alertes">Consulter les alertes<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div></div>
+                  </div>
+                </section>
+                <aside class="pay-card" aria-labelledby="paycard-title">
+                  <div class="pay-card-head"><h2 id="paycard-title">La paie du mois</h2><p>Novembre 2026</p></div>
+                  <div class="pay-card-count"><strong>42</strong><span>employés éligibles</span></div>
+                  <dl class="pay-card-meta"><div><dt>Devise</dt><dd>FCFA (XAF)</dd></div><div><dt>Période</dt><dd>1 – 30 nov. 2026</dd></div></dl>
+                  <div class="pay-card-blockers"><p class="blockers-title"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>3 points à contrôler</p><ul><li>Jean Mbarga · salaire inférieur au SMIG</li><li>Alice Abena · coordonnées bancaires manquantes</li><li>Brice Tchoumi · fin de contrat le 13/12/2026</li></ul></div>
+                  <button class="btn btn-primary btn-block" type="button" id="launch-calc">Lancer le calcul<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+                  <p class="pay-card-hint">Ctrl + Entrée</p>
+                </aside>
+              </div>
+              <div class="banner banner-warning calc-warning"><svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><div><strong>Un calcul indicatif, à contrôler avant validation.</strong><p>Les montants illustrent le parcours. Vérifiez le SMIG, les plafonds CNPS et les barèmes fiscaux camerounais en vigueur avant tout usage réel.</p></div></div>
+              <div class="calc-footer-actions"><a class="btn btn-secondary" href="#/elements-de-paie"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>Revoir les éléments de paie</a></div>
+            </div>
+
+            <div data-calc-view="running" hidden>
+              <div class="card card-pad running-card" role="status" aria-live="polite">
+                <div class="running-head"><span class="running-icon"><svg class="icon" aria-hidden="true"><use href="#i-calculator"></use></svg></span><div><h2 class="section-title">Calcul en cours</h2><p class="card-subtitle">Nous préparons les 42 bulletins de novembre 2026.</p></div><span class="running-elapsed" id="running-elapsed">0 %</span></div>
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="running-step" id="calc-progress"><span class="progress-fill" id="calc-progress-fill"></span></div>
+                <div class="running-meta"><p id="running-step">Étape 1 sur 3 — Vérification des dossiers</p><button class="btn btn-ghost btn-sm" type="button" id="cancel-calc">Annuler le calcul</button></div>
+              </div>
+            </div>
+
+            <div data-calc-view="result" hidden>
+              <div class="banner banner-success calc-success" role="status"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg><div><strong id="calc-success-title">Le calcul de la paie est terminé.</strong><p id="calc-success-text">42 bulletins ont été générés le 30/11/2026 à 09:47. Contrôlez les alertes et les variances avant validation.</p></div></div>
+              <div class="kpi-grid kpi-grid-3">
+                <article class="kpi"><p class="kpi-label">Masse salariale brute</p><div class="kpi-value-row"><span class="kpi-value">18&#8239;450&#8239;000</span><span class="kpi-unit">FCFA</span></div><p class="kpi-hint">42 bulletins calculés</p></article>
+                <article class="kpi"><p class="kpi-label">Total des retenues</p><div class="kpi-value-row"><span class="kpi-value">3&#8239;120&#8239;000</span><span class="kpi-unit">FCFA</span></div><p class="kpi-hint">16,9 % de la masse brute</p></article>
+                <article class="kpi kpi-accent"><p class="kpi-label">Net à payer</p><div class="kpi-value-row"><span class="kpi-value">15&#8239;330&#8239;000</span><span class="kpi-unit">FCFA</span></div><p class="kpi-hint">83,1 % de la masse brute</p></article>
+              </div>
+              <div class="result-grid">
+                <section class="card card-pad" aria-labelledby="repartition-title">
+                  <div class="card-head"><div><h2 class="section-title" id="repartition-title">Répartition des montants</h2><p class="card-subtitle">Novembre 2026 · FCFA (XAF)</p></div></div>
+                  <div class="repartition">
+                    <div class="rep-row"><div class="rep-top"><span>Masse salariale brute</span><strong>18&#8239;450&#8239;000</strong></div><div class="rep-track"><span class="rep-bar is-navy" style="--rep-width:100%"></span></div><span class="rep-pct">100 %</span></div>
+                    <div class="rep-row"><div class="rep-top"><span>Retenues</span><strong>3&#8239;120&#8239;000</strong></div><div class="rep-track"><span class="rep-bar is-muted" style="--rep-width:16.9%"></span></div><span class="rep-pct">16,9 %</span></div>
+                    <div class="rep-row"><div class="rep-top"><span>Net à payer</span><strong>15&#8239;330&#8239;000</strong></div><div class="rep-track"><span class="rep-bar is-green" style="--rep-width:83.1%"></span></div><span class="rep-pct">83,1 %</span></div>
+                  </div>
+                  <p class="chart-note">Un écart de 0,0 % est attendu entre le net et la différence brut – retenues.</p>
+                </section>
+                <section class="card card-pad next-card" aria-labelledby="next-title">
+                  <h2 class="section-title" id="next-title">Et maintenant ?</h2>
+                  <ol class="next-steps" id="next-steps">
+                    <li><span class="next-num">01</span><div><strong>Contrôler les 3 alertes</strong><p>Un salaire bas, un RIB et une fin de contrat.</p></div></li>
+                    <li><span class="next-num">02</span><div><strong>Revoir les variances</strong><p>Deux écarts restent à marquer comme revus.</p></div></li>
+                    <li><span class="next-num">03</span><div><strong>Valider la paie</strong><p>La validation clôture la période de novembre.</p></div></li>
+                  </ol>
+                </section>
+              </div>
+              <div class="result-actions"><button class="btn btn-secondary" type="button" id="recalc">Recalculer</button><button class="btn btn-secondary" type="button" data-open-modal="alertes">Consulter les alertes</button><button class="btn btn-primary" type="button" data-open-modal="validation">Valider la paie<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+              <p class="page-meta page-meta-inline">Calcul du 30/11/2026 à 09:47 · Barème de démonstration · Données non définitives</p>
+            </div>
+          </section>
+
+          <!-- État des paies -->
+          <section class="screen" data-screen="etat-des-paies" aria-labelledby="etat-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><h1 class="page-title" id="etat-title">État des paies</h1><p class="page-subtitle">Votre récapitulatif mensuel, prêt pour le contrôle comptable.</p></div>
+              <div class="page-actions">
+                <span class="badge badge-warning badge-lg" id="etat-status">Calculé</span>
+                <button class="btn btn-secondary" type="button" id="export-etat" data-open-modal="export">Exporter<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>
+                <button class="btn btn-primary" type="button" id="validate-etat" data-open-modal="validation">Valider la paie</button>
+                <button class="btn btn-secondary" type="button" id="receipt-etat" data-open-modal="validation" hidden>Voir le reçu</button>
+                <a class="btn btn-primary" href="#/fiches-de-paie" id="edit-fiches" hidden>Éditer les fiches<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+              </div>
+            </header>
+
+            <div class="list-panel" data-panel="default">
+              <div class="card etat-card">
+                <div class="validated-banner" id="validated-banner" hidden><span class="check-icon is-success"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Paie de novembre validée le 30/11/2026 à 10:18 par Marie Njoya.</strong><p>La période est clôturée. Les bulletins et l'état sont en lecture seule.</p></div><button class="link-action" type="button" data-open-modal="validation">Voir le reçu<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+                <div class="card-toolbar">
+                  <div class="period-identity"><h2>NOVEMBRE 2026</h2><p>42 employés · FCFA (XAF)</p></div>
+                  <div class="etat-tools">
+                    <div class="search-wrap search-compact"><svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg><label class="sr-only" for="etat-search">Rechercher un employé</label><input class="input search-input" id="etat-search" type="search" placeholder="Rechercher un employé" autocomplete="off"><button class="search-clear" type="button" id="etat-search-clear" aria-label="Effacer la recherche" title="Effacer la recherche" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+                    <div class="segmented" role="tablist" aria-label="Vue de l'état des paies">
+                      <button class="segmented-btn is-active" id="tab-bulletins" type="button" role="tab" aria-selected="true" aria-controls="panel-bulletins" data-etat-tab="bulletins">Bulletins</button>
+                      <button class="segmented-btn" id="tab-variance" type="button" role="tab" aria-selected="false" aria-controls="panel-variance" data-etat-tab="variance">Variance<span class="tab-count" id="variance-count">2</span></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="panel-bulletins" role="tabpanel" aria-labelledby="tab-bulletins">
+                  <div class="table-scroll etat-scroll">
+                    <table class="table" id="etat-table"><caption class="sr-only">État des paies de novembre 2026</caption><thead><tr><th scope="col">Employé</th><th scope="col">Service</th><th scope="col" class="money-th">Brut</th><th scope="col" class="money-th">Retenues</th><th scope="col" class="money-th">Net à payer</th><th scope="col" class="action-th">Fiche</th></tr></thead><tbody id="etat-body"></tbody></table>
+                  </div>
+                  <div class="table-footer"><p class="table-meta" id="etat-meta">42 employés · Faites défiler pour consulter l'ensemble de l'état</p><span class="table-meta">Montants en FCFA</span></div>
+                </div>
+
+                <div id="panel-variance" role="tabpanel" aria-labelledby="tab-variance" hidden>
+                  <div class="variance-banner"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><strong>Écarts par rapport à octobre 2026.</strong><p>Chaque écart doit être marqué comme revu avant la validation. <span id="variance-summary" aria-live="polite">4 écarts · 2 revus · 2 à revoir.</span></p></div><button class="btn btn-secondary btn-sm" type="button" id="review-all">Tout marquer comme revu</button></div>
+                  <div class="table-scroll variance-scroll">
+                    <table class="table" id="variance-table"><caption class="sr-only">Variances de net à payer entre octobre et novembre 2026</caption><thead><tr><th scope="col">Employé</th><th scope="col" class="money-th">Net octobre</th><th scope="col" class="money-th">Net novembre</th><th scope="col" class="money-th">Écart</th><th scope="col">Explication</th><th scope="col" class="review-th">Revue</th></tr></thead><tbody id="variance-body"></tbody></table>
+                  </div>
+                  <div class="table-footer"><p class="table-meta" id="variance-meta">4 écarts · 2 revus · 2 à revoir</p><span class="table-meta">Triés par écart absolu</span></div>
+                </div>
+              </div>
+
+              <div class="totals-bar" aria-label="Totaux de novembre 2026">
+                <div class="totals-item"><span class="totals-label">Effectif</span><strong class="totals-value">42 <small>employés</small></strong></div>
+                <div class="totals-item"><span class="totals-label">Brut total · FCFA</span><strong class="totals-value">18&#8239;450&#8239;000</strong></div>
+                <div class="totals-item"><span class="totals-label">Retenues · FCFA</span><strong class="totals-value">3&#8239;120&#8239;000</strong></div>
+                <div class="totals-item"><span class="totals-label">Net à payer · FCFA</span><strong class="totals-value">15&#8239;330&#8239;000</strong></div>
+                <div class="totals-item"><span class="totals-label">Coût employeur · FCFA</span><strong class="totals-value">21&#8239;383&#8239;550<small>estimation</small></strong></div>
+              </div>
+            </div>
+            <div class="list-panel" data-panel="empty" hidden>
+              <div class="card state-card"><div class="empty-state"><span class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg></span><h2>Aucune paie calculée pour novembre 2026</h2><p>Lancez le calcul pour préparer l'état des paies de vos 42 employés.</p><a class="btn btn-primary" href="#/calcul-de-la-paie">Aller au calcul<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div></div>
+            </div>
+            <div class="list-panel" data-panel="loading" hidden>
+              <div class="card table-card"><div class="skeleton-table" data-skeleton-rows="6" data-skeleton-cols="6" role="status" aria-label="Chargement de l'état des paies"></div></div>
+            </div>
+            <div class="list-panel" data-panel="error" hidden>
+              <div class="card state-card"><div class="error-state"><span class="state-icon is-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg></span><h2>L'état des paies n'a pas pu être chargé</h2><p>La connexion a été interrompue ou la période est momentanément indisponible. Réessayez.</p><button class="btn btn-secondary" type="button" data-retry><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Réessayer</button></div></div>
+            </div>
+          </section>
+
+          <!-- Fiches de paie -->
+          <section class="screen" data-screen="fiches-de-paie" aria-labelledby="fiches-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><h1 class="page-title" id="fiches-title">Fiches de paie</h1><p class="page-subtitle" id="fiches-subtitle">Consultez et éditez les bulletins individuels du mois.</p></div>
+              <div class="page-actions"><button class="btn btn-primary" type="button" data-open-modal="fiches">Éditer les 42 fiches</button></div>
+            </header>
+
+            <div class="list-panel" data-panel="default">
+              <div class="payslip-layout">
+                <section class="card master-card" aria-labelledby="master-title">
+                  <div class="master-head"><div><h2 class="card-title" id="master-title">Employés du mois</h2><p class="card-subtitle">Sélectionnez un dossier</p></div><div class="search-wrap search-compact"><svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg><label class="sr-only" for="fiches-search">Rechercher un employé</label><input class="input search-input" id="fiches-search" type="search" placeholder="Rechercher..." autocomplete="off"><button class="search-clear" type="button" id="fiches-search-clear" aria-label="Effacer la recherche" title="Effacer la recherche" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button></div></div>
+                  <div class="payslip-list" id="payslip-list" role="listbox" aria-label="Employés du mois"></div>
+                  <div class="table-footer master-footer"><p class="table-meta" id="fiches-count">42 fiches · Faites défiler la liste ↓</p><a class="link-action" href="#/etat-des-paies">Voir l'état mensuel<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+                </section>
+
+                <section class="card preview-card" aria-labelledby="preview-title">
+                  <div class="preview-head"><h2 class="card-title" id="preview-title">Aperçu du bulletin</h2><div class="preview-actions"><button class="btn btn-secondary btn-sm" type="button" id="slip-pdf"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>PDF</button><button class="btn btn-secondary btn-sm" type="button" id="slip-print"><svg class="icon" aria-hidden="true"><use href="#i-printer"></use></svg>Imprimer</button></div></div>
+                  <div class="bulletin-stage">
+                    <article class="bulletin" aria-label="Aperçu du bulletin de paie">
+                      <div class="bulletin-head">
+                        <div class="bulletin-brand"><div class="bulletin-logo"><span>P237</span></div><div><strong>PAIE 237</strong><span class="bulletin-company">LES ATELIERS DU WOURI</span><span class="bulletin-location">Douala, Cameroun · FCFA (XAF)</span></div></div>
+                        <div class="bulletin-title"><h3>BULLETIN DE PAIE</h3><p>Période : novembre 2026</p></div>
+                      </div>
+                      <div class="bulletin-rule" aria-hidden="true"></div>
+                      <div class="bulletin-employee"><div><h4 id="slip-name">Paul Nkou</h4><p class="mono" id="slip-id">EMP-001</p></div><div class="bulletin-role"><p id="slip-poste">Assistant administratif</p><p id="slip-service">Administration</p></div></div>
+                      <table class="bulletin-table"><caption class="sr-only">Lignes de gains et de retenues du bulletin</caption><thead><tr><th scope="col">Libellé</th><th scope="col" class="money-th">Gains</th><th scope="col" class="money-th">Retenues</th></tr></thead><tbody id="slip-lines"></tbody></table>
+                      <div class="net-band"><span>NET À PAYER</span><div><strong id="slip-net">374&#8239;000</strong><small>FCFA</small></div></div>
+                      <div class="bulletin-summary"><p>Brut : <strong id="slip-gross">450&#8239;000</strong></p><p>Retenues : <strong id="slip-retentions">76&#8239;000</strong></p><p id="slip-payment">Paiement par virement</p></div>
+                      <p class="specimen">SPÉCIMEN · Sans valeur comptable · Barèmes à vérifier avant utilisation réelle</p>
+                    </article>
+                  </div>
+                  <p class="preview-note">Les exports et l'impression sont simulés dans ce prototype.</p>
+                </section>
+              </div>
+            </div>
+            <div class="list-panel" data-panel="empty" hidden>
+              <div class="card state-card"><div class="empty-state"><span class="state-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span><h2>Aucune fiche de paie pour cette période</h2><p>Les fiches sont générées après le calcul. Lancez le calcul pour préparer les 42 bulletins de novembre.</p><a class="btn btn-primary" href="#/calcul-de-la-paie">Aller au calcul<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div></div>
+            </div>
+            <div class="list-panel" data-panel="loading" hidden>
+              <div class="fiches-skeleton"><div class="card skeleton-side"><div class="sk sk-title"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div></div><div class="card skeleton-main"><div class="sk sk-title"></div><div class="sk sk-block"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-net"></div></div></div>
+            </div>
+            <div class="list-panel" data-panel="error" hidden>
+              <div class="card state-card"><div class="error-state"><span class="state-icon is-danger"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg></span><h2>Les fiches n'ont pas pu être chargées</h2><p>Vérifiez votre connexion, puis réessayez. La période de novembre reste disponible.</p><button class="btn btn-secondary" type="button" data-retry><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Réessayer</button></div></div>
+            </div>
+          </section>
+
+          <!-- Paramètres -->
+          <section class="screen" data-screen="parametres" aria-labelledby="params-title" hidden>
+            <header class="page-header">
+              <div class="page-heading"><h1 class="page-title" id="params-title">Paramètres de l'entreprise</h1><p class="page-subtitle">Personnalisez votre espace et les informations de paie.</p></div>
+              <div class="page-actions"><button class="btn btn-primary" type="button" id="save-settings">Enregistrer</button></div>
+            </header>
+
+            <div class="settings-grid">
+              <div class="settings-main">
+                <section class="card card-pad" aria-labelledby="company-title">
+                  <h2 class="section-title" id="company-title">Informations de l'entreprise</h2>
+                  <div class="form-grid">
+                    <div class="field"><label for="company-name">Raison sociale</label><input class="input" id="company-name" value="Les Ateliers du Wouri"></div>
+                    <div class="field"><label for="company-city">Ville</label><input class="input" id="company-city" value="Douala"></div>
+                    <div class="field"><label for="company-country">Pays</label><input class="input" id="company-country" value="Cameroun"></div>
+                    <div class="field"><label for="company-currency">Devise</label><input class="input" id="company-currency" value="FCFA (XAF)" readonly></div>
+                  </div>
+                  <p class="company-note">Ces informations apparaissent en en-tête des bulletins de paie de novembre 2026.</p>
+                </section>
+
+                <section class="card card-pad" aria-labelledby="pay-settings-title">
+                  <h2 class="section-title" id="pay-settings-title">Paramètres de paie</h2>
+                  <div class="form-grid">
+                    <div class="field"><label for="pay-frequency">Périodicité</label><div class="select-wrap"><select class="input" id="pay-frequency"><option>Mensuelle</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+                    <div class="field"><label for="pay-date">Date habituelle de paiement</label><div class="select-wrap"><select class="input" id="pay-date"><option>Le 30 de chaque mois</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+                    <div class="field"><label for="ref-version">Version du référentiel</label><input class="input" id="ref-version" value="Référentiel de démonstration · v1.4" readonly></div>
+                    <div class="field"><label for="ref-date">Date d'effet</label><input class="input" id="ref-date" value="01/11/2026" readonly></div>
+                  </div>
+                  <div class="rate-panel">
+                    <div class="rate-head"><div><h3>Cotisations et impôts</h3><p>Valeurs de démonstration · lecture seule</p></div><button class="link-action" type="button" data-open-modal="acces"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Gérer les barèmes (E4.2)</button></div>
+                    <div class="rate-grid"><div><span>CNPS · part salariale</span><strong>4,20 %</strong></div><div><span>CFC</span><strong>1,00 %</strong></div><div><span>IRPP</span><strong>Barème progressif</strong></div><div><span>CAC</span><strong>10 % de l'IRPP</strong></div></div>
+                  </div>
+                  <div class="banner banner-warning settings-warning"><svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><div><strong>À faire valider par votre conseil fiscal</strong><p>Renseignez les taux, plafonds et règles en vigueur au Cameroun. Aucun barème légal n'est certifié dans ce prototype.</p></div></div>
+                </section>
+              </div>
+
+              <div class="settings-side">
+                <section class="card card-pad" aria-labelledby="access-title">
+                  <h2 class="section-title" id="access-title">Accès et profils</h2>
+                  <div class="profile-block"><span class="avatar avatar-lg" aria-hidden="true">MN</span><div><h3>Marie Njoya</h3><p>marie.njoya@atelierswouri.cm</p><span class="badge badge-neutral">Comptable</span></div></div>
+                  <p class="helper member-note">Gestion des employés et du cycle de paie.</p>
+                  <div class="profile-permissions"><div><span>Employés</span><span class="permission-value">Lecture et modification</span></div><div><span>Paie</span><span class="permission-value">Préparation et validation</span></div><div><span>Barèmes</span><span class="permission-value is-muted"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Administrateur</span></div></div>
+                </section>
+                <section class="card card-pad" aria-labelledby="security-title">
+                  <h2 class="section-title" id="security-title">Sécurité</h2>
+                  <div class="security-row"><span class="security-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg></span><div><strong>Session active</strong><p>Marie Njoya · Comptable</p><p class="helper">Dernière connexion : aujourd'hui à 08:57</p></div></div>
+                  <p class="helper">Le journal d’audit détaillé sera disponible avec E4.3.</p>
+                  <button class="btn btn-secondary btn-sm security-logout" type="button" data-logout>Fermer la session</button>
+                </section>
+                <section class="card demo-card" aria-labelledby="demo-title"><h2 class="card-title" id="demo-title">PAIE 237</h2><p>Version de démonstration · Novembre 2026</p><p>Pensé pour les PME du Cameroun.</p></section>
+              </div>
+            </div>
+          </section>
+
+          <footer class="app-footer"><span>PAIE 237 · Les Ateliers du Wouri</span><span>Données de démonstration · FCFA (XAF)</span></footer>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Dossier employé -->
+  <div class="drawer-layer" id="drawer-layer" hidden>
+    <div class="drawer-scrim" data-close-drawer></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dossier-title" aria-describedby="dossier-subtitle">
+      <header class="drawer-head">
+        <div><p class="eyebrow">Employé</p><h2 class="drawer-title" id="dossier-title">Dossier employé</h2><p class="drawer-subtitle" id="dossier-subtitle">Informations contractuelles et coordonnées de paie.</p></div>
+        <button class="icon-btn" type="button" data-close-drawer aria-label="Fermer le dossier employé" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </header>
+      <div class="drawer-body">
+        <div class="identity-card"><span class="avatar avatar-lg" id="dossier-avatar" aria-hidden="true">PN</span><div class="identity-copy"><h3 id="dossier-name">Paul Nkou</h3><p class="mono" id="dossier-matricule">EMP-001</p><div class="identity-badges"><span class="badge badge-neutral" id="dossier-contract">CDI</span><span class="badge badge-success" id="dossier-status">Actif</span></div></div></div>
+
+        <section class="dossier-section" aria-labelledby="dossier-perso-title">
+          <h3 id="dossier-perso-title">Informations personnelles</h3>
+          <div class="form-grid form-grid-2">
+            <div class="field"><label for="dossier-input-name">Nom et prénom</label><input class="input" id="dossier-input-name" value="Paul Nkou"></div>
+            <div class="field"><label for="dossier-readonly-matricule">Matricule</label><input class="input" id="dossier-readonly-matricule" value="EMP-001" readonly></div>
+            <div class="field"><label for="dossier-email">Adresse e-mail</label><input class="input" id="dossier-email" type="email" value="paul.nkou@atelierswouri.cm"></div>
+            <div class="field"><label for="dossier-phone">Téléphone</label><input class="input" id="dossier-phone" value="+237 6 99 12 34 56"></div>
+            <div class="field"><label for="dossier-birth">Date de naissance</label><input class="input" id="dossier-birth" value="12/03/1990"></div>
+            <div class="field"><label for="dossier-children">Enfants</label><input class="input" id="dossier-children" inputmode="numeric" value="2"></div>
+          </div>
+        </section>
+
+        <section class="dossier-section" aria-labelledby="dossier-contract-title">
+          <h3 id="dossier-contract-title">Contrat et rémunération</h3>
+          <div class="form-grid form-grid-2">
+            <div class="field"><label for="dossier-service">Service</label><div class="select-wrap"><select class="input" id="dossier-service"><option>Administration</option><option>Commercial</option><option>Logistique</option><option>Finance</option><option>Production</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+            <div class="field"><label for="dossier-contract-select">Type de contrat</label><div class="select-wrap"><select class="input" id="dossier-contract-select"><option>CDI</option><option>CDD</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+            <div class="field"><label for="dossier-salary">Salaire de base contractuel · FCFA</label><input class="input money-input" id="dossier-salary" inputmode="numeric" value="415 000" data-money-input></div>
+            <div class="field"><label for="dossier-entry">Date d'entrée</label><input class="input" id="dossier-entry" value="02/01/2024"></div>
+            <div class="field"><label for="dossier-end">Date de fin</label><input class="input" id="dossier-end" value="" placeholder="—"></div>
+            <div class="field"><label for="dossier-role">Poste</label><input class="input" id="dossier-role" value="Assistant administratif"></div>
+          </div>
+          <p class="helper dossier-helper">Le salaire de base est modifiable. Le brut du mois est calculé et reste en lecture seule.</p>
+        </section>
+
+        <section class="dossier-section" aria-labelledby="dossier-pay-title">
+          <div class="dossier-section-head"><h3 id="dossier-pay-title">Coordonnées de paie</h3><span class="readonly-label"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Lecture seule</span></div>
+          <div class="readonly-grid"><div class="readonly-field"><span>Numéro CNPS</span><strong class="mono" id="dossier-cnps">CNPS-237-000184</strong></div><div class="readonly-field"><span>Numéro contribuable</span><strong class="mono" id="dossier-contrib">M0412345678</strong></div><div class="readonly-field readonly-wide"><span>Banque / RIB</span><strong id="dossier-bank">Afriland First Bank · RIB enregistré</strong></div></div>
+          <p class="helper">Ces coordonnées sont gérées par l'administrateur et ne sont pas modifiables dans ce prototype.</p>
+        </section>
+
+        <section class="pay-summary-card" aria-labelledby="dossier-slip-title">
+          <div class="pay-summary-head"><div><h3 id="dossier-slip-title">Fiche de paie du mois</h3><p>Novembre 2026 · montants calculés</p></div><span class="badge badge-neutral"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Calculé</span></div>
+          <div class="pay-summary-grid"><div><span>Salaire brut</span><strong><span id="dossier-gross">450&#8239;000</span> <small>FCFA</small></strong></div><div><span>Net à payer</span><strong><span id="dossier-net">374&#8239;000</span> <small>FCFA</small></strong></div></div>
+          <a class="link-action" href="#/fiches-de-paie" id="dossier-view-slip">Voir la fiche<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </section>
+      </div>
+      <footer class="drawer-foot"><p class="drawer-dirty" id="drawer-dirty" role="status" aria-live="polite" hidden>Modifications non enregistrées</p><div class="drawer-actions"><button class="btn btn-secondary" type="button" data-close-drawer>Annuler</button><button class="btn btn-primary" type="button" id="save-dossier">Enregistrer les modifications</button></div></footer>
+    </aside>
+  </div>
+
+  <!-- Modales -->
+  <div class="overlay" data-modal="periode" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="periode-title" aria-describedby="periode-desc">
+      <div class="modal-head"><div><p class="eyebrow">Paramètre global</p><h2 id="periode-title">Période de paie</h2><p id="periode-desc">La période sélectionnée s'applique à tous les écrans de paie.</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Période de paie" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="period-options" role="radiogroup" aria-label="Choisir la période de paie">
+          <label class="period-option is-selected"><input type="radio" name="periode" value="2026-11" checked><span class="period-option-main"><strong>Novembre 2026</strong><span>1 – 30 novembre 2026</span></span><span class="badge badge-warning">À calculer</span></label>
+          <label class="period-option is-disabled"><input type="radio" name="periode" value="2026-10" disabled><span class="period-option-main"><strong>Octobre 2026</strong><span>1 – 31 octobre 2026</span></span><span class="badge badge-neutral"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Clôturée</span></label>
+          <label class="period-option is-disabled"><input type="radio" name="periode" value="2026-12" disabled><span class="period-option-main"><strong>Décembre 2026</strong><span>1 – 31 décembre 2026</span></span><span class="badge badge-neutral">À venir</span></label>
+        </div>
+        <div class="banner banner-info modal-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><p>Seule la période de novembre 2026 est ouverte. Les périodes clôturées ne peuvent pas être rouvertes sans validation administrateur.</p></div></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Annuler</button><button class="btn btn-primary" type="button" id="apply-period">Appliquer la période</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="alertes" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="alertes-title" aria-describedby="alertes-desc">
+      <div class="modal-head"><div><p class="eyebrow">Contrôle de novembre</p><h2 id="alertes-title">Alertes <span class="badge badge-warning">3 à contrôler</span></h2><p id="alertes-desc">Trois points à vérifier avant de valider la paie.</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Alertes" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body alert-modal-list">
+        <div class="alert-modal-item"><span class="alert-icon is-warning"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span><div class="alert-modal-copy"><h3>Salaire inférieur au SMIG</h3><p>Jean Mbarga · EMP-007 · Administration</p><span>Le salaire de base de 35&#8239;000 FCFA est inférieur au SMIG de référence. Vérifiez le contrat ou corrigez la rémunération.</span><button class="link-action" type="button" data-alert-employee="EMP-007">Ouvrir le dossier<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div></div>
+        <div class="alert-modal-item"><span class="alert-icon is-danger"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></span><div class="alert-modal-copy"><h3>Coordonnées bancaires manquantes</h3><p>Alice Abena · EMP-002 · Commercial</p><span>Aucun RIB n'est associé au dossier. Le virement de 432&#8239;000 FCFA ne peut pas être préparé.</span><button class="link-action" type="button" data-alert-employee="EMP-002">Compléter le dossier<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div></div>
+        <div class="alert-modal-item"><span class="alert-icon is-info"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></span><div class="alert-modal-copy"><h3>Fin de contrat dans 15 jours</h3><p>Brice Tchoumi · EMP-003 · Logistique</p><span>Le CDD se termine le 13 décembre 2026. Anticipez le renouvellement ou préparez le solde de tout compte.</span><button class="link-action" type="button" data-alert-employee="EMP-003">Voir le contrat<svg class="icon icon-xs" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div></div>
+      </div>
+      <div class="modal-foot-note">Les alertes restent visibles jusqu'au contrôle du dossier concerné.</div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Fermer</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="export" hidden>
+    <form class="modal" id="export-form" role="dialog" aria-modal="true" aria-labelledby="export-title" novalidate>
+      <div class="modal-head"><div><p class="eyebrow">Sortie</p><h2 id="export-title">Exporter</h2><p>Préparez un document de contrôle pour novembre 2026.</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Exporter" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <fieldset class="choice-fieldset"><legend>Format</legend><label class="choice-card"><input type="radio" name="export-format" value="PDF" checked><span class="choice-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span><span><strong>PDF</strong><small>Mise en page prête à imprimer</small></span></label><label class="choice-card"><input type="radio" name="export-format" value="Excel"><span class="choice-icon"><svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg></span><span><strong>Excel (.xlsx)</strong><small>Tableur pour le contrôle comptable</small></span></label></fieldset>
+        <div class="field"><label for="export-scope">Contenu</label><div class="select-wrap"><select class="input" id="export-scope"><option value="etat" data-scope="etat">État des paies · novembre 2026 · 42 employés</option><option value="fiche" data-scope="fiche">Fiche de paie individuelle</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+        <div class="banner banner-info modal-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><p>L'export est simulé dans ce prototype. Aucun fichier ne sera créé.</p></div></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Annuler</button><button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>Exporter</button></div>
+    </form>
+  </div>
+
+  <div class="overlay" data-modal="employe" hidden>
+    <form class="modal modal-lg" id="employee-form" role="dialog" aria-modal="true" aria-labelledby="employee-modal-title" novalidate>
+      <div class="modal-head"><div><p class="eyebrow">Nouveau dossier</p><h2 id="employee-modal-title">Ajouter un employé</h2><p>Un dossier prérempli pour illustrer la création.</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Ajouter un employé" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="field"><label for="new-name">Nom et prénom <span class="required" aria-hidden="true">*</span></label><input class="input" id="new-name" value="Nadia Essomba" autocomplete="name" aria-describedby="new-name-error"><p class="field-error" id="new-name-error" hidden>Indiquez le nom et le prénom.</p></div>
+        <div class="form-grid form-grid-2">
+          <div class="field"><label for="new-service">Service <span class="required" aria-hidden="true">*</span></label><div class="select-wrap"><select class="input" id="new-service"><option>Commercial</option><option>Administration</option><option>Logistique</option><option>Finance</option><option>Production</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+          <div class="field"><label for="new-contract">Type de contrat <span class="required" aria-hidden="true">*</span></label><div class="select-wrap"><select class="input" id="new-contract"><option>CDI</option><option>CDD</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></div></div>
+          <div class="field"><label for="new-salary">Salaire brut mensuel · FCFA <span class="required" aria-hidden="true">*</span></label><input class="input money-input" id="new-salary" inputmode="numeric" value="300 000" data-money-input aria-describedby="new-salary-error"><p class="field-error" id="new-salary-error" hidden>Indiquez un salaire supérieur à zéro.</p></div>
+          <div class="field"><label for="new-entry">Date d'entrée <span class="required" aria-hidden="true">*</span></label><div class="input-icon-wrap"><input class="input" id="new-entry" value="01/12/2026" aria-describedby="new-entry-error"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></div><p class="field-error" id="new-entry-error" hidden>Utilisez le format jj/mm/aaaa.</p></div>
+        </div>
+        <div class="field"><label for="new-email">E-mail professionnel</label><input class="input" id="new-email" type="email" value="nadia.essomba@atelierswouri.cm" autocomplete="email"><p class="helper">L'identifiant de connexion sera créé après validation du dossier.</p></div>
+        <div class="banner banner-info modal-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><p><strong>Entrée au 1er décembre 2026.</strong> Ce dossier ne modifie pas les 42 paies de novembre 2026.</p></div></div>
+        <p class="helper">* Champs obligatoires · Valeurs de démonstration</p>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Annuler</button><button class="btn btn-primary" type="submit">Créer l'employé</button></div>
+    </form>
+  </div>
+
+  <div class="overlay" data-modal="element" hidden>
+    <form class="modal" id="element-form" role="dialog" aria-modal="true" aria-labelledby="element-title" novalidate>
+      <div class="modal-head"><div><p class="eyebrow">Saisie mensuelle</p><h2 id="element-title">Modifier un élément</h2><p id="element-employee">Paul Nkou</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Modifier un élément" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="element-id">
+        <div class="form-grid form-grid-2">
+          <div class="field"><label for="element-prime">Prime · FCFA</label><input class="input money-input" id="element-prime" inputmode="numeric" value="25 000" data-money-input></div>
+          <div class="field"><label for="element-hs">Heures supplémentaires · FCFA</label><input class="input money-input" id="element-hs" inputmode="numeric" value="10 000" data-money-input></div>
+          <div class="field"><label for="element-abs">Absences · jours</label><input class="input" id="element-abs" inputmode="numeric" value="0" aria-describedby="element-abs-error"><p class="field-error" id="element-abs-error" hidden>Indiquez un nombre de jours entre 0 et 30.</p></div>
+          <div class="field"><label for="element-avance">Avance · FCFA</label><input class="input money-input" id="element-avance" inputmode="numeric" value="0" data-money-input></div>
+        </div>
+        <div class="field"><label for="element-comment">Commentaire</label><input class="input" id="element-comment" value="Variables de novembre 2026"></div>
+        <p class="helper">Les valeurs préremplies illustrent la saisie mensuelle. Enregistrez pour mettre à jour les totaux de la période.</p>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div>
+
+  <div class="overlay" data-modal="calcul" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calcul-title" aria-describedby="calcul-desc">
+      <div class="modal-head"><div><p class="eyebrow">Confirmation</p><h2 id="calcul-title">Lancer le calcul de novembre ?</h2><p id="calcul-desc">Vérifiez les conséquences avant de continuer.</p></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la confirmation de calcul" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <ul class="consequence-list">
+          <li><span class="bullet-check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>42 employés seront traités.</strong><span>Les éléments variables saisis seront pris en compte.</span></div></li>
+          <li><span class="bullet-check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>42 bulletins seront générés.</strong><span>Les montants restent modifiables jusqu'à la validation.</span></div></li>
+          <li><span class="bullet-alert"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span><div><strong>Les 3 alertes restent à contrôler.</strong><span>Le calcul ne corrige pas les dossiers incomplets.</span></div></li>
+        </ul>
+        <div class="banner banner-warning modal-note"><svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><div><p>Ce calcul est une simulation, sans barème légal certifié. Vérifiez les montants avant toute utilisation réelle.</p></div></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal data-autofocus>Annuler</button><button class="btn btn-primary" type="button" id="confirm-calc">Calculer les salaires</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="validation" hidden>
+    <div class="modal modal-receipt" role="dialog" aria-modal="true" aria-labelledby="validation-title" aria-describedby="validation-desc">
+      <div class="receipt-top"><div class="receipt-brand"><span class="receipt-mark" aria-hidden="true">P237</span><div><strong>PAIE 237</strong><span>REÇU DE VALIDATION</span></div></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer le reçu de validation" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="receipt-title-row"><div><p class="eyebrow">Novembre 2026</p><h2 id="validation-title">Valider la paie de novembre ?</h2><p id="validation-desc">La validation clôture la période et rend les bulletins en lecture seule.</p></div><span class="badge badge-success receipt-stamp" id="receipt-stamp" hidden>Validée</span></div>
+        <div class="receipt" aria-label="Détail du reçu de validation">
+          <div class="receipt-company"><span>LES ATELIERS DU WOURI</span><span>Douala, Cameroun · FCFA (XAF)</span></div>
+          <div class="receipt-line"><span>Effectif</span><strong>42 employés</strong></div>
+          <div class="receipt-line"><span>Masse salariale brute</span><strong>18&#8239;450&#8239;000 FCFA</strong></div>
+          <div class="receipt-line"><span>Total des retenues</span><strong>−3&#8239;120&#8239;000 FCFA</strong></div>
+          <div class="receipt-line receipt-net"><span>Net à payer</span><strong>15&#8239;330&#8239;000 FCFA</strong></div>
+          <div class="receipt-divider" aria-hidden="true"></div>
+          <div class="receipt-line"><span>Coût employeur <small>estimation</small></span><strong>21&#8239;383&#8239;550 FCFA</strong></div>
+          <div class="receipt-line"><span>Date de paiement</span><strong>30/11/2026</strong></div>
+          <div class="receipt-line"><span>Date limite de saisie · cutoff</span><strong>25/11/2026</strong></div>
+          <div class="receipt-line"><span>Variances non revues</span><strong id="receipt-variances">2 <button class="link-action receipt-variance-link" type="button" id="receipt-variance-link">Examiner</button></strong></div>
+          <div class="receipt-perforation" aria-hidden="true"><span></span></div>
+          <p class="receipt-footnote" id="receipt-footnote">En attente de validation · préparé le 30/11/2026 à 10:18 · Marie Njoya, Comptable</p>
+        </div>
+        <div class="receipt-warning" id="receipt-warning"><svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg><p><strong>La validation clôture novembre 2026.</strong> Aucune correction ne sera possible sans une réouverture auditée de la période.</p></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal id="receipt-cancel" data-autofocus>Annuler</button><button class="btn btn-primary" type="button" id="confirm-validation">Valider la paie de novembre</button><button class="btn btn-primary" type="button" data-close-modal id="receipt-close" hidden>Fermer</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="succes" hidden>
+    <div class="modal modal-sm modal-success" role="dialog" aria-modal="true" aria-labelledby="success-title" aria-describedby="success-text">
+      <button class="icon-btn success-close" type="button" data-close-modal aria-label="Fermer la confirmation" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      <div class="modal-body"><span class="success-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span><h2 id="success-title">C'est enregistré.</h2><p id="success-text">Votre modification a été prise en compte.</p><div class="success-meta" id="success-meta" hidden></div></div>
+      <div class="modal-actions modal-actions-center"><button class="btn btn-primary" type="button" data-close-modal id="success-primary">Fermer</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="acces" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="acces-title" aria-describedby="acces-desc">
+      <div class="modal-head"><div class="permission-head"><span class="permission-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span><div><p class="eyebrow">Accès restreint</p><h2 id="acces-title">Accès réservé aux administrateurs</h2></div></div><button class="icon-btn" type="button" data-close-modal aria-label="Fermer la fenêtre Accès refusé" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body"><p id="acces-desc">La gestion des barèmes et des taux de paie est réservée au rôle Administrateur.</p><div class="permission-detail"><div><span>Votre profil</span><strong>Comptable</strong></div><div><span>Profil requis</span><strong>Administrateur</strong></div></div><p class="helper">Contactez votre administrateur pour modifier les taux, plafonds ou barèmes de la période.</p></div>
+      <div class="modal-actions"><button class="btn btn-primary" type="button" data-close-modal>Compris</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" data-modal="fiches" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bulk-title" aria-describedby="bulk-desc">
+      <div class="modal-head"><div><p class="eyebrow">Édition en lot</p><h2 id="bulk-title">Éditer les 42 fiches</h2><p id="bulk-desc">Les bulletins seront régénérés avec les montants calculés de novembre 2026.</p></div><button class="icon-btn" type="button" data-close-modal id="bulk-close" aria-label="Fermer la fenêtre d'édition des fiches" title="Fermer"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="bulk-summary"><div><span>Fiches concernées</span><strong>42</strong></div><div><span>Période</span><strong>Novembre 2026</strong></div><div><span>Format</span><strong>PDF · A4</strong></div></div>
+        <ul class="consequence-list"><li><span class="bullet-check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"></use></svg></span><div><strong>Les 42 fiches seront générées.</strong><span>Elles reprendront les montants de l'état des paies.</span></div></li><li><span class="bullet-alert"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span><div><strong>Les annotations manuelles ne sont pas conservées.</strong><span>Téléchargez les fiches déjà modifiées avant de continuer.</span></div></li></ul>
+        <div class="bulk-progress" id="bulk-progress" hidden aria-live="polite"><div class="bulk-progress-head"><span id="bulk-progress-label">Génération des fiches…</span><strong id="bulk-progress-value">0 %</strong></div><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="bulk-progress-label"><span class="progress-fill" id="bulk-progress-fill"></span></div></div>
+        <div class="banner banner-info modal-note" id="bulk-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><p>La génération est simulée dans ce prototype. Aucun fichier ne sera créé.</p></div></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-secondary" type="button" data-close-modal>Annuler</button><button class="btn btn-primary" type="button" id="confirm-bulk">Générer les 42 fiches</button></div>
+    </div>
+  </div>
+
+  <!-- Panneau d'états -->
+  <aside class="states-panel is-collapsed" id="states-panel" aria-label="États du prototype">
+    <button class="states-head" type="button" id="states-toggle" aria-expanded="false" aria-controls="states-body">
+      <span class="states-head-copy"><span class="states-eyebrow">Prototype</span><strong>États</strong></span>
+      <span class="states-active-dot" aria-hidden="true"></span>
+      <svg class="icon icon-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+    </button>
+    <div class="states-body" id="states-body">
+      <p class="states-desc">Prévisualiser les états de la liste et du parcours.</p>
+      <p class="states-group-label">Listes</p>
+      <div class="states-grid">
+        <button class="state-btn is-active" type="button" data-demo-state="default" aria-pressed="true"><span class="state-btn-mark" aria-hidden="true"></span>Par défaut</button>
+        <button class="state-btn" type="button" data-demo-state="empty" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Vide</button>
+        <button class="state-btn" type="button" data-demo-state="loading" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Chargement</button>
+        <button class="state-btn" type="button" data-demo-state="error" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Erreur</button>
+      </div>
+      <p class="states-group-label">Parcours</p>
+      <div class="states-grid">
+        <button class="state-btn" type="button" data-demo-state="calc-result" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Calcul terminé</button>
+        <button class="state-btn" type="button" data-demo-state="receipt" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Reçu de validation</button>
+        <button class="state-btn" type="button" data-demo-state="success" aria-pressed="false"><span class="state-btn-mark" aria-hidden="true"></span>Succès</button>
+      </div>
+      <p class="states-note" id="states-note">Liste : état par défaut.</p>
+    </div>
+  </aside>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="app.js"></script>
+</body>
+</html>

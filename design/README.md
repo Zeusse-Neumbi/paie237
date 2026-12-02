@@ -29,11 +29,13 @@ Il n'est pas une dependance de l'application et ne doit pas etre copie dans
 
 ## OpenDesign
 
-Projet local : `PAIE 237 — Design` (daemon OpenDesign sur le port 7456).
-Le projet contient `DESIGN.md` et les captures de reference. La generation
-automatique necessite une session OpenCode Console ou Antigravity authentifiee
-sur la machine ; a defaut, le prototype est produit a partir du meme
-`DESIGN.md` et archive ici.
+Projet local : `PAIE 237 — Design` (`paie-237-design-a000`, daemon OpenDesign
+sur le port 7456). Le projet contient `DESIGN.md` et les captures de reference.
+
+La generation via le pipeline necessite une session OpenCode Console ou
+Antigravity authentifiee sur la machine. Une fois connecte, relancer un run
+dans le projet pour raffiner le prototype. A defaut, le prototype est produit
+a partir du meme `DESIGN.md` et archive ici.
 
 ## Verification
 
