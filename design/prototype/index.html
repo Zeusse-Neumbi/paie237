@@ -65,12 +65,12 @@
       <form class="login-form" id="login-form" novalidate>
         <div class="field">
           <label for="login-id">Identifiant</label>
-          <input class="input" id="login-id" name="identifiant" type="email" value="marie.njoya@atelierswouri.cm" autocomplete="username" spellcheck="false">
+          <input class="input" id="login-id" name="identifiant" type="email" value="marie.njoya@example.invalid" autocomplete="username" spellcheck="false">
         </div>
         <div class="field">
           <label for="login-password">Mot de passe</label>
           <div class="password-wrap">
-            <input class="input" id="login-password" name="motdepasse" type="password" value="paie237demo" autocomplete="current-password">
+            <input class="input" id="login-password" name="motdepasse" type="password" placeholder="Saisissez votre mot de passe" autocomplete="current-password">
             <button class="password-toggle" type="button" id="password-toggle" aria-label="Afficher le mot de passe" title="Afficher le mot de passe" aria-pressed="false">
               <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
             </button>
@@ -84,7 +84,7 @@
           <span class="btn-label">Se connecter</span>
           <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
         </button>
-        <p class="login-demo">Données de démonstration · identifiants préremplis</p>
+        <p class="login-demo">Données de démonstration · mot de passe libre</p>
       </form>
       <p class="login-privacy">Vos données de paie restent confidentielles.</p>
     </main>
@@ -153,7 +153,7 @@
               <div class="user-menu" id="user-menu" role="menu" aria-labelledby="user-menu-button" hidden>
                 <div class="user-menu-head">
                   <span class="avatar avatar-sm" aria-hidden="true">MN</span>
-                  <div><strong>Marie Njoya</strong><span>marie.njoya@atelierswouri.cm</span><span class="badge badge-neutral">Comptable</span></div>
+                  <div><strong>Marie Njoya</strong><span>marie.njoya@example.invalid</span><span class="badge badge-neutral">Comptable</span></div>
                 </div>
                 <a class="menu-item" href="#/parametres" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>Paramètres de l'entreprise</a>
                 <button class="menu-item" type="button" role="menuitem" data-open-modal="acces"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>Gérer les barèmes (E4.2)</button>
@@ -579,7 +579,7 @@
               <div class="settings-side">
                 <section class="card card-pad" aria-labelledby="access-title">
                   <h2 class="section-title" id="access-title">Accès et profils</h2>
-                  <div class="profile-block"><span class="avatar avatar-lg" aria-hidden="true">MN</span><div><h3>Marie Njoya</h3><p>marie.njoya@atelierswouri.cm</p><span class="badge badge-neutral">Comptable</span></div></div>
+                  <div class="profile-block"><span class="avatar avatar-lg" aria-hidden="true">MN</span><div><h3>Marie Njoya</h3><p>marie.njoya@example.invalid</p><span class="badge badge-neutral">Comptable</span></div></div>
                   <p class="helper member-note">Gestion des employés et du cycle de paie.</p>
                   <div class="profile-permissions"><div><span>Employés</span><span class="permission-value">Lecture et modification</span></div><div><span>Paie</span><span class="permission-value">Préparation et validation</span></div><div><span>Barèmes</span><span class="permission-value is-muted"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg>Administrateur</span></div></div>
                 </section>
@@ -616,8 +616,8 @@
           <div class="form-grid form-grid-2">
             <div class="field"><label for="dossier-input-name">Nom et prénom</label><input class="input" id="dossier-input-name" value="Paul Nkou"></div>
             <div class="field"><label for="dossier-readonly-matricule">Matricule</label><input class="input" id="dossier-readonly-matricule" value="EMP-001" readonly></div>
-            <div class="field"><label for="dossier-email">Adresse e-mail</label><input class="input" id="dossier-email" type="email" value="paul.nkou@atelierswouri.cm"></div>
-            <div class="field"><label for="dossier-phone">Téléphone</label><input class="input" id="dossier-phone" value="+237 6 99 12 34 56"></div>
+            <div class="field"><label for="dossier-email">Adresse e-mail</label><input class="input" id="dossier-email" type="email" value="paul.nkou@example.invalid"></div>
+            <div class="field"><label for="dossier-phone">Téléphone</label><input class="input" id="dossier-phone" value="+237 6 00 00 00 01"></div>
             <div class="field"><label for="dossier-birth">Date de naissance</label><input class="input" id="dossier-birth" value="12/03/1990"></div>
             <div class="field"><label for="dossier-children">Enfants</label><input class="input" id="dossier-children" inputmode="numeric" value="2"></div>
           </div>
@@ -704,7 +704,7 @@
           <div class="field"><label for="new-salary">Salaire brut mensuel · FCFA <span class="required" aria-hidden="true">*</span></label><input class="input money-input" id="new-salary" inputmode="numeric" value="300 000" data-money-input aria-describedby="new-salary-error"><p class="field-error" id="new-salary-error" hidden>Indiquez un salaire supérieur à zéro.</p></div>
           <div class="field"><label for="new-entry">Date d'entrée <span class="required" aria-hidden="true">*</span></label><div class="input-icon-wrap"><input class="input" id="new-entry" value="01/12/2026" aria-describedby="new-entry-error"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></div><p class="field-error" id="new-entry-error" hidden>Utilisez le format jj/mm/aaaa.</p></div>
         </div>
-        <div class="field"><label for="new-email">E-mail professionnel</label><input class="input" id="new-email" type="email" value="nadia.essomba@atelierswouri.cm" autocomplete="email"><p class="helper">L'identifiant de connexion sera créé après validation du dossier.</p></div>
+        <div class="field"><label for="new-email">E-mail professionnel</label><input class="input" id="new-email" type="email" value="nadia.essomba@example.invalid" autocomplete="email"><p class="helper">L'identifiant de connexion sera créé après validation du dossier.</p></div>
         <div class="banner banner-info modal-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><div><p><strong>Entrée au 1er décembre 2026.</strong> Ce dossier ne modifie pas les 42 paies de novembre 2026.</p></div></div>
         <p class="helper">* Champs obligatoires · Valeurs de démonstration</p>
       </div>

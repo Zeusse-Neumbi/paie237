@@ -30,85 +30,85 @@
     {
       name: 'Paul Nkou', poste: 'Assistant administratif', service: 'Administration', contract: 'CDI',
       gross: 450000, net: 374000, status: 'Actif', entry: '02/01/2024', end: '',
-      email: 'paul.nkou@atelierswouri.cm', phone: '+237 6 99 12 34 56', birth: '12/03/1990', children: 2,
-      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-237-000184', contrib: 'M0412345678',
+      email: 'paul.nkou@example.invalid', phone: '+237 6 00 00 00 01', birth: '01/01/1990', children: 2,
+      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-DEMO-01', contrib: 'NIC-DEMO-01',
       prime: 25000, hs: 10000, abs: 0, advance: 0
     },
     {
       name: 'Alice Abena', poste: 'Chargée de clientèle', service: 'Commercial', contract: 'CDI',
       gross: 520000, net: 432000, status: 'Actif', entry: '15/03/2023', end: '',
-      email: 'alice.abena@atelierswouri.cm', phone: '+237 6 77 45 21 08', birth: '24/08/1991', children: 1,
-      bank: 'Non renseigné', cnps: 'CNPS-237-000231', contrib: 'M0412389210',
+      email: 'alice.abena@example.invalid', phone: '+237 6 00 00 00 02', birth: '01/01/1990', children: 1,
+      bank: 'Non renseigné', cnps: 'CNPS-DEMO-02', contrib: 'NIC-DEMO-02',
       prime: 40000, hs: 0, abs: 0, advance: 30000
     },
     {
       name: 'Brice Tchoumi', poste: 'Agent logistique', service: 'Logistique', contract: 'CDD',
       gross: 380000, net: 316000, status: 'Actif', entry: '01/09/2025', end: '13/12/2026',
-      email: 'brice.tchoumi@atelierswouri.cm', phone: '+237 6 55 03 76 41', birth: '09/01/1994', children: 0,
-      bank: 'SGC · RIB enregistré', cnps: 'CNPS-237-000302', contrib: 'M0412457812',
+      email: 'brice.tchoumi@example.invalid', phone: '+237 6 00 00 00 03', birth: '01/01/1990', children: 0,
+      bank: 'SGC · RIB enregistré', cnps: 'CNPS-DEMO-03', contrib: 'NIC-DEMO-03',
       prime: 15000, hs: 20000, abs: 1, advance: 0
     },
     {
       name: 'Carole Mballa', poste: 'Responsable finance', service: 'Finance', contract: 'CDI',
       gross: 600000, net: 498000, status: 'Actif', entry: '10/01/2022', end: '',
-      email: 'carole.mballa@atelierswouri.cm', phone: '+237 6 90 18 44 32', birth: '16/11/1987', children: 3,
-      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-237-000087', contrib: 'M0412201456',
+      email: 'carole.mballa@example.invalid', phone: '+237 6 00 00 00 04', birth: '01/01/1990', children: 3,
+      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-DEMO-04', contrib: 'NIC-DEMO-04',
       prime: 50000, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Daniel Fotso', poste: 'Opérateur de production', service: 'Production', contract: 'CDI',
       gross: 320000, net: 266000, status: 'En congé', entry: '05/06/2021', end: '',
-      email: 'daniel.fotso@atelierswouri.cm', phone: '+237 6 71 09 12 65', birth: '03/05/1993', children: 2,
-      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-237-000245', contrib: 'M0412567203',
+      email: 'daniel.fotso@example.invalid', phone: '+237 6 00 00 00 05', birth: '01/01/1990', children: 2,
+      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-DEMO-05', contrib: 'NIC-DEMO-05',
       prime: 0, hs: 0, abs: 2, advance: 15000
     },
     {
       name: 'Estelle Ngo', poste: 'Assistante commerciale', service: 'Commercial', contract: 'CDI',
       gross: 290000, net: 241000, status: 'Actif', entry: '12/09/2024', end: '',
-      email: 'estelle.ngo@atelierswouri.cm', phone: '+237 6 74 88 20 19', birth: '19/02/1996', children: 0,
-      bank: 'SGC · RIB enregistré', cnps: 'CNPS-237-000311', contrib: 'M0412612398',
+      email: 'estelle.ngo@example.invalid', phone: '+237 6 00 00 00 06', birth: '01/01/1990', children: 0,
+      bank: 'SGC · RIB enregistré', cnps: 'CNPS-DEMO-06', contrib: 'NIC-DEMO-06',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Jean Mbarga', poste: "Agent d'entretien", service: 'Administration', contract: 'CDD',
       gross: 35000, net: 34000, status: 'À vérifier', entry: '03/02/2025', end: '28/02/2027',
-      email: 'jean.mbarga@atelierswouri.cm', phone: '+237 6 78 33 51 42', birth: '22/07/1985', children: 4,
-      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-237-000345', contrib: 'M0412668741',
+      email: 'jean.mbarga@example.invalid', phone: '+237 6 00 00 00 07', birth: '01/01/1990', children: 4,
+      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-DEMO-07', contrib: 'NIC-DEMO-07',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Sylvie Atangana', poste: 'Assistante RH', service: 'Administration', contract: 'CDI',
       gross: 450000, net: 374000, status: 'En congé', entry: '18/07/2020', end: '',
-      email: 'sylvie.atangana@atelierswouri.cm', phone: '+237 6 96 22 09 77', birth: '11/10/1988', children: 2,
-      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-237-000094', contrib: 'M0412234561',
+      email: 'sylvie.atangana@example.invalid', phone: '+237 6 00 00 00 08', birth: '01/01/1990', children: 2,
+      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-DEMO-08', contrib: 'NIC-DEMO-08',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'André Kamga', poste: "Chef d'équipe", service: 'Production', contract: 'CDI',
       gross: 410000, net: 340000, status: 'Actif', entry: '06/04/2019', end: '',
-      email: 'andre.kamga@atelierswouri.cm', phone: '+237 6 52 47 31 86', birth: '07/06/1982', children: 3,
-      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-237-000068', contrib: 'M0412198774',
+      email: 'andre.kamga@example.invalid', phone: '+237 6 00 00 00 09', birth: '01/01/1990', children: 3,
+      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-DEMO-09', contrib: 'NIC-DEMO-09',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Béatrice Ewondo', poste: 'Comptable', service: 'Finance', contract: 'CDI',
       gross: 360000, net: 298000, status: 'Actif', entry: '23/11/2022', end: '',
-      email: 'beatrice.ewondo@atelierswouri.cm', phone: '+237 6 94 15 27 60', birth: '30/09/1990', children: 1,
-      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-237-000152', contrib: 'M0412360457',
+      email: 'beatrice.ewondo@example.invalid', phone: '+237 6 00 00 00 10', birth: '01/01/1990', children: 1,
+      bank: 'BICEC · RIB enregistré', cnps: 'CNPS-DEMO-10', contrib: 'NIC-DEMO-10',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Christian Etoa', poste: 'Chauffeur-livreur', service: 'Logistique', contract: 'CDD',
       gross: 480000, net: 399000, status: 'Actif', entry: '14/02/2023', end: '31/03/2027',
-      email: 'christian.etoa@atelierswouri.cm', phone: '+237 6 75 62 11 04', birth: '05/12/1986', children: 3,
-      bank: 'SGC · RIB enregistré', cnps: 'CNPS-237-000198', contrib: 'M0412440023',
+      email: 'christian.etoa@example.invalid', phone: '+237 6 00 00 00 11', birth: '01/01/1990', children: 3,
+      bank: 'SGC · RIB enregistré', cnps: 'CNPS-DEMO-11', contrib: 'NIC-DEMO-11',
       prime: 0, hs: 0, abs: 0, advance: 0
     },
     {
       name: 'Diane Mvondo', poste: 'Contrôleuse qualité', service: 'Production', contract: 'CDI',
       gross: 330000, net: 273000, status: 'En congé', entry: '03/11/2026', end: '',
-      email: 'diane.mvondo@atelierswouri.cm', phone: '+237 6 70 31 88 24', birth: '27/01/1997', children: 0,
-      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-237-000412', contrib: 'M0412703319',
+      email: 'diane.mvondo@example.invalid', phone: '+237 6 00 00 00 12', birth: '01/01/1990', children: 0,
+      bank: 'Afriland First Bank · RIB enregistré', cnps: 'CNPS-DEMO-12', contrib: 'NIC-DEMO-12',
       prime: 0, hs: 0, abs: 0, advance: 0
     }
   ];
