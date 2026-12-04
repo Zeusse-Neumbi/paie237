@@ -7,7 +7,9 @@ on:
   pull_request:
     paths:
       - 'src/main/java/cm/paie237/domain/calculation/**'
+      - 'src/main/java/cm/paie237/application/service/PeriodePaieService.java'
       - 'src/test/java/cm/paie237/domain/calculation/**'
+      - 'src/test/java/cm/paie237/application/service/PeriodePaieServiceTest.java'
       - 'pom.xml'
 
 permissions:
@@ -19,7 +21,7 @@ concurrency:
 
 jobs:
   mutation:
-    name: PIT sur le moteur de paie
+    name: PIT moteur et cycle de vie periode
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

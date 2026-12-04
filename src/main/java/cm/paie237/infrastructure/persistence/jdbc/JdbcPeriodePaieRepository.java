@@ -7,9 +7,11 @@ import cm.paie237.infrastructure.persistence.Database;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** Adaptateur SQLite du port {@link PeriodePaieRepository}. */
 public final class JdbcPeriodePaieRepository implements PeriodePaieRepository {
@@ -100,20 +102,27 @@ public final class JdbcPeriodePaieRepository implements PeriodePaieRepository {
     }
 
     @Override
-    public PeriodePaie changerStatut(long id, StatutPeriode statut) {
+    public PeriodePaie changerStatut(long id, StatutPeriode statut, @Nullable Long validePar) {
         return database.avecConnexion(connection -> {
-            String colonne = switch (statut) {
-                case CALCULEE -> "date_calcul";
-                case VALIDEE -> "date_validation";
-                case CLOTUREE -> "date_cloture";
-                case BROUILLON -> null;
+            String sql = switch (statut) {
+                case CALCULEE -> "UPDATE periode_paie SET statut = ?, date_calcul = datetime('now') WHERE id = ?";
+                case VALIDEE ->
+                    "UPDATE periode_paie SET statut = ?, date_validation = datetime('now'), "
+                            + "valide_par = ? WHERE id = ?";
+                case CLOTUREE -> "UPDATE periode_paie SET statut = ?, date_cloture = datetime('now') WHERE id = ?";
+                case BROUILLON -> "UPDATE periode_paie SET statut = ?, valide_par = NULL WHERE id = ?";
             };
-            String sql = colonne == null
-                    ? "UPDATE periode_paie SET statut = ? WHERE id = ?"
-                    : "UPDATE periode_paie SET statut = ?, " + colonne + " = datetime('now') WHERE id = ?";
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, statut.name());
-                statement.setLong(2, id);
+                int position = 2;
+                if (statut == StatutPeriode.VALIDEE) {
+                    if (validePar == null) {
+                        statement.setNull(position++, Types.BIGINT);
+                    } else {
+                        statement.setLong(position++, validePar);
+                    }
+                }
+                statement.setLong(position, id);
                 if (statement.executeUpdate() == 0) {
                     throw new SQLException("Periode de paie introuvable : " + id);
                 }

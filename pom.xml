@@ -498,9 +498,11 @@
                         <configuration>
                             <targetClasses>
                                 <param>cm.paie237.domain.calculation.*</param>
+                                <param>cm.paie237.application.service.PeriodePaieService</param>
                             </targetClasses>
                             <targetTests>
                                 <param>cm.paie237.domain.calculation.*Test</param>
+                                <param>cm.paie237.application.service.PeriodePaieServiceTest</param>
                             </targetTests>
                             <mutators>
                                 <mutator>DEFAULTS</mutator>

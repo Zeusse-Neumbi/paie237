@@ -113,6 +113,19 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Mots de passe haches avec BCrypt (cout 12), jamais journalises.
 - Verrouillage du compte apres cinq echecs pendant quinze minutes.
 - Profils `ADMIN` et `COMPTABLE` transportes par `Session`.
+- Gestion des comptes reservee a un administrateur actif : pour chaque mutation, le
+  compte acteur est relu en base dans la transaction et seules les colonnes visees sont
+  ecrites.
+- Les mutations de compte et leur entree d'audit sont atomiques : un echec d'audit
+  annule la mutation.
+- Le dernier administrateur actif est protege par une mise a jour conditionnelle
+  atomique (`BEGIN IMMEDIATE` et `UPDATE ... WHERE (SELECT COUNT...) > 1`).
+- Les ecritures d'etat de connexion (tentatives, verrouillage, derniere connexion) sont
+  ciblees et reservees aux comptes actifs : une connexion en cours ne peut pas reactiver
+  un compte desactive.
+- Cette revalidation de session est limitee a la gestion des comptes (#34).
+  TODO #37 : centraliser la revalidation de session pour les autres services, notamment
+  les operations de periode.
 - Le journal d'audit enregistre les connexions, les calculs et les operations sensibles.
 
 ## Tests
@@ -121,7 +134,7 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
-- Mutation testing : PIT cible `domain.calculation` avec un seuil de 90 %.
+- Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
 Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode headless.
 
@@ -137,7 +150,8 @@ Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode he
 6. Forbidden APIs : pas de `System.out`, pas d'API par defaut de locale ou de charset.
 7. Analyse des dependances declarees et utilisees.
 
-Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie.
+Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie et le
+service de cycle de vie des periodes.
 
 ## Migrations
 
