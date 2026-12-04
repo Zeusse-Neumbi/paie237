@@ -33,7 +33,7 @@ l'adaptateur JDBC sans modifier le domaine, les services ni l'interface.
 
 - JDK 21 (`java -version`).
 - Aucun Maven a installer : le wrapper `./mvnw` (ou `mvnw.cmd`) telecharge la version
-  epinglee 3.9.11.
+  epinglee 3.9.16.
 
 Aucune installation de serveur de base de donnees n'est necessaire : SQLite est embarque.
 
