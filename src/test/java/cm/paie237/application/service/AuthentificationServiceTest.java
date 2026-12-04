@@ -15,7 +15,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -119,10 +121,87 @@ class AuthentificationServiceTest {
         }
 
         @Override
+        public List<Utilisateur> findAll() {
+            return utilisateurs.values().stream()
+                    .sorted(Comparator.comparing(Utilisateur::login))
+                    .toList();
+        }
+
+        @Override
         public Utilisateur save(Utilisateur utilisateur) {
             Utilisateur enregistre = utilisateur.id() == null ? utilisateur.avecId(prochainId++) : utilisateur;
             utilisateurs.put(enregistre.id(), enregistre);
             return enregistre;
+        }
+
+        @Override
+        public void modifierIdentite(long id, String login, String nomComplet) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void changerRole(long id, Role nouveauRole) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void changerActivation(long id, boolean actif) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public boolean desactiverSaufDernierAdministrateur(long id) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public boolean retrograderSaufDernierAdministrateur(long id, Role nouveauRole) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void reinitialiserMotDePasse(long id, String motDePasseHash) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua) {
+            Utilisateur utilisateur = utilisateurs.get(id);
+            if (utilisateur != null && utilisateur.actif()) {
+                utilisateurs.put(
+                        id,
+                        new Utilisateur(
+                                utilisateur.id(),
+                                utilisateur.login(),
+                                utilisateur.motDePasseHash(),
+                                utilisateur.nomComplet(),
+                                utilisateur.role(),
+                                utilisateur.actif(),
+                                tentatives,
+                                verrouilleJusqua,
+                                utilisateur.derniereConnexion()));
+            }
+        }
+
+        @Override
+        public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion) {
+            Utilisateur utilisateur = utilisateurs.get(id);
+            if (utilisateur == null || !utilisateur.actif()) {
+                return false;
+            }
+            utilisateurs.put(
+                    id,
+                    new Utilisateur(
+                            utilisateur.id(),
+                            utilisateur.login(),
+                            utilisateur.motDePasseHash(),
+                            utilisateur.nomComplet(),
+                            utilisateur.role(),
+                            utilisateur.actif(),
+                            0,
+                            null,
+                            derniereConnexion));
+            return true;
         }
     }
 }
