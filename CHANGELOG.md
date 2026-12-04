@@ -61,6 +61,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
+  `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
+  `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).
 - Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.

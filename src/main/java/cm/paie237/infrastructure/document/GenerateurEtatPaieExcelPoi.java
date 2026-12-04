@@ -153,12 +153,12 @@ public final class GenerateurEtatPaieExcelPoi implements GenerateurEtatPaieExcel
             ecrireTexte(row, COLONNE_MATRICULE, employe.matricule(), styles.texte());
             ecrireTexte(row, COLONNE_EMPLOYE, employe.nomComplet(), styles.texte());
             ecrireMontant(row, COLONNE_BRUT, bulletin.brut(), styles.montant());
-            ecrireMontant(row, COLONNE_CNPS, bulletin.cotisationsSalarie(), styles.montant());
+            ecrireMontant(row, COLONNE_CNPS, cnpsSalarie(bulletin), styles.montant());
             ecrireMontant(row, COLONNE_CFC, bulletin.cfcSalarie(), styles.montant());
             ecrireMontant(row, COLONNE_IRPP, bulletin.irpp(), styles.montant());
             ecrireMontant(row, COLONNE_CAC, bulletin.cac(), styles.montant());
             ecrireMontant(row, COLONNE_AUTRES_RETENUES, bulletin.autresRetenues(), styles.montant());
-            ecrireMontant(row, COLONNE_TOTAL_RETENUES, totalRetenuesDuBulletin(bulletin), styles.montant());
+            ecrireMontant(row, COLONNE_TOTAL_RETENUES, bulletin.totalRetenues(), styles.montant());
             ecrireMontant(row, COLONNE_NET, bulletin.net(), styles.montant());
             ecrireMontant(row, COLONNE_COTISATIONS_PATRONALES, bulletin.cotisationsPatronales(), styles.montant());
             ecrireMontant(row, COLONNE_COUT_EMPLOYEUR, bulletin.coutEmployeur(), styles.montant());
@@ -212,12 +212,12 @@ public final class GenerateurEtatPaieExcelPoi implements GenerateurEtatPaieExcel
         return (double) francs;
     }
 
-    private static BigDecimal totalRetenuesDuBulletin(Bulletin bulletin) {
-        return bulletin.cotisationsSalarie()
-                .add(bulletin.cfcSalarie())
-                .add(bulletin.irpp())
-                .add(bulletin.cac())
-                .add(bulletin.autresRetenues());
+    /**
+     * {@code cotisationsSalarie} regroupe la CNPS et la CFC. La colonne CNPS isole donc
+     * la pension en retirant la CFC, presentee separement dans sa propre colonne.
+     */
+    private static BigDecimal cnpsSalarie(Bulletin bulletin) {
+        return bulletin.cotisationsSalarie().subtract(bulletin.cfcSalarie());
     }
 
     private static Styles creerStyles(Workbook classeur) {
@@ -323,12 +323,12 @@ public final class GenerateurEtatPaieExcelPoi implements GenerateurEtatPaieExcel
             for (LigneEtatPaie ligne : lignes) {
                 Bulletin bulletin = ligne.bulletin();
                 brut = brut.add(bulletin.brut());
-                cnps = cnps.add(bulletin.cotisationsSalarie());
+                cnps = cnps.add(cnpsSalarie(bulletin));
                 cfc = cfc.add(bulletin.cfcSalarie());
                 irpp = irpp.add(bulletin.irpp());
                 cac = cac.add(bulletin.cac());
                 autresRetenues = autresRetenues.add(bulletin.autresRetenues());
-                totalRetenues = totalRetenues.add(totalRetenuesDuBulletin(bulletin));
+                totalRetenues = totalRetenues.add(bulletin.totalRetenues());
                 net = net.add(bulletin.net());
                 cotisationsPatronales = cotisationsPatronales.add(bulletin.cotisationsPatronales());
                 coutEmployeur = coutEmployeur.add(bulletin.coutEmployeur());

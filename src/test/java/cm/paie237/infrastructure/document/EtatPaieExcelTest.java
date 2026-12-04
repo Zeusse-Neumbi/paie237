@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Function;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -108,41 +109,45 @@ class EtatPaieExcelTest {
             Row premiere = Objects.requireNonNull(feuille.getRow(LIGNE_PREMIERE_DONNEE), "Premiere ligne");
             assertThat(premiere.getCell(0).getStringCellValue()).isEqualTo("MAT-001");
             assertThat(premiere.getCell(1).getStringCellValue()).isEqualTo("Ngo Bell Élodie");
-            assertMontant(premiere.getCell(2), LIGNE_1.bulletin().brut());
-            assertMontant(premiere.getCell(3), LIGNE_1.bulletin().cotisationsSalarie());
-            assertMontant(premiere.getCell(8), totalRetenues(LIGNE_1));
-            assertMontant(premiere.getCell(9), LIGNE_1.bulletin().net());
-            assertMontant(premiere.getCell(11), LIGNE_1.bulletin().coutEmployeur());
+            assertLigne(premiere, LIGNE_1);
+            assertMontant(premiere.getCell(3), new BigDecimal("12600"));
+            assertMontant(premiere.getCell(8), new BigDecimal("32731"));
 
             Row seconde = Objects.requireNonNull(feuille.getRow(LIGNE_PREMIERE_DONNEE + 1), "Seconde ligne");
             assertThat(seconde.getCell(0).getStringCellValue()).isEqualTo("MAT-002");
             assertThat(seconde.getCell(1).getStringCellValue()).isEqualTo("Mbarga André");
+            assertLigne(seconde, LIGNE_2);
 
             Row totaux =
                     Objects.requireNonNull(feuille.getRow(LIGNE_PREMIERE_DONNEE + LIGNES.size()), "Ligne des totaux");
             assertThat(totaux.getCell(0).getStringCellValue()).isEqualTo("TOTAL");
             assertThat(totaux.getCell(1).getStringCellValue()).isEqualTo("Effectif : 2");
-            assertMontant(
-                    totaux.getCell(2),
-                    somme(LIGNE_1.bulletin().brut(), LIGNE_2.bulletin().brut()));
-            assertMontant(
-                    totaux.getCell(3),
-                    somme(
-                            LIGNE_1.bulletin().cotisationsSalarie(),
-                            LIGNE_2.bulletin().cotisationsSalarie()));
-            assertMontant(totaux.getCell(8), somme(totalRetenues(LIGNE_1), totalRetenues(LIGNE_2)));
-            assertMontant(
-                    totaux.getCell(9),
-                    somme(LIGNE_1.bulletin().net(), LIGNE_2.bulletin().net()));
-            assertMontant(
-                    totaux.getCell(11),
-                    somme(LIGNE_1.bulletin().coutEmployeur(), LIGNE_2.bulletin().coutEmployeur()));
+            assertMontant(totaux.getCell(2), somme(LIGNES, Bulletin::brut));
+            assertMontant(totaux.getCell(3), somme(LIGNES, EtatPaieExcelTest::cnpsSalarie));
+            assertMontant(totaux.getCell(4), somme(LIGNES, Bulletin::cfcSalarie));
+            assertMontant(totaux.getCell(5), somme(LIGNES, Bulletin::irpp));
+            assertMontant(totaux.getCell(6), somme(LIGNES, Bulletin::cac));
+            assertMontant(totaux.getCell(7), somme(LIGNES, Bulletin::autresRetenues));
+            assertMontant(totaux.getCell(8), somme(LIGNES, Bulletin::totalRetenues));
+            assertMontant(totaux.getCell(9), somme(LIGNES, Bulletin::net));
+            assertMontant(totaux.getCell(10), somme(LIGNES, Bulletin::cotisationsPatronales));
+            assertMontant(totaux.getCell(11), somme(LIGNES, Bulletin::coutEmployeur));
+
+            BigDecimal totalBrut = somme(LIGNES, Bulletin::brut);
+            BigDecimal totalNet = somme(LIGNES, Bulletin::net);
+            BigDecimal totalRetenues = somme(LIGNES, Bulletin::totalRetenues);
+            assertThat(totalBrut.subtract(totalNet)).isEqualByComparingTo(totalRetenues);
 
             assertThat(feuille.getColumnWidth(0)).isPositive();
             assertThat(feuille.getColumnWidth(1)).isGreaterThan(feuille.getColumnWidth(0));
             assertThat(feuille.getColumnWidth(11)).isPositive();
         }
 
+        assertThat(LIGNE_1.bulletin().cotisationsSalarie()).isEqualByComparingTo("15600");
+        assertThat(LIGNE_1.bulletin().cfcSalarie()).isEqualByComparingTo("3000");
+        assertThat(cnpsSalarie(LIGNE_1.bulletin())).isEqualByComparingTo("12600");
+        assertThat(LIGNE_1.bulletin().totalRetenues()).isEqualByComparingTo("32731");
+        assertThat(LIGNE_1.bulletin().brut().subtract(LIGNE_1.bulletin().net())).isEqualByComparingTo("32731");
         assertThat(LIGNE_1.bulletin().net()).isEqualByComparingTo("267269");
         assertThat(LIGNE_1.bulletin().coutEmployeur()).isEqualByComparingTo("346350");
     }
@@ -194,6 +199,42 @@ class EtatPaieExcelTest {
     }
 
     @Test
+    void ecritLePlusGrandEntierFCFAExactementDansUneCelluleNumerique() throws IOException {
+        long montantMax = 9_007_199_254_740_991L;
+        BigDecimal montant = new BigDecimal(montantMax);
+        Bulletin bulletin = new Bulletin(
+                4L,
+                4L,
+                1L,
+                "PAIE-202611-MAT-004",
+                montant,
+                montant,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                StatutBulletin.CALCULE,
+                List.of());
+        LigneEtatPaie ligne = new LigneEtatPaie(bulletin, employe(4L, "MAT-004", "Limite", "Exacte"));
+
+        Path fichier = dossier.resolve("etat-limite.xlsx");
+        try (OutputStream sortie = Files.newOutputStream(fichier)) {
+            generateur.generer(PERIODE, ENTREPRISE, List.of(ligne), sortie);
+        }
+
+        try (Workbook classeur = WorkbookFactory.create(fichier.toFile())) {
+            Sheet feuille = Objects.requireNonNull(classeur.getSheet("État des paies"), "Feuille");
+            Cell brut = Objects.requireNonNull(feuille.getRow(LIGNE_PREMIERE_DONNEE), "Ligne")
+                    .getCell(2);
+            assertMontant(brut, montant);
+            assertThat(brut.getNumericCellValue()).isEqualTo((double) montantMax);
+        }
+    }
+
+    @Test
     void refuseUnMontantHorsDeLaPrecisionNumeriqueExacte() {
         Bulletin horsPrecision = new Bulletin(
                 3L,
@@ -226,17 +267,27 @@ class EtatPaieExcelTest {
         assertThat(new DataFormatter(Locale.FRANCE).formatCellValue(cellule)).contains("FCFA");
     }
 
-    private static BigDecimal totalRetenues(LigneEtatPaie ligne) {
-        Bulletin bulletin = ligne.bulletin();
-        return bulletin.cotisationsSalarie()
-                .add(bulletin.cfcSalarie())
-                .add(bulletin.irpp())
-                .add(bulletin.cac())
-                .add(bulletin.autresRetenues());
+    private static void assertLigne(Row ligne, LigneEtatPaie donnees) {
+        Bulletin bulletin = donnees.bulletin();
+        assertMontant(ligne.getCell(2), bulletin.brut());
+        assertMontant(ligne.getCell(3), cnpsSalarie(bulletin));
+        assertMontant(ligne.getCell(4), bulletin.cfcSalarie());
+        assertMontant(ligne.getCell(5), bulletin.irpp());
+        assertMontant(ligne.getCell(6), bulletin.cac());
+        assertMontant(ligne.getCell(7), bulletin.autresRetenues());
+        assertMontant(ligne.getCell(8), bulletin.totalRetenues());
+        assertMontant(ligne.getCell(9), bulletin.net());
+        assertMontant(ligne.getCell(10), bulletin.cotisationsPatronales());
+        assertMontant(ligne.getCell(11), bulletin.coutEmployeur());
+        assertThat(bulletin.brut().subtract(bulletin.net())).isEqualByComparingTo(bulletin.totalRetenues());
     }
 
-    private static BigDecimal somme(BigDecimal gauche, BigDecimal droite) {
-        return gauche.add(droite);
+    private static BigDecimal cnpsSalarie(Bulletin bulletin) {
+        return bulletin.cotisationsSalarie().subtract(bulletin.cfcSalarie());
+    }
+
+    private static BigDecimal somme(List<LigneEtatPaie> lignes, Function<Bulletin, BigDecimal> champ) {
+        return lignes.stream().map(ligne -> champ.apply(ligne.bulletin())).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static LigneEtatPaie ligne(long id, String matricule, String nom, String prenom, String salaire) {

@@ -37,6 +37,10 @@ chemin du fichier restent hors du perimetre de cette issue (voir #33), comme pou
 - L'adaptateur additionne les montants figes des bulletins pour les colonnes et la ligne
   `TOTAL`. Le service ne recalcule aucune regle de paie ; il ne somme le net que pour la
   description du journal d'audit.
+- `Bulletin.cotisationsSalarie()` regroupe la CNPS et la CFC. La colonne `CNPS salarié`
+  affiche donc `cotisationsSalarie - cfcSalarie`, la colonne `CFC salarié` affiche
+  `cfcSalarie`, et `Total retenues` utilise le total canonique
+  `Bulletin.totalRetenues()` (sans double comptage de la CFC).
 - Le flux de sortie appartient a l'appelant : l'adaptateur ne le ferme pas.
 
 ## Format du classeur
