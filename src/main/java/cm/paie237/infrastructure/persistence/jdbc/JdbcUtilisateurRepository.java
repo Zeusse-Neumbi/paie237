@@ -8,9 +8,11 @@ import cm.paie237.infrastructure.persistence.Database;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** Adaptateur SQLite du port {@link UtilisateurRepository}. */
 public final class JdbcUtilisateurRepository implements UtilisateurRepository {
@@ -18,6 +20,19 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
     private static final String COLONNES = """
             id, login, mot_de_passe_hash, nom_complet, role, actif, tentatives,
             verrouille_jusqua, derniere_connexion
+            """;
+
+    private static final String DESACTIVER_SAUF_DERNIER_ADMIN = """
+            UPDATE utilisateur SET actif = 0
+            WHERE id = ? AND actif = 1
+              AND (role <> 'ADMIN'
+                   OR (SELECT COUNT(*) FROM utilisateur WHERE actif = 1 AND role = 'ADMIN') > 1)
+            """;
+
+    private static final String RETROGRADER_SAUF_DERNIER_ADMIN = """
+            UPDATE utilisateur SET role = ?
+            WHERE id = ? AND role = 'ADMIN' AND actif = 1
+              AND (SELECT COUNT(*) FROM utilisateur WHERE actif = 1 AND role = 'ADMIN') > 1
             """;
 
     private final Database database;
@@ -97,6 +112,121 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
             }
             return utilisateur;
         });
+    }
+
+    @Override
+    public void modifierIdentite(long id, String login, String nomComplet) {
+        database.avecConnexion(connection -> {
+            String sql = "UPDATE utilisateur SET login = ?, nom_complet = ? WHERE id = ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, login);
+                statement.setString(2, nomComplet);
+                statement.setLong(3, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public void changerRole(long id, Role nouveauRole) {
+        database.avecConnexion(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE utilisateur SET role = ? WHERE id = ?")) {
+                statement.setString(1, nouveauRole.name());
+                statement.setLong(2, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public void changerActivation(long id, boolean actif) {
+        database.avecConnexion(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE utilisateur SET actif = ? WHERE id = ?")) {
+                statement.setInt(1, Jdbc.booleen(actif));
+                statement.setLong(2, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public boolean desactiverSaufDernierAdministrateur(long id) {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(DESACTIVER_SAUF_DERNIER_ADMIN)) {
+                statement.setLong(1, id);
+                return statement.executeUpdate() == 1;
+            }
+        });
+    }
+
+    @Override
+    public boolean retrograderSaufDernierAdministrateur(long id, Role nouveauRole) {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(RETROGRADER_SAUF_DERNIER_ADMIN)) {
+                statement.setString(1, nouveauRole.name());
+                statement.setLong(2, id);
+                return statement.executeUpdate() == 1;
+            }
+        });
+    }
+
+    @Override
+    public void reinitialiserMotDePasse(long id, String motDePasseHash) {
+        database.avecConnexion(connection -> {
+            String sql = """
+                    UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0, verrouille_jusqua = NULL
+                    WHERE id = ?
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, motDePasseHash);
+                statement.setLong(2, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua) {
+        database.avecConnexion(connection -> {
+            String sql = """
+                    UPDATE utilisateur SET tentatives = ?, verrouille_jusqua = ?
+                    WHERE id = ? AND actif = 1
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, tentatives);
+                Jdbc.setDateHeure(statement, 2, verrouilleJusqua);
+                statement.setLong(3, id);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+    }
+
+    @Override
+    public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion) {
+        return database.avecConnexion(connection -> {
+            String sql = """
+                    UPDATE utilisateur SET tentatives = 0, verrouille_jusqua = NULL, derniere_connexion = ?
+                    WHERE id = ? AND actif = 1
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                Jdbc.setDateHeure(statement, 1, derniereConnexion);
+                statement.setLong(2, id);
+                return statement.executeUpdate() == 1;
+            }
+        });
+    }
+
+    private static void verifierUneLigne(int lignes, long id) {
+        if (lignes != 1) {
+            throw new DataAccessException("Aucun utilisateur mis a jour pour l'identifiant " + id + ".");
+        }
     }
 
     private static Optional<Utilisateur> lire(PreparedStatement statement) throws SQLException {

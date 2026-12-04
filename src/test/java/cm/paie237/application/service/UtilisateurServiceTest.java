@@ -12,6 +12,8 @@ import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.repository.JournalAuditRepository;
+import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.domain.security.Session;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
@@ -20,8 +22,15 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,8 +42,10 @@ class UtilisateurServiceTest {
     Path dossier;
 
     private BcryptMotDePasseHasher hasher;
+    private Database database;
     private JdbcUtilisateurRepository repository;
     private JdbcJournalAuditRepository auditRepository;
+    private AuditService auditService;
     private UtilisateurService service;
     private AuthentificationService authentification;
     private Session sessionAdmin;
@@ -42,14 +53,14 @@ class UtilisateurServiceTest {
 
     @BeforeEach
     void preparerLaBase() {
-        Database database = new Database(dossier.resolve("utilisateurs.db"));
+        database = new Database(dossier.resolve("utilisateurs.db"));
         database.initialiser();
         hasher = new BcryptMotDePasseHasher(4);
         new DatabaseSeeder(database, hasher).initialiser();
         repository = new JdbcUtilisateurRepository(database);
         auditRepository = new JdbcJournalAuditRepository(database);
-        AuditService auditService = new AuditService(auditRepository);
-        service = new UtilisateurService(repository, hasher, auditService);
+        auditService = new AuditService(auditRepository);
+        service = new UtilisateurService(repository, hasher, auditService, database);
         authentification = new AuthentificationService(repository, hasher, auditService);
 
         Utilisateur admin = repository.findByLogin("admin").orElseThrow();
@@ -248,6 +259,208 @@ class UtilisateurServiceTest {
     }
 
     @Test
+    void journaliseExactementUneEntreeParOperation() {
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+        assertThat(journal()).hasSize(1);
+
+        service.modifier(id, "alice.m", "Alice Mballa", sessionAdmin);
+        assertThat(journal()).hasSize(2);
+
+        service.changerRole(id, Role.ADMIN, sessionAdmin);
+        assertThat(journal()).hasSize(3);
+
+        service.desactiver(id, sessionAdmin);
+        assertThat(journal()).hasSize(4);
+
+        service.activer(id, sessionAdmin);
+        assertThat(journal()).hasSize(5);
+
+        service.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin);
+        assertThat(journal()).hasSize(6);
+        assertThat(actions())
+                .containsExactlyInAnyOrder(
+                        "CREATION_UTILISATEUR",
+                        "MODIFICATION_UTILISATEUR",
+                        "CHANGEMENT_ROLE",
+                        "DESACTIVATION_UTILISATEUR",
+                        "ACTIVATION_UTILISATEUR",
+                        "REINITIALISATION_MOT_DE_PASSE");
+    }
+
+    @Test
+    void annuleLaMutationSiLAuditEchoue() {
+        JournalAuditRepository auditDefaillant = new JournalAuditRepository() {
+            @Override
+            public void enregistrer(JournalAudit entree) {
+                throw new IllegalStateException("audit indisponible");
+            }
+
+            @Override
+            public List<JournalAudit> findAll() {
+                return List.of();
+            }
+        };
+        UtilisateurService serviceSansAudit =
+                new UtilisateurService(repository, hasher, new AuditService(auditDefaillant), database);
+
+        assertThatThrownBy(() -> serviceSansAudit.creer(
+                        new NouvelUtilisateurDto("rollback", "Rollback", "Secret@237", Role.COMPTABLE), sessionAdmin))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("audit indisponible");
+        assertThat(repository.findByLogin("rollback")).isEmpty();
+
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+        assertThatThrownBy(() -> serviceSansAudit.changerRole(id, Role.ADMIN, sessionAdmin))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("audit indisponible");
+        assertThat(repository.findById(id).orElseThrow().role()).isEqualTo(Role.COMPTABLE);
+
+        String hashAvant = repository.findById(id).orElseThrow().motDePasseHash();
+        assertThatThrownBy(() -> serviceSansAudit.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("audit indisponible");
+        assertThat(repository.findById(id).orElseThrow().motDePasseHash()).isEqualTo(hashAvant);
+    }
+
+    @Test
+    void uneSessionDesactiveeNePeutPlusAdministrer() {
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+        Session sessionAdmin2 = new Session(repository.findById(id).orElseThrow(), Instant.now());
+
+        service.desactiver(id, sessionAdmin);
+
+        assertThatThrownBy(() -> service.lister(sessionAdmin2))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("administrateur");
+        assertThatThrownBy(() -> service.reinitialiserMotDePasse(adminId, "Nouveau@237", sessionAdmin2))
+                .isInstanceOf(AccesRefuseException.class);
+    }
+
+    @Test
+    void reinitialisationConcurrenteNeRestaurePasUnAncienRole() throws Exception {
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+        HasherBloquant hasherBloquant = new HasherBloquant();
+        UtilisateurService serviceReset = new UtilisateurService(repository, hasherBloquant, auditService, database);
+        ExecutorService executeur = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> reset =
+                    executeur.submit(() -> serviceReset.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin));
+            assertThat(hasherBloquant.attendreLeHachage()).isTrue();
+
+            service.changerRole(id, Role.ADMIN, sessionAdmin);
+            hasherBloquant.libererLeHachage();
+            reset.get(10, TimeUnit.SECONDS);
+
+            Utilisateur apres = repository.findById(id).orElseThrow();
+            assertThat(apres.role()).isEqualTo(Role.ADMIN);
+            assertThat(apres.actif()).isTrue();
+            assertThat(hasher.verifier("Nouveau@237", apres.motDePasseHash())).isTrue();
+        } finally {
+            hasherBloquant.libererLeHachage();
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
+    void desactivationsConcurrentesNeSupprimentPasTousLesAdministrateurs() throws Exception {
+        long admin2Id = identifiant(service.creer(
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+        Session sessionAdmin2 = new Session(repository.findById(admin2Id).orElseThrow(), Instant.now());
+        CountDownLatch depart = new CountDownLatch(1);
+        ExecutorService executeur = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> premier = executeur.submit(() -> {
+                attendre(depart);
+                return service.desactiver(admin2Id, sessionAdmin);
+            });
+            Future<?> second = executeur.submit(() -> {
+                attendre(depart);
+                return service.desactiver(adminId, sessionAdmin2);
+            });
+            depart.countDown();
+
+            List<Throwable> echecs = new ArrayList<>();
+            for (Future<?> future : List.of(premier, second)) {
+                try {
+                    future.get(10, TimeUnit.SECONDS);
+                } catch (ExecutionException ex) {
+                    echecs.add(ex.getCause());
+                }
+            }
+
+            assertThat(compterAdministrateursActifs()).isEqualTo(1);
+            assertThat(echecs).hasSize(1);
+            assertThat(echecs.get(0)).isInstanceOfAny(AccesRefuseException.class, RegleMetierException.class);
+        } finally {
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
+    void retrogradationsConcurrentesNeSupprimentPasTousLesAdministrateurs() throws Exception {
+        long admin2Id = identifiant(service.creer(
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+        Session sessionAdmin2 = new Session(repository.findById(admin2Id).orElseThrow(), Instant.now());
+        CountDownLatch depart = new CountDownLatch(1);
+        ExecutorService executeur = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> premier = executeur.submit(() -> {
+                attendre(depart);
+                return service.changerRole(admin2Id, Role.COMPTABLE, sessionAdmin);
+            });
+            Future<?> second = executeur.submit(() -> {
+                attendre(depart);
+                return service.changerRole(adminId, Role.COMPTABLE, sessionAdmin2);
+            });
+            depart.countDown();
+
+            List<Throwable> echecs = new ArrayList<>();
+            for (Future<?> future : List.of(premier, second)) {
+                try {
+                    future.get(10, TimeUnit.SECONDS);
+                } catch (ExecutionException ex) {
+                    echecs.add(ex.getCause());
+                }
+            }
+
+            assertThat(compterAdministrateursActifs()).isEqualTo(1);
+            assertThat(echecs).hasSize(1);
+            assertThat(echecs.get(0)).isInstanceOfAny(AccesRefuseException.class, RegleMetierException.class);
+        } finally {
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
+    void uneConnexionEnCoursNeReactiverPasUnCompteDesactive() throws Exception {
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+        HasherVerificationBloquante hasherBloquant = new HasherVerificationBloquante();
+        AuthentificationService authentificationBloquee =
+                new AuthentificationService(repository, hasherBloquant, auditService);
+        ExecutorService executeur = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> connexion = executeur.submit(() -> authentificationBloquee.connecter("alice", "Secret@237"));
+            assertThat(hasherBloquant.attendreLaVerification()).isTrue();
+
+            service.desactiver(id, sessionAdmin);
+            hasherBloquant.libererLaVerification();
+
+            assertThatThrownBy(() -> connexion.get(10, TimeUnit.SECONDS))
+                    .isInstanceOf(ExecutionException.class)
+                    .hasCauseInstanceOf(AuthentificationException.class);
+            assertThat(repository.findById(id).orElseThrow().actif()).isFalse();
+        } finally {
+            hasherBloquant.libererLaVerification();
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
     void refuseLesUtilisateursInconnus() {
         assertThatThrownBy(() -> service.trouver(999L, sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
@@ -267,6 +480,23 @@ class UtilisateurServiceTest {
         assertThatThrownBy(() -> service.reinitialiserMotDePasse(999L, "Nouveau@237", sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessage("Utilisateur introuvable.");
+    }
+
+    private long compterAdministrateursActifs() {
+        return repository.findAll().stream()
+                .filter(utilisateur -> utilisateur.actif() && utilisateur.role().estAdministrateur())
+                .count();
+    }
+
+    private static void attendre(CountDownLatch verrou) {
+        try {
+            if (!verrou.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Delai d'attente depasse.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Attente interrompue.", ex);
+        }
     }
 
     private long identifiant(UtilisateurDto utilisateur) {
@@ -291,6 +521,60 @@ class UtilisateurServiceTest {
             assertThat(String.valueOf(entree.description())).doesNotContain("$2");
             assertThat(String.valueOf(entree.valeurAvant())).doesNotContain("$2");
             assertThat(String.valueOf(entree.valeurApres())).doesNotContain("$2");
+        }
+    }
+
+    private static final class HasherBloquant implements MotDePasseHasher {
+
+        private final MotDePasseHasher delegate = new BcryptMotDePasseHasher(4);
+        private final CountDownLatch hachageDemarre = new CountDownLatch(1);
+        private final CountDownLatch hachageAutorise = new CountDownLatch(1);
+
+        @Override
+        public String hacher(String motDePasseEnClair) {
+            hachageDemarre.countDown();
+            attendre(hachageAutorise);
+            return delegate.hacher(motDePasseEnClair);
+        }
+
+        @Override
+        public boolean verifier(String motDePasseEnClair, String hash) {
+            return delegate.verifier(motDePasseEnClair, hash);
+        }
+
+        boolean attendreLeHachage() throws InterruptedException {
+            return hachageDemarre.await(5, TimeUnit.SECONDS);
+        }
+
+        void libererLeHachage() {
+            hachageAutorise.countDown();
+        }
+    }
+
+    private static final class HasherVerificationBloquante implements MotDePasseHasher {
+
+        private final MotDePasseHasher delegate = new BcryptMotDePasseHasher(4);
+        private final CountDownLatch verificationDemarree = new CountDownLatch(1);
+        private final CountDownLatch verificationAutorisee = new CountDownLatch(1);
+
+        @Override
+        public String hacher(String motDePasseEnClair) {
+            return delegate.hacher(motDePasseEnClair);
+        }
+
+        @Override
+        public boolean verifier(String motDePasseEnClair, String hash) {
+            verificationDemarree.countDown();
+            attendre(verificationAutorisee);
+            return delegate.verifier(motDePasseEnClair, hash);
+        }
+
+        boolean attendreLaVerification() throws InterruptedException {
+            return verificationDemarree.await(5, TimeUnit.SECONDS);
+        }
+
+        void libererLaVerification() {
+            verificationAutorisee.countDown();
         }
     }
 }

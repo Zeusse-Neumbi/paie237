@@ -9,7 +9,13 @@ import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,9 +86,120 @@ class JdbcUtilisateurRepositoryTest {
     }
 
     @Test
+    void reinitialiseUniquementLesColonnesDeMotDePasse() {
+        Utilisateur cree = repository.save(new Utilisateur(
+                null, "alice", "ancien-hash", "Alice Fotso", Role.COMPTABLE, true, 3, VERROU, CONNEXION));
+        long id = Objects.requireNonNull(cree.id(), "Identifiant utilisateur manquant.");
+
+        repository.reinitialiserMotDePasse(id, "nouveau-hash");
+
+        Utilisateur apres = repository.findById(id).orElseThrow();
+        assertThat(apres.motDePasseHash()).isEqualTo("nouveau-hash");
+        assertThat(apres.tentatives()).isZero();
+        assertThat(apres.verrouilleJusqua()).isNull();
+        assertThat(apres.login()).isEqualTo("alice");
+        assertThat(apres.nomComplet()).isEqualTo("Alice Fotso");
+        assertThat(apres.role()).isEqualTo(Role.COMPTABLE);
+        assertThat(apres.actif()).isTrue();
+    }
+
+    @Test
+    void protegeLeDernierAdministrateurEnBase() {
+        Utilisateur premier =
+                repository.save(new Utilisateur(null, "admin1", "hash-1", "Admin Un", Role.ADMIN, true, 0, null, null));
+        long premierId = Objects.requireNonNull(premier.id(), "Identifiant administrateur manquant.");
+
+        assertThat(repository.desactiverSaufDernierAdministrateur(premierId)).isFalse();
+        assertThat(repository.retrograderSaufDernierAdministrateur(premierId, Role.COMPTABLE))
+                .isFalse();
+        assertThat(repository.findById(premierId).orElseThrow().actif()).isTrue();
+        assertThat(repository.findById(premierId).orElseThrow().role()).isEqualTo(Role.ADMIN);
+
+        Utilisateur second = repository.save(
+                new Utilisateur(null, "admin2", "hash-2", "Admin Deux", Role.ADMIN, true, 0, null, null));
+        long secondId = Objects.requireNonNull(second.id(), "Identifiant administrateur manquant.");
+
+        assertThat(repository.desactiverSaufDernierAdministrateur(premierId)).isTrue();
+        assertThat(repository.retrograderSaufDernierAdministrateur(secondId, Role.COMPTABLE))
+                .isFalse();
+
+        repository.save(new Utilisateur(null, "admin3", "hash-3", "Admin Trois", Role.ADMIN, true, 0, null, null));
+
+        assertThat(repository.retrograderSaufDernierAdministrateur(secondId, Role.COMPTABLE))
+                .isTrue();
+        assertThat(repository.findById(secondId).orElseThrow().role()).isEqualTo(Role.COMPTABLE);
+    }
+
+    @Test
+    void desactivationConditionnelleConcurrenteConserveUnAdministrateur() throws Exception {
+        long premierId = identifiant(repository.save(
+                new Utilisateur(null, "admin1", "hash-1", "Admin Un", Role.ADMIN, true, 0, null, null)));
+        long secondId = identifiant(repository.save(
+                new Utilisateur(null, "admin2", "hash-2", "Admin Deux", Role.ADMIN, true, 0, null, null)));
+        CountDownLatch depart = new CountDownLatch(1);
+        ExecutorService executeur = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Boolean> premier = executeur.submit(() -> {
+                depart.await();
+                return repository.desactiverSaufDernierAdministrateur(premierId);
+            });
+            Future<Boolean> second = executeur.submit(() -> {
+                depart.await();
+                return repository.desactiverSaufDernierAdministrateur(secondId);
+            });
+            depart.countDown();
+
+            assertThat(List.of(premier.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+            assertThat(compterAdministrateursActifs()).isEqualTo(1);
+        } finally {
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
+    void retrogradationConditionnelleConcurrenteConserveUnAdministrateur() throws Exception {
+        long premierId = identifiant(repository.save(
+                new Utilisateur(null, "admin1", "hash-1", "Admin Un", Role.ADMIN, true, 0, null, null)));
+        long secondId = identifiant(repository.save(
+                new Utilisateur(null, "admin2", "hash-2", "Admin Deux", Role.ADMIN, true, 0, null, null)));
+        CountDownLatch depart = new CountDownLatch(1);
+        ExecutorService executeur = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<Boolean> premier = executeur.submit(() -> {
+                depart.await();
+                return repository.retrograderSaufDernierAdministrateur(premierId, Role.COMPTABLE);
+            });
+            Future<Boolean> second = executeur.submit(() -> {
+                depart.await();
+                return repository.retrograderSaufDernierAdministrateur(secondId, Role.COMPTABLE);
+            });
+            depart.countDown();
+
+            assertThat(List.of(premier.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+            assertThat(compterAdministrateursActifs()).isEqualTo(1);
+        } finally {
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
     void retrouveUnIdentifiantOuUnLoginAbsentSansErreur() {
         assertThat(repository.findById(404L)).isEmpty();
         assertThat(repository.findByLogin("absent")).isEmpty();
         assertThat(repository.findAll()).isEmpty();
+    }
+
+    private long compterAdministrateursActifs() {
+        return repository.findAll().stream()
+                .filter(utilisateur -> utilisateur.actif() && utilisateur.role().estAdministrateur())
+                .count();
+    }
+
+    private static long identifiant(Utilisateur utilisateur) {
+        return Objects.requireNonNull(utilisateur.id(), "Identifiant utilisateur manquant.");
     }
 }

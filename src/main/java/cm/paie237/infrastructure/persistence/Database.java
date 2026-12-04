@@ -1,5 +1,6 @@
 package cm.paie237.infrastructure.persistence;
 
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,6 +10,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * globalement. Le mode WAL ameliore la concurrence en lecture ; {@code busy_timeout}
  * evite les echecs transitoires entre deux ecritures.</p>
  */
-public final class Database {
+public final class Database implements GestionnaireTransaction {
 
     /** Version courante du schema, portee par {@code PRAGMA user_version}. */
     public static final int VERSION_SCHEMA = 1;
@@ -37,6 +40,8 @@ public final class Database {
 
     private final Path fichier;
     private final String url;
+
+    private static final ThreadLocal<@Nullable TransactionCourante> TRANSACTION_ACTIVE = new ThreadLocal<>();
 
     public Database(Path fichier) {
         this.fichier = fichier.toAbsolutePath();
@@ -146,6 +151,10 @@ public final class Database {
     }
 
     public <T> T avecConnexion(SqlFunction<T> action) {
+        TransactionCourante active = TRANSACTION_ACTIVE.get();
+        if (active != null && active.database() == this) {
+            return surConnexion(active.connection(), action);
+        }
         try (Connection connection = ouvrir()) {
             return action.apply(connection);
         } catch (SQLException ex) {
@@ -154,8 +163,14 @@ public final class Database {
     }
 
     public <T> T enTransaction(SqlFunction<T> action) {
+        TransactionCourante active = TRANSACTION_ACTIVE.get();
+        if (active != null && active.database() == this) {
+            return surConnexion(active.connection(), action);
+        }
         try (Connection connection = ouvrir()) {
             connection.setAutoCommit(false);
+            TransactionCourante precedente = TRANSACTION_ACTIVE.get();
+            TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
             try {
                 T resultat = action.apply(connection);
                 connection.commit();
@@ -164,10 +179,71 @@ public final class Database {
                 connection.rollback();
                 throw ex;
             } finally {
+                restaurerTransaction(precedente);
                 connection.setAutoCommit(true);
             }
         } catch (SQLException ex) {
             throw new DataAccessException("Erreur de transaction SQLite.", ex);
+        }
+    }
+
+    /**
+     * Transaction avec verrou d'ecriture immediat ({@code BEGIN IMMEDIATE}) : les
+     * operations concurrentes sont serialisees avant leur premiere lecture. Les appels
+     * de repository effectues dans l'action rejoignent la meme connexion.
+     */
+    @Override
+    public <T> T executer(Supplier<T> action) {
+        return enTransactionImmediate(connection -> action.get());
+    }
+
+    public <T> T enTransactionImmediate(SqlFunction<T> action) {
+        TransactionCourante active = TRANSACTION_ACTIVE.get();
+        if (active != null && active.database() == this) {
+            return surConnexion(active.connection(), action);
+        }
+        try (Connection connection = ouvrir()) {
+            executerInstruction(connection, "BEGIN IMMEDIATE");
+            TransactionCourante precedente = TRANSACTION_ACTIVE.get();
+            TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
+            try {
+                T resultat = action.apply(connection);
+                executerInstruction(connection, "COMMIT");
+                return resultat;
+            } catch (RuntimeException | SQLException ex) {
+                try {
+                    executerInstruction(connection, "ROLLBACK");
+                } catch (SQLException rollback) {
+                    ex.addSuppressed(rollback);
+                }
+                throw ex;
+            } finally {
+                restaurerTransaction(precedente);
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("Erreur de transaction SQLite.", ex);
+        }
+    }
+
+    private static void restaurerTransaction(@Nullable TransactionCourante precedente) {
+        if (precedente == null) {
+            TRANSACTION_ACTIVE.remove();
+        } else {
+            TRANSACTION_ACTIVE.set(precedente);
+        }
+    }
+
+    private static <T> T surConnexion(Connection connection, SqlFunction<T> action) {
+        try {
+            return action.apply(connection);
+        } catch (SQLException ex) {
+            throw new DataAccessException("Erreur d'acces a la base SQLite.", ex);
+        }
+    }
+
+    private static void executerInstruction(Connection connection, String sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(sql);
         }
     }
 
@@ -192,4 +268,6 @@ public final class Database {
             }
         }
     }
+
+    private record TransactionCourante(Database database, Connection connection) {}
 }

@@ -31,7 +31,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   ecritures hors periode en brouillon (#26).
 - Gestion des utilisateurs et des roles : creation, modification, changement de role,
   activation/desactivation et reinitialisation de mot de passe reserves aux
-  administrateurs actifs, avec audit et protection du dernier administrateur (#34).
+  administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
+  anti-TOCTOU du dernier administrateur. Les ecritures d'etat de connexion sont ciblees
+  et ne peuvent pas reactiver un compte desactive (#34).
 
 ### Changed
 

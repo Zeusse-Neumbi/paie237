@@ -7,6 +7,7 @@ import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.domain.security.Session;
@@ -19,10 +20,15 @@ import org.jspecify.annotations.Nullable;
  * Cas d'usage d'administration des comptes : creation, consultation, modification,
  * changement de role, activation et reinitialisation de mot de passe.
  *
- * <p>Chaque operation est reservee a un administrateur actif. Le role est relu en base a
- * chaque appel pour qu'une session devenue obsolete ne conserve pas ses privileges. Les
- * operations sensibles alimentent le journal d'audit ; aucun mot de passe ni hash n'y est
- * ecrit.</p>
+ * <p>Chaque operation est reservee a un administrateur actif. Pour les mutations, le
+ * compte acteur est relu en base dans la transaction avant l'ecriture, puis la mutation
+ * ciblee et son entree d'audit sont validees ensemble : un echec d'audit annule la
+ * mutation. Les mises a jour ne touchent que les colonnes visees, jamais une ligne
+ * complete chargee avant un hachage BCrypt.</p>
+ *
+ * <p>Cette revalidation de session est locale a la gestion des comptes. TODO #37 :
+ * centraliser la revalidation pour les autres services, notamment les operations de
+ * periode.</p>
  */
 public final class UtilisateurService {
 
@@ -32,12 +38,17 @@ public final class UtilisateurService {
     private final UtilisateurRepository utilisateurRepository;
     private final MotDePasseHasher hasher;
     private final AuditService auditService;
+    private final GestionnaireTransaction gestionnaireTransaction;
 
     public UtilisateurService(
-            UtilisateurRepository utilisateurRepository, MotDePasseHasher hasher, AuditService auditService) {
+            UtilisateurRepository utilisateurRepository,
+            MotDePasseHasher hasher,
+            AuditService auditService,
+            GestionnaireTransaction gestionnaireTransaction) {
         this.utilisateurRepository = utilisateurRepository;
         this.hasher = hasher;
         this.auditService = auditService;
+        this.gestionnaireTransaction = gestionnaireTransaction;
     }
 
     public UtilisateurDto creer(NouvelUtilisateurDto dto, @Nullable Session session) {
@@ -52,20 +63,24 @@ public final class UtilisateurService {
         }
         validerMotDePasse(dto.motDePasse());
         verifierLoginDisponible(login, null);
+        String hash = hasher.hacher(dto.motDePasse());
 
-        Utilisateur utilisateur = new Utilisateur(
-                null, login, hasher.hacher(dto.motDePasse()), nomComplet, dto.role(), true, 0, null, null);
-        Utilisateur enregistre = utilisateurRepository.save(utilisateur);
-        long id = Objects.requireNonNull(enregistre.id(), "Identifiant utilisateur manquant apres enregistrement.");
-        auditService.journaliser(
-                session,
-                "CREATION_UTILISATEUR",
-                ENTITE,
-                id,
-                null,
-                login + " (" + dto.role().name() + ")",
-                "Creation de l'utilisateur " + login + ".");
-        return UtilisateurDto.depuis(enregistre);
+        return gestionnaireTransaction.executer(() -> {
+            verifierAdministrateur(session);
+            verifierLoginDisponible(login, null);
+            Utilisateur utilisateur = new Utilisateur(null, login, hash, nomComplet, dto.role(), true, 0, null, null);
+            Utilisateur enregistre = utilisateurRepository.save(utilisateur);
+            long id = Objects.requireNonNull(enregistre.id(), "Identifiant utilisateur manquant apres enregistrement.");
+            auditService.journaliser(
+                    session,
+                    "CREATION_UTILISATEUR",
+                    ENTITE,
+                    id,
+                    null,
+                    login + " (" + dto.role().name() + ")",
+                    "Creation de l'utilisateur " + login + ".");
+            return UtilisateurDto.depuis(enregistre);
+        });
     }
 
     public List<UtilisateurDto> lister(@Nullable Session session) {
@@ -81,46 +96,54 @@ public final class UtilisateurService {
     }
 
     public UtilisateurDto modifier(long id, String login, String nomComplet, @Nullable Session session) {
-        verifierAdministrateur(session);
-        Utilisateur cible = charger(id);
-        String loginNormalise = normaliser(login, "Le login est obligatoire.");
-        String nomNormalise = normaliser(nomComplet, "Le nom complet est obligatoire.");
-        verifierLoginDisponible(loginNormalise, id);
-
-        Utilisateur modifie = cible.avecIdentite(loginNormalise, nomNormalise);
-        utilisateurRepository.save(modifie);
-        auditService.journaliser(
-                session,
-                "MODIFICATION_UTILISATEUR",
-                ENTITE,
-                id,
-                cible.login() + " / " + cible.nomComplet(),
-                modifie.login() + " / " + modifie.nomComplet(),
-                "Modification de l'utilisateur " + modifie.login() + ".");
-        return UtilisateurDto.depuis(modifie);
+        return gestionnaireTransaction.executer(() -> {
+            verifierAdministrateur(session);
+            Utilisateur cible = charger(id);
+            String loginNormalise = normaliser(login, "Le login est obligatoire.");
+            String nomNormalise = normaliser(nomComplet, "Le nom complet est obligatoire.");
+            verifierLoginDisponible(loginNormalise, id);
+            utilisateurRepository.modifierIdentite(id, loginNormalise, nomNormalise);
+            Utilisateur modifie = charger(id);
+            auditService.journaliser(
+                    session,
+                    "MODIFICATION_UTILISATEUR",
+                    ENTITE,
+                    id,
+                    cible.login() + " / " + cible.nomComplet(),
+                    modifie.login() + " / " + modifie.nomComplet(),
+                    "Modification de l'utilisateur " + modifie.login() + ".");
+            return UtilisateurDto.depuis(modifie);
+        });
     }
 
     public UtilisateurDto changerRole(long id, Role role, @Nullable Session session) {
-        verifierAdministrateur(session);
-        if (role == null) {
-            throw new DonneesInvalidesException("Le role est obligatoire.");
-        }
-        Utilisateur cible = charger(id);
-        if (cible.role() == role) {
-            return UtilisateurDto.depuis(cible);
-        }
-        verifierDernierAdministrateurActif(cible);
-        Utilisateur modifie = cible.avecRole(role);
-        utilisateurRepository.save(modifie);
-        auditService.journaliser(
-                session,
-                "CHANGEMENT_ROLE",
-                ENTITE,
-                id,
-                cible.role().name(),
-                modifie.role().name(),
-                "Changement de role de l'utilisateur " + cible.login() + ".");
-        return UtilisateurDto.depuis(modifie);
+        return gestionnaireTransaction.executer(() -> {
+            verifierAdministrateur(session);
+            if (role == null) {
+                throw new DonneesInvalidesException("Le role est obligatoire.");
+            }
+            Utilisateur cible = charger(id);
+            if (cible.role() == role) {
+                return UtilisateurDto.depuis(cible);
+            }
+            if (cible.actif() && cible.role().estAdministrateur() && !role.estAdministrateur()) {
+                if (!utilisateurRepository.retrograderSaufDernierAdministrateur(id, role)) {
+                    throw dernierAdministrateurException();
+                }
+            } else {
+                utilisateurRepository.changerRole(id, role);
+            }
+            Utilisateur modifie = charger(id);
+            auditService.journaliser(
+                    session,
+                    "CHANGEMENT_ROLE",
+                    ENTITE,
+                    id,
+                    cible.role().name(),
+                    modifie.role().name(),
+                    "Changement de role de l'utilisateur " + cible.login() + ".");
+            return UtilisateurDto.depuis(modifie);
+        });
     }
 
     public UtilisateurDto activer(long id, @Nullable Session session) {
@@ -133,40 +156,51 @@ public final class UtilisateurService {
 
     public void reinitialiserMotDePasse(long id, String nouveauMotDePasse, @Nullable Session session) {
         verifierAdministrateur(session);
-        Utilisateur cible = charger(id);
+        charger(id);
         validerMotDePasse(nouveauMotDePasse);
-        Utilisateur modifie = cible.avecMotDePasseReinitialise(hasher.hacher(nouveauMotDePasse));
-        utilisateurRepository.save(modifie);
-        auditService.journaliser(
-                session,
-                "REINITIALISATION_MOT_DE_PASSE",
-                ENTITE,
-                id,
-                null,
-                null,
-                "Reinitialisation du mot de passe de l'utilisateur " + cible.login() + ".");
+        String hash = hasher.hacher(nouveauMotDePasse);
+
+        gestionnaireTransaction.executer(() -> {
+            verifierAdministrateur(session);
+            Utilisateur cible = charger(id);
+            utilisateurRepository.reinitialiserMotDePasse(id, hash);
+            auditService.journaliser(
+                    session,
+                    "REINITIALISATION_MOT_DE_PASSE",
+                    ENTITE,
+                    id,
+                    null,
+                    null,
+                    "Reinitialisation du mot de passe de l'utilisateur " + cible.login() + ".");
+            return Boolean.TRUE;
+        });
     }
 
     private UtilisateurDto changerActivation(long id, boolean actif, @Nullable Session session) {
-        verifierAdministrateur(session);
-        Utilisateur cible = charger(id);
-        if (cible.actif() == actif) {
-            return UtilisateurDto.depuis(cible);
-        }
-        if (!actif) {
-            verifierDernierAdministrateurActif(cible);
-        }
-        Utilisateur modifie = cible.avecActivation(actif);
-        utilisateurRepository.save(modifie);
-        auditService.journaliser(
-                session,
-                actif ? "ACTIVATION_UTILISATEUR" : "DESACTIVATION_UTILISATEUR",
-                ENTITE,
-                id,
-                actif ? "INACTIF" : "ACTIF",
-                actif ? "ACTIF" : "INACTIF",
-                (actif ? "Activation" : "Desactivation") + " de l'utilisateur " + cible.login() + ".");
-        return UtilisateurDto.depuis(modifie);
+        return gestionnaireTransaction.executer(() -> {
+            verifierAdministrateur(session);
+            Utilisateur cible = charger(id);
+            if (cible.actif() == actif) {
+                return UtilisateurDto.depuis(cible);
+            }
+            if (!actif && cible.role().estAdministrateur()) {
+                if (!utilisateurRepository.desactiverSaufDernierAdministrateur(id)) {
+                    throw dernierAdministrateurException();
+                }
+            } else {
+                utilisateurRepository.changerActivation(id, actif);
+            }
+            Utilisateur modifie = charger(id);
+            auditService.journaliser(
+                    session,
+                    actif ? "ACTIVATION_UTILISATEUR" : "DESACTIVATION_UTILISATEUR",
+                    ENTITE,
+                    id,
+                    actif ? "INACTIF" : "ACTIF",
+                    actif ? "ACTIF" : "INACTIF",
+                    (actif ? "Activation" : "Desactivation") + " de l'utilisateur " + cible.login() + ".");
+            return UtilisateurDto.depuis(modifie);
+        });
     }
 
     /**
@@ -201,20 +235,8 @@ public final class UtilisateurService {
         }
     }
 
-    /**
-     * Empeche de supprimer le dernier administrateur actif en le desactivant ou en le
-     * retrogradant : l'application resterait sans personne capable d'administrer.
-     */
-    private void verifierDernierAdministrateurActif(Utilisateur cible) {
-        if (!cible.actif() || !cible.role().estAdministrateur()) {
-            return;
-        }
-        long administrateursActifs = utilisateurRepository.findAll().stream()
-                .filter(utilisateur -> utilisateur.actif() && utilisateur.role().estAdministrateur())
-                .count();
-        if (administrateursActifs <= 1) {
-            throw new RegleMetierException("Impossible de retirer le dernier administrateur actif.");
-        }
+    private static RegleMetierException dernierAdministrateurException() {
+        return new RegleMetierException("Impossible de retirer le dernier administrateur actif.");
     }
 
     private static String normaliser(@Nullable String valeur, String message) {

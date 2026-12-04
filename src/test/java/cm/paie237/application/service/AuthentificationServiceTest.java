@@ -133,5 +133,75 @@ class AuthentificationServiceTest {
             utilisateurs.put(enregistre.id(), enregistre);
             return enregistre;
         }
+
+        @Override
+        public void modifierIdentite(long id, String login, String nomComplet) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void changerRole(long id, Role nouveauRole) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void changerActivation(long id, boolean actif) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public boolean desactiverSaufDernierAdministrateur(long id) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public boolean retrograderSaufDernierAdministrateur(long id, Role nouveauRole) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void reinitialiserMotDePasse(long id, String motDePasseHash) {
+            throw new UnsupportedOperationException("Non utilise par ce test.");
+        }
+
+        @Override
+        public void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua) {
+            Utilisateur utilisateur = utilisateurs.get(id);
+            if (utilisateur != null && utilisateur.actif()) {
+                utilisateurs.put(
+                        id,
+                        new Utilisateur(
+                                utilisateur.id(),
+                                utilisateur.login(),
+                                utilisateur.motDePasseHash(),
+                                utilisateur.nomComplet(),
+                                utilisateur.role(),
+                                utilisateur.actif(),
+                                tentatives,
+                                verrouilleJusqua,
+                                utilisateur.derniereConnexion()));
+            }
+        }
+
+        @Override
+        public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion) {
+            Utilisateur utilisateur = utilisateurs.get(id);
+            if (utilisateur == null || !utilisateur.actif()) {
+                return false;
+            }
+            utilisateurs.put(
+                    id,
+                    new Utilisateur(
+                            utilisateur.id(),
+                            utilisateur.login(),
+                            utilisateur.motDePasseHash(),
+                            utilisateur.nomComplet(),
+                            utilisateur.role(),
+                            utilisateur.actif(),
+                            0,
+                            null,
+                            derniereConnexion));
+            return true;
+        }
     }
 }

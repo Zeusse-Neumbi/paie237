@@ -185,13 +185,26 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
   `ADMIN` ou `COMPTABLE`. Le mot de passe en clair n'est jamais stocke, retourne,
   journalise ni expose par un DTO ; seul son hash BCrypt est persiste.
 - Seul un administrateur actif peut creer, consulter, modifier, changer le role,
-  activer/desactiver ou reinitialiser un compte. Le role de la session est relu en base :
-  une session dont le compte a ete desactive ou retrograde est refusee.
+  activer/desactiver ou reinitialiser un compte. Pour chaque mutation de compte, le
+  compte acteur est relu en base dans la transaction : une session dont le compte a ete
+  desactive ou retrograde est refusee.
 - Un non-administrateur ne peut pas modifier son propre role : toute tentative
   d'escalade est refusee avant lecture de la cible.
-- Le dernier administrateur actif ne peut etre ni desactive ni retrograde.
-- Chaque operation sensible est auditee : creation, modification, changement de role,
-  activation, desactivation et reinitialisation de mot de passe. L'audit ne contient
-  jamais de mot de passe en clair ni de hash.
+- Les mutations ne touchent que les colonnes visees (identite, role, activation ou
+  hash/tentatives/verrouillage) et sont atomiques avec leur entree d'audit. Un echec
+  d'audit annule la mutation.
+- Le dernier administrateur actif ne peut etre ni desactive ni retrograde : une mise a
+  jour conditionnelle atomique empeche deux operations concurrentes de laisser zero
+  administrateur.
+- Les ecritures d'etat de connexion (tentatives, verrouillage, derniere connexion) ne
+  touchent que ces colonnes et sont conditionnees a un compte actif : une connexion en
+  cours ne peut pas reactiver un compte desactive.
+- Chaque mutation effective de compte produit exactement une entree d'audit :
+  creation, modification, changement de role, activation, desactivation et
+  reinitialisation de mot de passe. L'audit ne contient jamais de mot de passe en clair
+  ni de hash.
+- Cette revalidation de session est propre a la gestion des comptes (#34). TODO #37 :
+  centraliser la revalidation de session pour les autres services, notamment les
+  operations de periode.
 - La politique de complexite et l'expiration de session relevent de #37 ; ce module
   verifie seulement que le mot de passe fourni n'est pas vide.

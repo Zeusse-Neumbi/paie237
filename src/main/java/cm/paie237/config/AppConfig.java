@@ -65,7 +65,7 @@ public final class AppConfig {
         this.authentificationService = new AuthentificationService(utilisateurRepository, hasher, auditService);
         this.employeService = new EmployeService(employeRepository, contratRepository, auditService);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService);
-        this.utilisateurService = new UtilisateurService(utilisateurRepository, hasher, auditService);
+        this.utilisateurService = new UtilisateurService(utilisateurRepository, hasher, auditService, database);
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
