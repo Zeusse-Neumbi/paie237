@@ -36,3 +36,4 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.
+- Refus d'un salaire de contrat qui s'arrondit a zero FCFA.

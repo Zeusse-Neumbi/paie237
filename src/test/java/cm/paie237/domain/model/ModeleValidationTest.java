@@ -94,6 +94,225 @@ class ModeleValidationTest {
 
     @Test
     @SuppressWarnings("NullAway")
+    void employeNormaliseLesChampsObligatoiresEtAppliqueLeStatutParDefaut() {
+        Employe employe = new Employe(
+                null, " MAT-001 ", " NGONO ", " Marie ", null, null, 2, null, null, null, null, DEBUT, null, false);
+
+        assertThat(employe.id()).isNull();
+        assertThat(employe.matricule()).isEqualTo("MAT-001");
+        assertThat(employe.nom()).isEqualTo("NGONO");
+        assertThat(employe.prenom()).isEqualTo("Marie");
+        assertThat(employe.nomComplet()).isEqualTo("NGONO Marie");
+        assertThat(employe.nombreEnfants()).isEqualTo(2);
+        assertThat(employe.statut()).isEqualTo(StatutEmploye.ACTIF);
+        assertThat(employe.estActif()).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void employeRefuseLesChampsObligatoiresNulsOuVides() {
+        assertThatThrownBy(() -> employe(1L, null, "NGONO", "Marie", StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ matricule");
+        assertThatThrownBy(() -> employe(1L, " ", "NGONO", "Marie", StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ matricule");
+        assertThatThrownBy(() -> employe(1L, "MAT-001", null, "Marie", StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ nom");
+        assertThatThrownBy(() -> employe(1L, "MAT-001", " ", "Marie", StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ nom");
+        assertThatThrownBy(() -> employe(1L, "MAT-001", "NGONO", null, StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ prenom");
+        assertThatThrownBy(() -> employe(1L, "MAT-001", "NGONO", " ", StatutEmploye.ACTIF, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("champ prenom");
+        assertThatThrownBy(() -> new Employe(
+                        1L,
+                        "MAT-001",
+                        "NGONO",
+                        "Marie",
+                        null,
+                        null,
+                        0,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        StatutEmploye.ACTIF,
+                        false))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("date d'embauche");
+    }
+
+    @Test
+    void employeValideLesBornesDuNombreDEnfants() {
+        assertThat(employe(1L, "MAT-001", "NGONO", "Marie", StatutEmploye.ACTIF, false)
+                        .nombreEnfants())
+                .isZero();
+        assertThat(new Employe(
+                                1L,
+                                "MAT-001",
+                                "NGONO",
+                                "Marie",
+                                null,
+                                null,
+                                3,
+                                null,
+                                null,
+                                null,
+                                null,
+                                DEBUT,
+                                StatutEmploye.ACTIF,
+                                false)
+                        .nombreEnfants())
+                .isEqualTo(3);
+        assertThatThrownBy(() -> new Employe(
+                        1L,
+                        "MAT-001",
+                        "NGONO",
+                        "Marie",
+                        null,
+                        null,
+                        -1,
+                        null,
+                        null,
+                        null,
+                        null,
+                        DEBUT,
+                        StatutEmploye.ACTIF,
+                        false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("enfants");
+    }
+
+    @Test
+    void employeDistingueLesStatutsEtLArchivage() {
+        Employe actif = employe(1L, "MAT-001", "NGONO", "Marie", StatutEmploye.ACTIF, false);
+        assertThat(actif.estActif()).isTrue();
+        assertThat(employe(1L, "MAT-001", "NGONO", "Marie", StatutEmploye.ACTIF, true)
+                        .estActif())
+                .isFalse();
+        assertThat(employe(1L, "MAT-001", "NGONO", "Marie", StatutEmploye.SUSPENDU, false)
+                        .estActif())
+                .isFalse();
+        assertThat(employe(1L, "MAT-001", "NGONO", "Marie", StatutEmploye.SORTI, false)
+                        .estActif())
+                .isFalse();
+
+        Employe archive = actif.archiver();
+        assertThat(archive.id()).isEqualTo(1L);
+        assertThat(archive.matricule()).isEqualTo("MAT-001");
+        assertThat(archive.nomComplet()).isEqualTo("NGONO Marie");
+        assertThat(archive.statut()).isEqualTo(StatutEmploye.SORTI);
+        assertThat(archive.archive()).isTrue();
+        assertThat(archive.estActif()).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void contratRefuseLesReferencesObligatoiresNulles() {
+        BigDecimal salaire = new BigDecimal("300000");
+
+        assertThatThrownBy(() -> new Contrat(null, null, TypeContrat.CDI, DEBUT, null, salaire, null, null, null, true))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("employe");
+        assertThatThrownBy(() -> new Contrat(null, 1L, null, DEBUT, null, salaire, null, null, null, true))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("type de contrat");
+        assertThatThrownBy(() -> new Contrat(null, 1L, TypeContrat.CDI, null, null, salaire, null, null, null, true))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("date de debut");
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void contratRefuseUnSalaireNulNegatifOuArrondiAZero() {
+        assertThatThrownBy(() -> new Contrat(null, 1L, TypeContrat.CDI, DEBUT, null, null, null, null, null, true))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("salaire de base");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDI, DEBUT, null, BigDecimal.ZERO, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("strictement positif");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("-1"), true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("strictement positif");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("-0.01"), true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("strictement positif");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("0.49"), true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("strictement positif");
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void contratArronditLeSalaireAuFrancAvecHalfUp() {
+        Contrat arrondiInferieur = contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("300000.49"), true);
+        Contrat arrondiSuperieur = contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("300000.50"), true);
+        Contrat demiFranc = contrat(1L, TypeContrat.CDI, DEBUT, null, new BigDecimal("0.5"), true);
+
+        assertThat(arrondiInferieur.salaireBase()).isEqualTo(new BigDecimal("300000"));
+        assertThat(arrondiInferieur.salaireBase().scale()).isZero();
+        assertThat(arrondiSuperieur.salaireBase()).isEqualTo(new BigDecimal("300001"));
+        assertThat(demiFranc.salaireBase()).isEqualTo(BigDecimal.ONE);
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void contratAppliqueLesReglesDeDateDeFin() {
+        BigDecimal salaire = new BigDecimal("300000");
+        LocalDate fin = DEBUT.plusMonths(3);
+
+        assertThat(contrat(1L, TypeContrat.CDD, DEBUT, fin, salaire, true).dateFin())
+                .isEqualTo(fin);
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDD, DEBUT, null, salaire, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("date de fin");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDD, DEBUT, DEBUT.minusDays(1), salaire, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("preceder");
+        assertThatThrownBy(() -> contrat(1L, TypeContrat.CDI, DEBUT, DEBUT.minusDays(1), salaire, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("preceder");
+
+        Contrat memeJour = contrat(1L, TypeContrat.CDD, DEBUT, DEBUT, salaire, true);
+        assertThat(memeJour.dateFin()).isEqualTo(DEBUT);
+        assertThat(contrat(1L, TypeContrat.CDI, DEBUT, null, salaire, true).dateFin())
+                .isNull();
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void contratEstActifSurLesBornesDeSaPeriode() {
+        BigDecimal salaire = new BigDecimal("300000");
+        LocalDate fin = DEBUT.plusMonths(3);
+
+        Contrat cdd = contrat(1L, TypeContrat.CDD, DEBUT, fin, salaire, true);
+        assertThat(cdd.estActifPour(DEBUT.minusDays(1))).isFalse();
+        assertThat(cdd.estActifPour(DEBUT)).isTrue();
+        assertThat(cdd.estActifPour(fin.minusDays(1))).isTrue();
+        assertThat(cdd.estActifPour(fin)).isTrue();
+        assertThat(cdd.estActifPour(fin.plusDays(1))).isFalse();
+        assertThat(cdd.desactiver().estActifPour(DEBUT)).isFalse();
+        assertThat(cdd.desactiver().estActifPour(fin)).isFalse();
+
+        Contrat cdi = contrat(2L, TypeContrat.CDI, DEBUT, null, salaire, true);
+        assertThat(cdi.estActifPour(DEBUT.minusDays(1))).isFalse();
+        assertThat(cdi.estActifPour(DEBUT)).isTrue();
+        assertThat(cdi.estActifPour(DEBUT.plusYears(10))).isTrue();
+
+        Contrat jourUnique = contrat(3L, TypeContrat.CDD, DEBUT, DEBUT, salaire, true);
+        assertThat(jourUnique.estActifPour(DEBUT.minusDays(1))).isFalse();
+        assertThat(jourUnique.estActifPour(DEBUT)).isTrue();
+        assertThat(jourUnique.estActifPour(DEBUT.plusDays(1))).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
     void utilisateurGereLeVerrouillage() {
         LocalDateTime maintenant = LocalDateTime.of(2026, 11, 29, 10, 0);
         Utilisateur utilisateur = utilisateur(1L, true, 0, null);
