@@ -27,16 +27,17 @@ class DatabaseTest {
         new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
         new DemoDataSeeder(database).initialiser();
 
-        assertThat(compter(database, "employe")).isEqualTo(3);
-        assertThat(compter(database, "contrat")).isEqualTo(3);
+        assertThat(compter(database, "employe")).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES);
+        assertThat(compter(database, "contrat")).isEqualTo(52);
         assertThat(compter(database, "rubrique")).isEqualTo(10);
         assertThat(compter(database, "utilisateur")).isEqualTo(2);
         assertThat(compter(database, "entreprise")).isEqualTo(1);
         assertThat(compter(database, "parametre_paie")).isEqualTo(5);
-        assertThat(compter(database, "parametre_app")).isEqualTo(5);
+        assertThat(compter(database, "parametre_app")).isEqualTo(6);
         assertThat(compter(database, "bareme_irpp")).isEqualTo(4);
-        assertThat(compter(database, "element_paie")).isEqualTo(1);
-        assertThat(compter(database, "periode_paie")).isEqualTo(1);
+        assertThat(compter(database, "element_paie")).isEqualTo(10);
+        assertThat(compter(database, "periode_paie")).isEqualTo(DemoDataSeeder.NOMBRE_PERIODES);
+        assertThat(compter(database, "bulletin")).isEqualTo(DemoDataSeeder.NOMBRE_BULLETINS);
     }
 
     @Test
@@ -50,8 +51,13 @@ class DatabaseTest {
         new DemoDataSeeder(database).initialiser();
 
         assertThat(compter(database, "utilisateur")).isEqualTo(2);
-        assertThat(compter(database, "employe")).isEqualTo(3);
+        assertThat(compter(database, "employe")).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES);
+        assertThat(compter(database, "contrat")).isEqualTo(52);
+        assertThat(compter(database, "periode_paie")).isEqualTo(DemoDataSeeder.NOMBRE_PERIODES);
+        assertThat(compter(database, "bulletin")).isEqualTo(DemoDataSeeder.NOMBRE_BULLETINS);
+        assertThat(compter(database, "element_paie")).isEqualTo(10);
         assertThat(compter(database, "parametre_paie")).isEqualTo(5);
+        assertThat(compter(database, "parametre_app")).isEqualTo(6);
     }
 
     @Test

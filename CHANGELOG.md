@@ -29,6 +29,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
+- Fixture de demonstration deterministe : 42 employes fictifs, 42 contrats actifs,
+  six periodes de juin a novembre 2026 et 234 bulletins calcules par le moteur
+  (E7.4, #59). Idempotence par marqueur `DEMO_FIXTURE_VERSION`, date de reference
+  figee au 30/11/2026 et remplacement documente de l'ancienne fixture de trois
+  employes.
 - Gestion des utilisateurs et des roles : creation, modification, changement de role,
   activation/desactivation et reinitialisation de mot de passe reserves aux
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
@@ -46,6 +51,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Changed
 
+- Le jeu de demonstration est desormais opt-in : `PAIE237_DEMO=true` est requis.
+  Une base de production n'est plus alimentee en donnees fictives par defaut.
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
 - Couverture minimale : 80 % lignes / 65 % branches au global, 95 % / 85 % sur le moteur.
 - Tests du moteur et du domaine etendus aux cas limites et aux references CSV.
