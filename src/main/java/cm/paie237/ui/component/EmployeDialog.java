@@ -53,7 +53,7 @@ public final class EmployeDialog {
         TextField poste = new TextField();
         TextField service = new TextField();
         Label erreur = new Label();
-        erreur.getStyleClass().add("error-label");
+        erreur.getStyleClass().add("field-error-message");
         erreur.setWrapText(true);
 
         GridPane grille = new GridPane();

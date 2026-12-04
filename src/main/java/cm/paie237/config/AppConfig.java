@@ -4,8 +4,10 @@ import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.EmployeService;
+import cm.paie237.application.service.EntrepriseService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.application.service.TableauBordService;
 import cm.paie237.application.service.UtilisateurService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
@@ -52,6 +54,8 @@ public final class AppConfig {
     private final EmployeService employeService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
+    private final TableauBordService tableauBordService;
+    private final EntrepriseService entrepriseService;
     private final UtilisateurService utilisateurService;
     private final BulletinDocumentService bulletinDocumentService;
     private final AuditService auditService;
@@ -84,6 +88,9 @@ public final class AppConfig {
                 bulletinRepository,
                 referentielRepository,
                 moteurPaie);
+        this.tableauBordService =
+                new TableauBordService(employeRepository, contratRepository, bulletinRepository, periodeRepository);
+        this.entrepriseService = new EntrepriseService(entrepriseRepository);
         GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
         this.bulletinDocumentService = new BulletinDocumentService(
                 bulletinRepository,
@@ -139,6 +146,14 @@ public final class AppConfig {
 
     public PaieService paieService() {
         return paieService;
+    }
+
+    public TableauBordService tableauBordService() {
+        return tableauBordService;
+    }
+
+    public EntrepriseService entrepriseService() {
+        return entrepriseService;
     }
 
     public UtilisateurService utilisateurService() {

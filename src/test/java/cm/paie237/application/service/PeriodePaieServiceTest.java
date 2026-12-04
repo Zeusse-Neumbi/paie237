@@ -3,6 +3,7 @@ package cm.paie237.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.application.dto.ResultatCalculDto;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.exception.AccesRefuseException;
@@ -105,6 +106,20 @@ class PeriodePaieServiceTest {
         assertThat(seconde.dateDebut().getDayOfMonth()).isEqualTo(1);
         assertThat(seconde.dateFin().getDayOfMonth())
                 .isEqualTo(seconde.dateFin().lengthOfMonth());
+    }
+
+    @Test
+    void listeLesPeriodesDeLaPlusRecenteALaPlusAncienne() {
+        List<PeriodePaieDto> periodes = service.lister();
+
+        assertThat(periodes).hasSize(7);
+        assertThat(periodes.getFirst().annee()).isEqualTo(2026);
+        assertThat(periodes.getFirst().mois()).isEqualTo(11);
+        assertThat(periodes.getFirst().libelle()).isEqualTo("novembre 2026");
+        assertThat(periodes.getLast().mois()).isEqualTo(5);
+        assertThat(periodes)
+                .extracting(PeriodePaieDto::statut)
+                .contains(StatutPeriode.CLOTUREE, StatutPeriode.VALIDEE, StatutPeriode.CALCULEE);
     }
 
     @Test

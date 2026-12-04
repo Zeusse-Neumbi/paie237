@@ -45,6 +45,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
+- Shell desktop, connexion et tableau de bord (#60) : navigation laterale, barre haute
+  avec session et selecteur de periode, placeholders honnetes pour les ecrans a venir.
+  `TableauBordService` agrege les KPI, le graphique six mois et les alertes calculees
+  (CNPS manquant, CDD a moins de 30 jours, employe actif sans contrat) ; `PeriodePaieService`
+  expose la liste des periodes. Le tableau de bord affiche chargement, erreur, periode
+  non calculee et absence de periode sans montant invente.
 
 ### Changed
 

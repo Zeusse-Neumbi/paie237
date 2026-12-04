@@ -4,12 +4,18 @@ import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.Navigation;
+import cm.paie237.ui.component.Icon;
+import cm.paie237.ui.component.IconName;
+import java.util.Objects;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,10 +35,21 @@ public final class LoginController {
     private PasswordField motDePasseField;
 
     @FXML
+    private TextField motDePasseVisibleField;
+
+    @FXML
+    private Button afficherMotDePasseButton;
+
+    @FXML
+    private HBox errorBanner;
+
+    @FXML
     private Label messageLabel;
 
     @FXML
     private Button connexionButton;
+
+    private boolean chargementEnCours;
 
     public LoginController(Navigation navigation, AuthentificationService authentificationService) {
         this.navigation = navigation;
@@ -41,31 +58,134 @@ public final class LoginController {
 
     @FXML
     private void initialize() {
-        messageLabel.setText("");
+        errorBanner.getChildren().add(0, new Icon(IconName.ALERTE_CERCLE, 18));
+        afficherMotDePasseButton.setGraphic(new Icon(IconName.OEIL, 18));
+        loginField.setOnAction(evenement -> onConnexion());
+        motDePasseField.setOnAction(evenement -> onConnexion());
+        motDePasseVisibleField.setOnAction(evenement -> onConnexion());
+        masquerErreur();
+        masquerMotDePasse();
         Platform.runLater(loginField::requestFocus);
     }
 
     @FXML
     private void onConnexion() {
-        messageLabel.setText("");
-        connexionButton.setDisable(true);
-        try {
-            Session session = authentificationService.connecter(loginField.getText(), motDePasseField.getText());
-            navigation.afficherTableauDeBord(session);
-        } catch (AuthentificationException ex) {
-            messageLabel.setText(ex.getMessage());
-            motDePasseField.clear();
-            motDePasseField.requestFocus();
-        } catch (RuntimeException ex) {
-            LOG.error("Connexion ou ouverture du tableau de bord impossible", ex);
-            messageLabel.setText("Une erreur est survenue. Consultez le journal de l'application.");
-        } finally {
-            connexionButton.setDisable(false);
+        if (chargementEnCours) {
+            return;
         }
+        masquerErreur();
+        demarrerChargement(true);
+        String login = loginField.getText();
+        String motDePasse = motDePasseSaisi();
+
+        Task<Session> tache = new Task<>() {
+            @Override
+            protected Session call() {
+                return authentificationService.connecter(login, motDePasse);
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            try {
+                navigation.afficherShell(tache.getValue());
+            } catch (RuntimeException ex) {
+                LOG.error("Ouverture du shell impossible", ex);
+                demarrerChargement(false);
+                afficherErreur("L'espace de travail n'a pas pu etre ouvert. Consultez le journal de l'application.");
+                effacerMotDePasse();
+            }
+        });
+        tache.setOnFailed(evenement -> {
+            demarrerChargement(false);
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AuthentificationException authentification) {
+                afficherErreur(Objects.requireNonNullElse(authentification.getMessage(), "Identifiants invalides."));
+            } else {
+                LOG.error("Connexion impossible", erreur);
+                afficherErreur("Une erreur est survenue. Consultez le journal de l'application.");
+            }
+            effacerMotDePasse();
+        });
+        Thread fil = new Thread(tache, "connexion-paie237");
+        fil.setDaemon(true);
+        fil.start();
     }
 
     @FXML
-    private void onQuitter() {
-        Platform.exit();
+    private void onAfficherMotDePasse() {
+        if (motDePasseVisibleField.isVisible()) {
+            motDePasseField.setText(motDePasseVisibleField.getText());
+            motDePasseVisibleField.setVisible(false);
+            motDePasseVisibleField.setManaged(false);
+            motDePasseField.setVisible(true);
+            motDePasseField.setManaged(true);
+            afficherMotDePasseButton.setGraphic(new Icon(IconName.OEIL, 18));
+            afficherMotDePasseButton.setAccessibleText("Afficher le mot de passe");
+            motDePasseField.requestFocus();
+            motDePasseField.positionCaret(motDePasseField.getText().length());
+        } else {
+            motDePasseVisibleField.setText(motDePasseField.getText());
+            motDePasseField.setVisible(false);
+            motDePasseField.setManaged(false);
+            motDePasseVisibleField.setVisible(true);
+            motDePasseVisibleField.setManaged(true);
+            afficherMotDePasseButton.setGraphic(new Icon(IconName.OEIL_BARRE, 18));
+            afficherMotDePasseButton.setAccessibleText("Masquer le mot de passe");
+            motDePasseVisibleField.requestFocus();
+            motDePasseVisibleField.positionCaret(
+                    motDePasseVisibleField.getText().length());
+        }
+    }
+
+    private String motDePasseSaisi() {
+        return motDePasseVisibleField.isVisible() ? motDePasseVisibleField.getText() : motDePasseField.getText();
+    }
+
+    private void effacerMotDePasse() {
+        motDePasseField.clear();
+        motDePasseVisibleField.clear();
+        if (motDePasseVisibleField.isVisible()) {
+            motDePasseVisibleField.requestFocus();
+        } else {
+            motDePasseField.requestFocus();
+        }
+    }
+
+    private void demarrerChargement(boolean actif) {
+        chargementEnCours = actif;
+        connexionButton.setDisable(actif);
+        loginField.setDisable(actif);
+        motDePasseField.setDisable(actif);
+        motDePasseVisibleField.setDisable(actif);
+        afficherMotDePasseButton.setDisable(actif);
+        if (actif) {
+            ProgressIndicator indicateur = new ProgressIndicator();
+            indicateur.setMinSize(16, 16);
+            indicateur.setPrefSize(16, 16);
+            indicateur.setMaxSize(16, 16);
+            connexionButton.setGraphic(indicateur);
+            connexionButton.setText("Connexion en cours...");
+        } else {
+            connexionButton.setGraphic(null);
+            connexionButton.setText("Se connecter");
+        }
+    }
+
+    private void afficherErreur(String message) {
+        messageLabel.setText(message);
+        errorBanner.setVisible(true);
+        errorBanner.setManaged(true);
+    }
+
+    private void masquerErreur() {
+        messageLabel.setText("");
+        errorBanner.setVisible(false);
+        errorBanner.setManaged(false);
+    }
+
+    private void masquerMotDePasse() {
+        motDePasseVisibleField.setVisible(false);
+        motDePasseVisibleField.setManaged(false);
+        motDePasseField.setVisible(true);
+        motDePasseField.setManaged(true);
     }
 }
