@@ -23,6 +23,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (E7.2, #57).
 - Regles de saisie des elements de paie : coherence employe/periode, unicite des
   rubriques non multiples et validation du taux.
+- CRUD complet des employes : mapping de tous les champs administratifs, recherche
+  insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
 
@@ -43,3 +45,4 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.
 - Refus d'un salaire de contrat qui s'arrondit a zero FCFA.
+- Mise a jour et archivage d'un employe inconnu refuses explicitement.
