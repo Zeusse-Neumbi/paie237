@@ -255,3 +255,11 @@ Regles associees :
   respecter la politique et etre remplacees avant toute production.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
   session, les calculs et toutes les mutations sensibles, sans secret.
+- Le journal d'audit est consultable en lecture seule par un administrateur actif. Les
+  filtres portent sur l'utilisateur (identifiant ou login), l'action, l'entite et son
+  identifiant, ainsi que sur une plage de dates inclusive. La pagination est bornee
+  (1 a 200 lignes, 50 par defaut) et le tri est deterministe : horodatage decroissant,
+  puis identifiant decroissant. Un filtre sans correspondance retourne une liste vide.
+- Aucune operation de mise a jour ou de suppression n'est exposee par le port de
+  consultation : le journal reste en insertion seule, garde par les declencheurs SQLite.
+  Le DTO de consultation ne transporte ni mot de passe ni hash.

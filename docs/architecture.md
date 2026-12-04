@@ -106,6 +106,10 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - montants entiers en FCFA, dates ISO 8601 ;
 - unicite du bulletin par employe et par periode ;
 - journal d'audit rendu immuable par declencheurs SQLite ;
+- consultation du journal filtree par utilisateur/login, action, entite/id et dates
+  inclusives, triee du plus recent au plus ancien et bornee a 200 lignes ; les index
+  existants `ix_audit_date` et `ix_audit_entite` restent disponibles, sans migration
+  supplementaire ;
 - parametres et bareme versionnes par `date_debut` / `date_fin`.
 
 ## Securite
@@ -136,7 +140,10 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Aucun compte ni mot de passe par defaut : les comptes initiaux ne sont crees que par
   `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` au premier demarrage.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
-  session, les calculs et les operations sensibles, sans mot de passe ni hash.
+  session, les calculs et les operations sensibles, sans mot de passe ni hash. Sa
+  consultation est reservee a un administrateur actif, relu en base, avec des filtres
+  optionnels (utilisateur, login, action, entite, identifiant d'entite, dates inclusives)
+  et une pagination bornee. Le DTO retourne ne contient ni mot de passe ni hash.
 
 ## Tests
 

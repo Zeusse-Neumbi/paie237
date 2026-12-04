@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.exception.AuthentificationException;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
@@ -63,11 +64,13 @@ class AuthentificationSecuriteTest {
         assertThatThrownBy(() -> authentification.connecter("admin", "Mauvais@237!2026"))
                 .isInstanceOf(AuthentificationException.class);
 
-        assertThat(auditRepository.findAll()).singleElement().satisfies(entree -> {
-            assertThat(entree.action()).isEqualTo("ECHEC_CONNEXION");
-            assertThat(entree.utilisateurId()).isNotNull();
-            assertThat(String.valueOf(entree.description())).doesNotContain("Mauvais@237!2026", ADMIN, "$2");
-        });
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous()))
+                .singleElement()
+                .satisfies(entree -> {
+                    assertThat(entree.action()).isEqualTo("ECHEC_CONNEXION");
+                    assertThat(entree.utilisateurId()).isNotNull();
+                    assertThat(String.valueOf(entree.description())).doesNotContain("Mauvais@237!2026", ADMIN, "$2");
+                });
     }
 
     @Test
@@ -237,7 +240,7 @@ class AuthentificationSecuriteTest {
     }
 
     private void assertAucunSecretDansLeJournal() {
-        for (JournalAudit entree : auditRepository.findAll()) {
+        for (JournalAudit entree : auditRepository.rechercher(FiltreJournalAudit.tous())) {
             assertThat(String.valueOf(entree.description())).doesNotContain(ADMIN, "Mauvais@237!2026", "$2");
             assertThat(String.valueOf(entree.valeurAvant())).doesNotContain("$2");
             assertThat(String.valueOf(entree.valeurApres())).doesNotContain("$2");

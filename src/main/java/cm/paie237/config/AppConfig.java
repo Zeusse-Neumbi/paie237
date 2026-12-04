@@ -3,6 +3,7 @@ package cm.paie237.config;
 import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
+import cm.paie237.application.service.ConsultationAuditService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.PaieService;
@@ -57,6 +58,7 @@ public final class AppConfig {
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
     private final UtilisateurService utilisateurService;
+    private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
     private final EtatPaieDocumentService etatPaieDocumentService;
     private final AuditService auditService;
@@ -82,6 +84,8 @@ public final class AppConfig {
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
         this.utilisateurService =
                 new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);
+        this.consultationAuditService =
+                new ConsultationAuditService(auditRepository, utilisateurRepository, sessionService);
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
@@ -182,6 +186,10 @@ public final class AppConfig {
 
     public UtilisateurService utilisateurService() {
         return utilisateurService;
+    }
+
+    public ConsultationAuditService consultationAuditService() {
+        return consultationAuditService;
     }
 
     public BulletinDocumentService bulletinDocumentService() {

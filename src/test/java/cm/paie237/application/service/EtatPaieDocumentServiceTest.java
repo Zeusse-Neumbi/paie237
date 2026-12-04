@@ -15,6 +15,7 @@ import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.Entreprise;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.Role;
@@ -195,7 +196,7 @@ class EtatPaieDocumentServiceTest {
                         .isEqualByComparingTo(somme(resultats, BulletinDto::coutEmployeur));
             }
 
-            assertThat(config.auditService().lister())
+            assertThat(config.consultationAuditService().consulter(FiltreJournalAudit.tous(), session))
                     .anyMatch(entree -> EtatPaieDocumentService.ACTION_AUDIT.equals(entree.action()));
         } finally {
             config.fermer();
@@ -311,7 +312,7 @@ class EtatPaieDocumentServiceTest {
         }
 
         @Override
-        public List<JournalAudit> findAll() {
+        public List<JournalAudit> rechercher(FiltreJournalAudit filtre) {
             return List.copyOf(entrees);
         }
 

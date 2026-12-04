@@ -39,6 +39,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
   anti-TOCTOU du dernier administrateur. Les ecritures d'etat de connexion sont ciblees
   et ne peuvent pas reactiver un compte desactive (#34).
+- Consultation en lecture seule du journal d'audit : filtres utilisateur/login, action,
+  entite/id et plage de dates inclusive, pagination bornee et tri du plus recent au plus
+  ancien. L'acces est reserve aux administrateurs actifs revalides en base et le DTO
+  n'expose aucun mot de passe ni hash. Le journal reste en insertion seule (#36).
 - Cycle de vie complet des periodes : matrice de transitions dans `StatutPeriode`,
   validation et cloture reservees a `ADMIN`, audit unique par transition, recalcul
   autorise et persistance de `valide_par` (#27).

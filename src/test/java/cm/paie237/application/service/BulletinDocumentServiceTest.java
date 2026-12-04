@@ -14,6 +14,7 @@ import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.Entreprise;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.Role;
@@ -272,7 +273,7 @@ class BulletinDocumentServiceTest {
         }
 
         @Override
-        public List<JournalAudit> findAll() {
+        public List<JournalAudit> rechercher(FiltreJournalAudit filtre) {
             return List.copyOf(entrees);
         }
 

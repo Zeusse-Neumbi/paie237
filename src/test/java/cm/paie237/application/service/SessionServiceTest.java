@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.exception.AccesRefuseException;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
@@ -59,7 +60,7 @@ class SessionServiceTest {
 
         assertThat(acteur.id()).isEqualTo(adminId);
         assertThat(acteur.role()).isEqualTo(Role.ADMIN);
-        assertThat(auditRepository.findAll()).isEmpty();
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous())).isEmpty();
     }
 
     @Test
@@ -138,11 +139,13 @@ class SessionServiceTest {
     }
 
     private List<String> actions() {
-        return auditRepository.findAll().stream().map(JournalAudit::action).toList();
+        return auditRepository.rechercher(FiltreJournalAudit.tous()).stream()
+                .map(JournalAudit::action)
+                .toList();
     }
 
     private void assertAucunSecretDansLeJournal() {
-        for (JournalAudit entree : auditRepository.findAll()) {
+        for (JournalAudit entree : auditRepository.rechercher(FiltreJournalAudit.tous())) {
             assertThat(String.valueOf(entree.description())).doesNotContain("Admin@237!2026", "$2");
             assertThat(String.valueOf(entree.valeurAvant())).doesNotContain("Admin@237!2026", "$2");
             assertThat(String.valueOf(entree.valeurApres())).doesNotContain("Admin@237!2026", "$2");

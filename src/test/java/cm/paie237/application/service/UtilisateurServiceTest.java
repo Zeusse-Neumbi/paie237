@@ -10,6 +10,7 @@ import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.MotDePasseInvalideException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
@@ -342,7 +343,7 @@ class UtilisateurServiceTest {
             }
 
             @Override
-            public List<JournalAudit> findAll() {
+            public List<JournalAudit> rechercher(FiltreJournalAudit filtre) {
                 return List.of();
             }
         };
@@ -552,7 +553,7 @@ class UtilisateurServiceTest {
     }
 
     private List<JournalAudit> journal() {
-        return auditRepository.findAll();
+        return auditRepository.rechercher(FiltreJournalAudit.tous());
     }
 
     private List<String> actions() {
