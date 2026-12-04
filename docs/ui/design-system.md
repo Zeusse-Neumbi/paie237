@@ -252,7 +252,7 @@ packagee dans l'application.
 
 ```bash
 ./mvnw -q test-compile
-JFX=$(find ~/.m2/repository/org/openjfx -path '*21.0.5*' -name '*.jar' \
+JFX=$(find ~/.m2/repository/org/openjfx -path '*21.0.13.1*' -name '*.jar' \
   ! -name '*-javadoc.jar' ! -name '*-sources.jar' | paste -sd:)
 java --module-path "$JFX" --add-modules javafx.controls,javafx.fxml \
   -cp target/classes:target/test-classes cm.paie237.ui.gallery.GalleryApp
