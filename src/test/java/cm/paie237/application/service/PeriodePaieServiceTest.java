@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -84,7 +85,17 @@ class PeriodePaieServiceTest {
         admin = new Session(adminUtilisateur, Instant.now());
         comptable = new Session(comptableUtilisateur, Instant.now());
         adminId = Objects.requireNonNull(admin.utilisateurId(), "Identifiant admin");
-        periodeId = Objects.requireNonNull(service.courante().id(), "Identifiant periode");
+        periodeId = Objects.requireNonNull(
+                periodeRepository
+                        .save(new PeriodePaie(
+                                null,
+                                2026,
+                                5,
+                                LocalDate.of(2026, 5, 1),
+                                LocalDate.of(2026, 5, 31),
+                                StatutPeriode.BROUILLON))
+                        .id(),
+                "Identifiant periode");
     }
 
     @Test
@@ -152,7 +163,7 @@ class PeriodePaieServiceTest {
     void calculRouteParLeCycleDeVieEtAuditeUneSeuleFoisParCalcul() {
         ResultatCalculDto premier = paieService.calculerPeriode(periodeId, admin);
 
-        assertThat(premier.bulletins()).hasSize(3);
+        assertThat(premier.bulletins()).hasSize(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
         List<JournalAudit> apresPremier = journal();
         assertThat(apresPremier).hasSize(1);
@@ -160,7 +171,7 @@ class PeriodePaieServiceTest {
 
         ResultatCalculDto second = paieService.calculerPeriode(periodeId, admin);
 
-        assertThat(second.bulletins()).hasSize(3);
+        assertThat(second.bulletins()).hasSize(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
         List<JournalAudit> apresSecond = journal();
         assertThat(apresSecond).hasSize(2);

@@ -22,7 +22,7 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Journal d'audit | Disponible cote persistance et services |
 | Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
 | Packaging natif jpackage (Linux, Windows, macOS) | Disponible via `-Pdist` et la CI |
-| Generation PDF et export Excel | Increment suivant (OpenPDF, Apache POI) |
+| Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
 | CRUD complet de l'interface | Increment suivant |
 
 Le premier increment utilise un adaptateur **JDBC/SQLite** derriere les interfaces de
@@ -51,7 +51,18 @@ Au premier demarrage, l'application :
 1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
 2. applique `db/schema.sql` si le schema est absent ;
 3. insere le referentiel de paie, les rubriques et deux comptes ;
-4. insere un jeu de demonstration (trois employes, contrats et periode courante).
+4. insere la fixture de demonstration **uniquement si `PAIE237_DEMO=true`** :
+   42 employes, 42 contrats actifs, six periodes de juin a novembre 2026 et
+   234 bulletins calcules par le moteur.
+
+Pour lancer la demonstration :
+
+```bash
+PAIE237_DEMO=true ./mvnw javafx:run
+```
+
+Sans ce flag, la base reste sans employe : un environnement de production n'est
+jamais alimente en donnees fictives par defaut.
 
 ### Comptes de demonstration
 
@@ -70,7 +81,7 @@ jamais en clair.
 |---|---|
 | `PAIE237_HOME` | Dossier de donnees (defaut : `~/.paie237`) |
 | `PAIE237_DB` | Chemin complet du fichier SQLite (prioritaire) |
-| `PAIE237_DEMO=false` | Desactive le jeu de demonstration |
+| `PAIE237_DEMO=true` | Active la fixture de demonstration (desactivee par defaut) |
 | `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` (sinon `Admin@237`) |
 | `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` (sinon `Comptable@237`) |
 
@@ -138,6 +149,7 @@ src/main/java/cm/paie237
 |   |-- model/                    entites et objets-valeurs metier
 |   |-- calculation/              moteur de paie isole et testable
 |   |-- repository/               ports de persistance
+|   |-- document/                 ports de generation PDF/Excel
 |   |-- security/                 port de hachage et session
 |   `-- exception/                exceptions metier
 |-- application/
@@ -183,7 +195,8 @@ employeur 346 350 FCFA (voir `MoteurPaieStandardTest`).
 
 ## Conventions
 
-- Montants metier : `BigDecimal`, jamais `double` ni `float`.
+- Montants metier : `BigDecimal`, jamais `double` ni `float` (seule exception : la
+  serialisation XLSX exacte documentee dans l'ADR-0005).
 - Base SQLite : montants en entiers FCFA, dates ISO 8601 (`AAAA-MM-JJ`), booleens 0/1.
 - Codes, classes et packages en francais, conformement au rapport et au domaine.
 - Un test par regle de calcul critique ; les tests n'ont besoin ni de JavaFX ni de la base.

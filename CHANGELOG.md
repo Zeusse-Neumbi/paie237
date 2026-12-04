@@ -29,6 +29,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
+- Fixture de demonstration deterministe : 42 employes fictifs, 42 contrats actifs,
+  six periodes de juin a novembre 2026 et 234 bulletins calcules par le moteur
+  (E7.4, #59). Idempotence par marqueur `DEMO_FIXTURE_VERSION`, date de reference
+  figee au 30/11/2026 et remplacement documente de l'ancienne fixture de trois
+  employes.
 - Gestion des utilisateurs et des roles : creation, modification, changement de role,
   activation/desactivation et reinitialisation de mot de passe reserves aux
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
@@ -44,9 +49,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
+- Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
+  (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
+  totaux derives des bulletins figes et journal d'audit (#31).
 
 ### Changed
 
+- Le jeu de demonstration est desormais opt-in : `PAIE237_DEMO=true` est requis.
+  Une base de production n'est plus alimentee en donnees fictives par defaut.
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
 - Couverture minimale : 80 % lignes / 65 % branches au global, 95 % / 85 % sur le moteur.
 - Tests du moteur et du domaine etendus aux cas limites et aux references CSV.
@@ -62,6 +72,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
+  `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
+  `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).
 - Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.

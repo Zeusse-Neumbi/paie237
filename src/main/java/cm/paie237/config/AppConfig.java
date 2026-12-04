@@ -5,12 +5,14 @@ import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.ConsultationAuditService;
 import cm.paie237.application.service.EmployeService;
+import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
 import cm.paie237.application.service.UtilisateurService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.document.GenerateurBulletinPdf;
+import cm.paie237.domain.document.GenerateurEtatPaieExcel;
 import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.ElementPaieRepository;
@@ -22,6 +24,7 @@ import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
+import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
@@ -36,6 +39,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,6 +59,7 @@ public final class AppConfig {
     private final UtilisateurService utilisateurService;
     private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
+    private final EtatPaieDocumentService etatPaieDocumentService;
     private final AuditService auditService;
 
     private AppConfig(Database database, MotDePasseHasher hasher) {
@@ -94,6 +99,14 @@ public final class AppConfig {
                 entrepriseRepository,
                 generateurBulletinPdf,
                 auditService);
+        GenerateurEtatPaieExcel generateurEtatPaieExcel = new GenerateurEtatPaieExcelPoi();
+        this.etatPaieDocumentService = new EtatPaieDocumentService(
+                periodeRepository,
+                bulletinRepository,
+                employeRepository,
+                entrepriseRepository,
+                generateurEtatPaieExcel,
+                auditService);
     }
 
     public static AppConfig creer() {
@@ -112,9 +125,19 @@ public final class AppConfig {
         return new AppConfig(database, hasher);
     }
 
+    /**
+     * Le jeu de demonstration est opt-in : il n'est active que si
+     * {@code PAIE237_DEMO} vaut explicitement {@code true}. Une base de production
+     * n'est donc jamais alimentee en donnees fictives par defaut.
+     *
+     * @return {@code true} uniquement si la variable d'environnement demande la demo
+     */
     public static boolean demoActive() {
-        String valeur = System.getenv("PAIE237_DEMO");
-        return valeur == null || !valeur.equalsIgnoreCase("false");
+        return demoActivee(System.getenv("PAIE237_DEMO"));
+    }
+
+    static boolean demoActivee(@Nullable String valeur) {
+        return valeur != null && Boolean.parseBoolean(valeur);
     }
 
     public AuthentificationService authentificationService() {
@@ -143,6 +166,10 @@ public final class AppConfig {
 
     public BulletinDocumentService bulletinDocumentService() {
         return bulletinDocumentService;
+    }
+
+    public EtatPaieDocumentService etatPaieDocumentService() {
+        return etatPaieDocumentService;
     }
 
     public AuditService auditService() {
