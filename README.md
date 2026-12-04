@@ -84,11 +84,14 @@ PAIE237_COMPTABLE_PASSWORD='UnAutreMotDePasse!2026' \
 | Comptable | `comptable` | `PAIE237_COMPTABLE_PASSWORD` non vide au premier demarrage |
 
 Les comptes ne sont crees que s'ils n'existent pas. Retirer les variables apres le
-bootstrap et changer les mots de passe avant toute utilisation reelle. La politique
-exige au moins 12 caracteres, une majuscule, une minuscule, un chiffre et un caractere
-special, dans la limite de 72 octets UTF-8. Un mot de passe trop faible fait echouer le
-demarrage avec `MotDePasseInvalideException`. Les mots de passe sont stockes haches avec
-BCrypt (cout 12), jamais en clair.
+bootstrap et changer les mots de passe avant toute utilisation reelle. Une base
+existante qui contient encore les anciens mots de passe de demonstration `Admin@237` ou
+`Comptable@237` est migree au demarrage : le compte est reinitialise si la variable
+correspondante est fournie, sinon il est desactive et l'operation est auditee. La
+politique exige au moins 12 points de code, une majuscule, une minuscule, un chiffre et
+un caractere special, dans la limite de 72 octets UTF-8. Un mot de passe trop faible fait
+echouer le demarrage avec `MotDePasseInvalideException`. Les mots de passe sont stockes
+haches avec BCrypt (cout 12), jamais en clair.
 
 ### Variables d'environnement
 

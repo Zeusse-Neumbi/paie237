@@ -28,7 +28,7 @@ public final class PolitiqueMotDePasse {
         if (motDePasse == null || motDePasse.isEmpty()) {
             throw new MotDePasseInvalideException("Le mot de passe est obligatoire.");
         }
-        if (motDePasse.length() < LONGUEUR_MINIMALE) {
+        if (motDePasse.codePointCount(0, motDePasse.length()) < LONGUEUR_MINIMALE) {
             throw new MotDePasseInvalideException(
                     "Le mot de passe doit contenir au moins " + LONGUEUR_MINIMALE + " caracteres.");
         }
@@ -36,19 +36,33 @@ public final class PolitiqueMotDePasse {
             throw new MotDePasseInvalideException(
                     "Le mot de passe ne peut pas depasser " + LONGUEUR_MAXIMALE_OCTETS + " octets UTF-8.");
         }
-        if (motDePasse.chars().noneMatch(Character::isUpperCase)) {
+        if (motDePasse.codePoints().noneMatch(Character::isUpperCase)) {
             throw new MotDePasseInvalideException("Le mot de passe doit contenir au moins une majuscule.");
         }
-        if (motDePasse.chars().noneMatch(Character::isLowerCase)) {
+        if (motDePasse.codePoints().noneMatch(Character::isLowerCase)) {
             throw new MotDePasseInvalideException("Le mot de passe doit contenir au moins une minuscule.");
         }
-        if (motDePasse.chars().noneMatch(Character::isDigit)) {
+        if (motDePasse.codePoints().noneMatch(Character::isDigit)) {
             throw new MotDePasseInvalideException("Le mot de passe doit contenir au moins un chiffre.");
         }
-        if (motDePasse
-                .chars()
-                .noneMatch(caractere -> !Character.isLetterOrDigit(caractere) && !Character.isWhitespace(caractere))) {
+        if (motDePasse.codePoints().noneMatch(PolitiqueMotDePasse::estCaractereSpecial)) {
             throw new MotDePasseInvalideException("Le mot de passe doit contenir au moins un caractere special.");
         }
+    }
+
+    /** Un separateur, un espace insecable, un controle ou un format n'est jamais special. */
+    private static boolean estCaractereSpecial(int pointDeCode) {
+        if (Character.isLetterOrDigit(pointDeCode)
+                || Character.isWhitespace(pointDeCode)
+                || Character.isSpaceChar(pointDeCode)
+                || Character.isISOControl(pointDeCode)) {
+            return false;
+        }
+        int type = Character.getType(pointDeCode);
+        return type != Character.FORMAT
+                && type != Character.CONTROL
+                && type != Character.UNASSIGNED
+                && type != Character.PRIVATE_USE
+                && type != Character.SURROGATE;
     }
 }

@@ -74,6 +74,23 @@ class AuthentificationSecuriteTest {
     }
 
     @Test
+    void auditeUnLoginInconnuSansDivulguerSonExistence() {
+        assertThatThrownBy(() -> authentification.connecter("inconnu", "Mauvais@237!2026"))
+                .isInstanceOf(AuthentificationException.class)
+                .hasMessage("Identifiants invalides.");
+
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous()))
+                .singleElement()
+                .satisfies(entree -> {
+                    assertThat(entree.action()).isEqualTo("ECHEC_CONNEXION");
+                    assertThat(entree.utilisateurId()).isNull();
+                    assertThat(entree.description())
+                            .isEqualTo("Tentative de connexion invalide.")
+                            .doesNotContain("inconnu", "Mauvais@237!2026", "$2");
+                });
+    }
+
+    @Test
     void desEchecsConcurrentsVerrouillentLeCompteSansDepasserLeSeuil() throws Exception {
         CountDownLatch depart = new CountDownLatch(1);
         ExecutorService executeur = Executors.newFixedThreadPool(6);

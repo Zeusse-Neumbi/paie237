@@ -35,6 +35,22 @@ class SessionTest {
     }
 
     @Test
+    void accepteLaBorneMaximaleDeDureeDeVie() {
+        Session session = new Session(utilisateur(), OUVERTURE, OUVERTURE.plus(Session.DUREE_VIE));
+
+        assertThat(session.expireLe()).isEqualTo(OUVERTURE.plus(Session.DUREE_VIE));
+    }
+
+    @Test
+    void refuseUneExpirationAuDelaDeLaDureeDeVie() {
+        Instant tropTard = OUVERTURE.plus(Session.DUREE_VIE).plusNanos(1);
+
+        assertThatThrownBy(() -> new Session(utilisateur(), OUVERTURE, tropTard))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("duree de vie");
+    }
+
+    @Test
     void refuseUneExpirationIncoherente() {
         assertThatThrownBy(() -> new Session(utilisateur(), OUVERTURE, OUVERTURE))
                 .isInstanceOf(IllegalArgumentException.class)

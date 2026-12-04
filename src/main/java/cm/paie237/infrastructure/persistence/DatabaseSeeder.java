@@ -27,6 +27,8 @@ public final class DatabaseSeeder {
 
     public static final String VARIABLE_ADMIN = "PAIE237_ADMIN_PASSWORD";
     public static final String VARIABLE_COMPTABLE = "PAIE237_COMPTABLE_PASSWORD";
+    private static final String ANCIEN_MOT_DE_PASSE_ADMIN = "Admin@237";
+    private static final String ANCIEN_MOT_DE_PASSE_COMPTABLE = "Comptable@237";
     private static final String DATE_EFFET = "2026-01-01";
     private static final Logger LOG = LoggerFactory.getLogger(DatabaseSeeder.class);
 
@@ -77,6 +79,7 @@ public final class DatabaseSeeder {
             if (motDePasseComptable != null) {
                 assurerUtilisateur(connection, "comptable", motDePasseComptable, "Comptable PAIE 237", Role.COMPTABLE);
             }
+            corrigerComptesParDefaut(connection);
             if (compter(connection, "utilisateur") == 0) {
                 LOG.warn(
                         "Aucun compte initial cree. Definissez {} et/ou {} pour provisionner les comptes.",
@@ -275,6 +278,83 @@ public final class DatabaseSeeder {
             statement.executeUpdate();
         }
         LOG.warn("Compte initial cree : {}. Changez son mot de passe avant toute mise en production.", login);
+    }
+
+    /**
+     * Detecte les anciens mots de passe de demonstration embarques avant #37. Si un
+     * nouveau mot de passe a ete fourni pour le compte, il est applique ; sinon le compte
+     * est desactive pour qu'aucun identifiant par defaut ne reste utilisable.
+     */
+    private void corrigerComptesParDefaut(Connection connection) throws SQLException {
+        corrigerCompteParDefaut(connection, "admin", ANCIEN_MOT_DE_PASSE_ADMIN, motDePasseAdmin);
+        corrigerCompteParDefaut(connection, "comptable", ANCIEN_MOT_DE_PASSE_COMPTABLE, motDePasseComptable);
+    }
+
+    private void corrigerCompteParDefaut(
+            Connection connection, String login, String ancienMotDePasse, @Nullable String nouveauMotDePasse)
+            throws SQLException {
+        long id;
+        String hash;
+        String select = "SELECT id, mot_de_passe_hash FROM utilisateur WHERE login = ?";
+        try (PreparedStatement statement = connection.prepareStatement(select)) {
+            statement.setString(1, login);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return;
+                }
+                id = resultSet.getLong("id");
+                hash = resultSet.getString("mot_de_passe_hash");
+            }
+        }
+        if (!hasher.verifier(ancienMotDePasse, hash)) {
+            return;
+        }
+
+        if (nouveauMotDePasse != null) {
+            String sql = """
+                    UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0, verrouille_jusqua = NULL
+                    WHERE id = ?
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, hasher.hacher(nouveauMotDePasse));
+                statement.setLong(2, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            journaliserCorrection(connection, id, "REINITIALISATION_COMPTE_PAR_DEFAUT", "REINITIALISE");
+            LOG.warn("Le compte {} utilisait un mot de passe par defaut obsolete : mot de passe reinitialise.", login);
+            return;
+        }
+
+        try (PreparedStatement statement =
+                connection.prepareStatement("UPDATE utilisateur SET actif = 0 WHERE id = ?")) {
+            statement.setLong(1, id);
+            verifierUneLigne(statement.executeUpdate(), id);
+        }
+        journaliserCorrection(connection, id, "DESACTIVATION_COMPTE_PAR_DEFAUT", "DESACTIVE");
+        LOG.warn("Le compte {} utilisait un mot de passe par defaut obsolete : compte desactive.", login);
+    }
+
+    private static void journaliserCorrection(Connection connection, long utilisateurId, String action, String apres)
+            throws SQLException {
+        String sql = """
+                INSERT INTO journal_audit (utilisateur_id, action, entite, entite_id,
+                    valeur_avant, valeur_apres, horodatage, machine, description)
+                VALUES (?, ?, 'UTILISATEUR', ?, 'MOT_DE_PASSE_PAR_DEFAUT', ?, datetime('now'), 'bootstrap',
+                    'Ancien mot de passe de demonstration neutralise.')
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, utilisateurId);
+            statement.setString(2, action);
+            statement.setLong(3, utilisateurId);
+            statement.setString(4, apres);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void verifierUneLigne(int lignes, long id) {
+        if (lignes != 1) {
+            throw new DataAccessException("Aucun utilisateur mis a jour pour l'identifiant " + id + ".");
+        }
     }
 
     private static int compter(Connection connection, String table) throws SQLException {

@@ -31,13 +31,15 @@ public final class EmployeService {
         this.sessionService = sessionService;
     }
 
-    public List<EmployeDto> listerActifs() {
+    public List<EmployeDto> listerActifs(Session session) {
+        sessionService.revalider(session);
         return employeRepository.findActifs().stream().map(EmployeDto::depuis).toList();
     }
 
-    public List<EmployeDto> rechercher(String terme) {
+    public List<EmployeDto> rechercher(String terme, Session session) {
+        sessionService.revalider(session);
         if (terme == null || terme.isBlank()) {
-            return listerActifs();
+            return listerActifs(session);
         }
         return employeRepository.rechercher(terme.trim()).stream()
                 .map(EmployeDto::depuis)

@@ -176,7 +176,7 @@ class EtatPaieDocumentServiceTest {
                     .orElseThrow();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
             config.paieService().calculerPeriode(periodeId, session);
-            List<BulletinDto> resultats = config.paieService().bulletinsPeriode(periodeId);
+            List<BulletinDto> resultats = config.paieService().bulletinsPeriode(periodeId, session);
 
             Path fichier = dossier.resolve("etat-des-paies-demo.xlsx");
             try (OutputStream sortie = Files.newOutputStream(fichier)) {

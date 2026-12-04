@@ -27,6 +27,10 @@ public record Session(Utilisateur utilisateur, Instant ouverteLe, Instant expire
         if (!expireLe.isAfter(ouverteLe)) {
             throw new IllegalArgumentException("La date d'expiration doit suivre la date d'ouverture.");
         }
+        if (expireLe.isAfter(ouverteLe.plus(DUREE_VIE))) {
+            throw new IllegalArgumentException(
+                    "La date d'expiration ne peut pas depasser la duree de vie maximale de la session.");
+        }
     }
 
     /** Ouvre une session avec la duree de vie par defaut. */

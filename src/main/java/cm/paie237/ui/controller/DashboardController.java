@@ -114,7 +114,7 @@ public final class DashboardController {
         roleLabel.setText(session.role().name());
         dateLabel.setText(LocalDate.now(ZoneId.systemDefault()).format(DATE_LONGUE));
         configurerTable();
-        periode = periodePaieService.courante();
+        periode = periodePaieService.courante(session);
         rafraichir();
     }
 
@@ -135,16 +135,16 @@ public final class DashboardController {
     }
 
     private void rafraichir() {
-        List<EmployeDto> employes = employeService.listerActifs();
+        List<EmployeDto> employes = employeService.listerActifs(session);
         tableEmployes.getItems().setAll(employes);
         nbEmployesLabel.setText(String.valueOf(employes.size()));
 
-        periode = periodePaieService.trouver(periodeId());
+        periode = periodePaieService.trouver(periodeId(), session);
         periodeLabel.setText(periode.libelle());
         statutLabel.setText(periode.statut().name());
         calculerButton.setDisable(!periode.statut().accepteCalcul());
 
-        EtatPaieDto etat = paieService.etatPeriode(periodeId());
+        EtatPaieDto etat = paieService.etatPeriode(periodeId(), session);
         nbBulletinsLabel.setText(String.valueOf(etat.nombreBulletins()));
         netTotalLabel.setText(formaterMontant(etat.totalNet()));
     }
@@ -154,7 +154,7 @@ public final class DashboardController {
         messageLabel.setText("");
         try {
             ResultatCalculDto resultat = paieService.calculerPeriode(periodeId(), session);
-            periode = periodePaieService.trouver(periodeId());
+            periode = periodePaieService.trouver(periodeId(), session);
             rafraichir();
 
             StringBuilder message = new StringBuilder()

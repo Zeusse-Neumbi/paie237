@@ -56,7 +56,8 @@ public final class PeriodePaieService {
     }
 
     /** Retourne la periode du mois courant, en la creant en brouillon si necessaire. */
-    public PeriodePaie courante() {
+    public PeriodePaie courante(@Nullable Session session) {
+        sessionService.revalider(session);
         YearMonth moisCourant = YearMonth.now(clock);
         return periodeRepository
                 .findByAnneeMois(moisCourant.getYear(), moisCourant.getMonthValue())
@@ -69,7 +70,8 @@ public final class PeriodePaieService {
                         StatutPeriode.BROUILLON)));
     }
 
-    public PeriodePaie trouver(long id) {
+    public PeriodePaie trouver(long id, @Nullable Session session) {
+        sessionService.revalider(session);
         return periodeRepository
                 .findById(id)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
@@ -98,7 +100,7 @@ public final class PeriodePaieService {
         return gestionnaireTransaction.executer(() -> {
             Utilisateur acteur = sessionService.revalider(session, cible.exigeAdministrateur());
             long acteurId = Objects.requireNonNull(acteur.id(), "Identifiant utilisateur manquant.");
-            PeriodePaie periode = trouver(periodeId);
+            PeriodePaie periode = trouver(periodeId, session);
             StatutPeriode actuel = periode.statut();
             if (!actuel.peutTransitionnerVers(cible)) {
                 throw new DonneesInvalidesException(

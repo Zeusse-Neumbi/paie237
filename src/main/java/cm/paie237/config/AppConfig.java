@@ -95,7 +95,8 @@ public final class AppConfig {
                 elementRepository,
                 bulletinRepository,
                 referentielRepository,
-                moteurPaie);
+                moteurPaie,
+                database);
         GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
         this.bulletinDocumentService = new BulletinDocumentService(
                 bulletinRepository,

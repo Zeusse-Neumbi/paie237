@@ -92,6 +92,10 @@ public final class SessionService {
             journaliserRefus(id, ACTION_SESSION_REFUSEE, "Role insuffisant.");
             throw new AccesRefuseException(MESSAGE_ADMIN);
         }
+        if (courant.role() != session.role()) {
+            journaliserRefus(id, ACTION_SESSION_REFUSEE, "Role modifie depuis l'ouverture.");
+            throw new AccesRefuseException("Votre session n'est plus valide. Reconnectez-vous.");
+        }
         return courant;
     }
 

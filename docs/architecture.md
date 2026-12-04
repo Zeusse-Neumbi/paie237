@@ -115,16 +115,25 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 ## Securite
 
 - Mots de passe haches avec BCrypt (cout 12), jamais journalises. La politique exige
-  12 caracteres minimum, majuscule, minuscule, chiffre et caractere special, dans la
-  limite de 72 octets UTF-8.
+  12 points de code minimum, majuscule, minuscule, chiffre et caractere special, dans la
+  limite de 72 octets UTF-8 ; espaces, espaces insecables, controles et formats ne
+  comptent jamais comme caracteres speciaux.
 - Verrouillage du compte apres cinq echecs pendant quinze minutes. Le compteur est
-  incremente atomiquement sous condition du hash verifie et d'un compte actif.
+  incremente atomiquement sous condition du hash verifie et d'un compte actif. Un login
+  inconnu est audite avec une description generique.
 - Profils `ADMIN` et `COMPTABLE` transportes par `Session` pour l'affichage.
-- Expiration de session apres huit heures. `SessionService` centralise la revalidation :
-  expiration, compte actif, role courant et hash inchange depuis l'ouverture. Les
-  services sensibles, dont `PeriodePaieService`, `PaieService`, `EmployeService`,
-  `BulletinDocumentService`, `EtatPaieDocumentService` et `UtilisateurService`,
-  l'utilisent avant toute ecriture ou generation.
+- Expiration de session au plus tard apres huit heures, bornee aussi pour une expiration
+  explicite. `SessionService` centralise la revalidation : expiration, compte actif,
+  role courant, hash et role inchanges depuis l'ouverture. Les services sensibles, dont
+  `PeriodePaieService`, `PaieService`, `EmployeService`, `BulletinDocumentService`,
+  `EtatPaieDocumentService`, `ConsultationAuditService` et `UtilisateurService`,
+  l'utilisent avant toute lecture, ecriture ou generation.
+- Les lectures de periodes, bulletins, etats de paie et employes sont protegees : les
+  methodes `courante`, `trouver`, `bulletinsPeriode`, `etatPeriode`, `listerActifs` et
+  `rechercher` exigent une session revalidee.
+- Le calcul d'une periode est atomique : `BEGIN IMMEDIATE` couvre relecture du statut,
+  revalidation, remplacement des bulletins, changement de statut et audit. Un echec
+  laisse les bulletins et le statut inchanges.
 - Gestion des comptes reservee a un administrateur actif : pour chaque mutation, le
   compte acteur est relu en base dans la transaction et seules les colonnes visees sont
   ecrites.
@@ -138,7 +147,10 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - La connexion reussie revalide le compte, le role et le hash dans la transaction
   finale : une reinitialisation ou une desactivation concurrente invalide la tentative.
 - Aucun compte ni mot de passe par defaut : les comptes initiaux ne sont crees que par
-  `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` au premier demarrage.
+  `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` au premier demarrage. Les
+  anciens mots de passe `Admin@237` / `Comptable@237` sont detectes au bootstrap : le
+  compte est reinitialise si un nouveau mot de passe est fourni, sinon desactive et
+  audite.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
   session, les calculs et les operations sensibles, sans mot de passe ni hash. Sa
   consultation est reservee a un administrateur actif, relu en base, avec des filtres

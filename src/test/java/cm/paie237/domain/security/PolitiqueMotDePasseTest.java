@@ -1,5 +1,6 @@
 package cm.paie237.domain.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,6 +14,24 @@ class PolitiqueMotDePasseTest {
     @Test
     void accepteUnMotDePasseConforme() {
         assertThatCode(() -> PolitiqueMotDePasse.verifier("Paie237!Solide")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void accepteDouzePointsDeCodeAvecCaracteresSupplementaires() {
+        String motDePasse = "Aa1!" + "😀".repeat(8);
+
+        assertThat(motDePasse.codePointCount(0, motDePasse.length())).isEqualTo(12);
+        assertThatCode(() -> PolitiqueMotDePasse.verifier(motDePasse)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void refuseOnzePointsDeCodeAvecCaracteresSupplementaires() {
+        String motDePasse = "Aa1!" + "😀".repeat(7);
+
+        assertThat(motDePasse.codePointCount(0, motDePasse.length())).isEqualTo(11);
+        assertThatThrownBy(() -> PolitiqueMotDePasse.verifier(motDePasse))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("12");
     }
 
     @ParameterizedTest
@@ -32,6 +51,24 @@ class PolitiqueMotDePasseTest {
     }
 
     @Test
+    void refuseUnEspaceInsecableCommeCaractereSpecial() {
+        String motDePasse = "Aa1" + "\u00A0".repeat(9);
+
+        assertThatThrownBy(() -> PolitiqueMotDePasse.verifier(motDePasse))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("caractere special");
+    }
+
+    @Test
+    void refuseUnCaractereDeFormatCommeCaractereSpecial() {
+        String motDePasse = "Aa1" + "\u200B".repeat(9);
+
+        assertThatThrownBy(() -> PolitiqueMotDePasse.verifier(motDePasse))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("caractere special");
+    }
+
+    @Test
     void refuseUnMotDePasseAbsent() {
         assertThatThrownBy(() -> PolitiqueMotDePasse.verifier(null))
                 .isInstanceOf(MotDePasseInvalideException.class)
@@ -43,8 +80,12 @@ class PolitiqueMotDePasseTest {
 
     @Test
     void refuseUnMotDePasseTropLongPourBcrypt() {
-        String tropLong = "Aa1!" + "a".repeat(PolitiqueMotDePasse.LONGUEUR_MAXIMALE_OCTETS);
+        String exactement72Octets = "Aa1!" + "a".repeat(68);
+        String tropLong = exactement72Octets + "a";
 
+        assertThat(exactement72Octets.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .hasSize(PolitiqueMotDePasse.LONGUEUR_MAXIMALE_OCTETS);
+        assertThatCode(() -> PolitiqueMotDePasse.verifier(exactement72Octets)).doesNotThrowAnyException();
         assertThatThrownBy(() -> PolitiqueMotDePasse.verifier(tropLong))
                 .isInstanceOf(MotDePasseInvalideException.class)
                 .hasMessageContaining("72");

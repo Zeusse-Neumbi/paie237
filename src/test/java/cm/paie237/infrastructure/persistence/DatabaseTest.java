@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.calculation.ReferentielPaie;
 import cm.paie237.domain.exception.MotDePasseInvalideException;
+import cm.paie237.domain.model.FiltreJournalAudit;
+import cm.paie237.domain.model.Role;
+import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
@@ -101,6 +105,62 @@ class DatabaseTest {
                 .isInstanceOf(MotDePasseInvalideException.class)
                 .hasMessageContaining("12");
         assertThat(compter(database, "utilisateur")).isZero();
+    }
+
+    @Test
+    void desactiveLesAnciensComptesDeDemonstrationSansNouveauMotDePasse() {
+        Database database = new Database(dossier.resolve("anciens-comptes.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+        utilisateurs.save(new Utilisateur(
+                null,
+                "comptable",
+                hasher.hacher("Comptable@237"),
+                "Ancien comptable",
+                Role.COMPTABLE,
+                true,
+                0,
+                null,
+                null));
+
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        Utilisateur comptable = utilisateurs.findByLogin("comptable").orElseThrow();
+        assertThat(admin.actif()).isFalse();
+        assertThat(comptable.actif()).isFalse();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Comptable@237", comptable.motDePasseHash())).isTrue();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .toList())
+                .contains("DESACTIVATION_COMPTE_PAR_DEFAUT");
+    }
+
+    @Test
+    void reinitialiseUnAncienCompteDeDemonstrationAvecLeNouveauMotDePasse() {
+        Database database = new Database(dossier.resolve("ancien-admin-reset.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        assertThat(admin.actif()).isTrue();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(hasher.verifier("Nouveau@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .toList())
+                .contains("REINITIALISATION_COMPTE_PAR_DEFAUT");
     }
 
     @Test

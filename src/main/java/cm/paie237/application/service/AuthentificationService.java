@@ -71,9 +71,18 @@ public final class AuthentificationService {
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 
-        Utilisateur lu = utilisateurRepository
-                .findByLogin(login.trim())
-                .orElseThrow(() -> new AuthentificationException(MESSAGE_GENERIQUE));
+        Utilisateur lu = utilisateurRepository.findByLogin(login.trim()).orElse(null);
+        if (lu == null) {
+            auditService.journaliser(
+                    (Long) null,
+                    "ECHEC_CONNEXION",
+                    "UTILISATEUR",
+                    null,
+                    null,
+                    null,
+                    "Tentative de connexion invalide.");
+            throw new AuthentificationException(MESSAGE_GENERIQUE);
+        }
 
         if (!lu.actif()) {
             auditService.journaliser(

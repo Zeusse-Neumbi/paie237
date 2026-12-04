@@ -149,7 +149,7 @@ class BulletinDocumentServiceTest {
                 AppConfig.creer(dossier.resolve("documents.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
             Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
-            PeriodePaie periode = config.periodePaieService().courante();
+            PeriodePaie periode = config.periodePaieService().courante(session);
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
             ResultatCalculDto resultat = config.paieService().calculerPeriode(periodeId, session);
             BulletinDto bulletin = resultat.bulletins().getFirst();

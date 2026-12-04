@@ -235,24 +235,39 @@ Regles associees :
   creation, modification, changement de role, activation, desactivation et
   reinitialisation de mot de passe. L'audit ne contient jamais de mot de passe en clair
   ni de hash.
-- **Politique de mot de passe** : au moins 12 caracteres, une majuscule, une minuscule,
-  un chiffre et un caractere special non blanc, pour un maximum de 72 octets UTF-8
-  (limite BCrypt). Elle s'applique a la creation et a la reinitialisation ; un refus
-  leve `MotDePasseInvalideException` et ne journalise jamais le secret.
-- **Expiration de session** : une session expire 8 heures apres son ouverture. Une
-  operation sensible revalide en base la session, le compte actif, le role courant et
-  l'absence de reinitialisation du mot de passe depuis l'ouverture. Le role porte par
-  `Session` n'est qu'un affichage et ne doit jamais autoriser une operation.
+- **Politique de mot de passe** : au moins 12 points de code Unicode, une majuscule, une
+  minuscule, un chiffre et un caractere special, pour un maximum de 72 octets UTF-8
+  (limite BCrypt). Un espace, un espace insecable, un caractere de controle ou de format
+  n'est jamais un caractere special. Elle s'applique a la creation et a la
+  reinitialisation ; un refus leve `MotDePasseInvalideException` et ne journalise jamais
+  le secret.
+- **Expiration de session** : une session expire au plus tard 8 heures apres son
+  ouverture ; une expiration explicite au-dela de cette borne est refusee. Une operation
+  sensible revalide en base la session, le compte actif, le role courant et l'absence de
+  reinitialisation du mot de passe depuis l'ouverture. Un role modifie invalide la
+  session. Le role porte par `Session` n'est qu'un affichage et ne doit jamais autoriser
+  une operation.
+- **Lectures protegees** : les periodes, bulletins, etats de paie et listes d'employes
+  exigent une session revalidee, y compris pour `courante()`, `trouver()`,
+  `bulletinsPeriode()`, `etatPeriode()`, `listerActifs()` et `rechercher()`.
+- **Calcul atomique** : le calcul d'une periode s'execute entierement dans une
+  transaction `BEGIN IMMEDIATE` : relecture du statut, revalidation de la session,
+  remplacement des bulletins, changement de statut et audit. Si une etape echoue, aucun
+  bulletin n'est remplace et le statut reste inchange.
 - **Connexion atomique** : les echecs incrementent un compteur en base sous condition du
   hash verifie et d'un compte actif ; cinq echecs verrouillent le compte quinze minutes.
   Une connexion reussie relit le compte dans la transaction finale et construit la
   session avec le role, le hash et l'activation frais. Un echec calcule avant une
   reinitialisation ne peut donc pas reverrouiller le compte, et une connexion en cours
-  avec un ancien hash ou un compte desactive echoue.
+  avec un ancien hash ou un compte desactive echoue. Un login inconnu produit une entree
+  `ECHEC_CONNEXION` generique, sans divulguer son existence.
 - **Comptes initiaux** : aucun mot de passe par defaut n'est embarque. Les comptes
   `admin` et `comptable` ne sont crees que si `PAIE237_ADMIN_PASSWORD` et/ou
   `PAIE237_COMPTABLE_PASSWORD` sont fournis au premier demarrage ; ces valeurs doivent
-  respecter la politique et etre remplacees avant toute production.
+  respecter la politique et etre remplacees avant toute production. Une base existante
+  qui contient encore les anciens mots de passe `Admin@237` ou `Comptable@237` est
+  migree : le compte est reinitialise si un nouveau mot de passe est fourni, sinon il est
+  desactive et l'operation est auditee.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
   session, les calculs et toutes les mutations sensibles, sans secret.
 - Le journal d'audit est consultable en lecture seule par un administrateur actif. Les
