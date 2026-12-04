@@ -1,16 +1,21 @@
 package cm.paie237.infrastructure.persistence.jdbc;
 
+import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Rubrique;
+import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.model.TypeRubrique;
 import cm.paie237.domain.repository.ElementPaieRepository;
+import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Adaptateur SQLite du port {@link ElementPaieRepository}. */
 public final class JdbcElementPaieRepository implements ElementPaieRepository {
@@ -28,6 +33,18 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
 
     public JdbcElementPaieRepository(Database database) {
         this.database = database;
+    }
+
+    @Override
+    public Optional<ElementPaie> findById(long id) {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(SELECT + " WHERE ep.id = ?")) {
+                statement.setLong(1, id);
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    return resultSet.next() ? Optional.of(mapper(resultSet)) : Optional.empty();
+                }
+            }
+        });
     }
 
     @Override
@@ -55,57 +72,114 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
 
     @Override
     public ElementPaie save(ElementPaie element) {
-        return database.avecConnexion(connection -> {
+        return database.enTransaction(connection -> {
             if (element.id() == null) {
-                String sql = """
-                        INSERT INTO element_paie (employe_id, periode_id, rubrique_id, ligne_no,
-                            base, quantite, taux, montant)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                        """;
-                try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                    statement.setLong(1, element.employeId());
-                    statement.setLong(2, element.periodeId());
-                    statement.setLong(
-                            3, Objects.requireNonNull(element.rubrique().id(), "Rubrique sans identifiant"));
-                    statement.setInt(4, element.ligneNo());
-                    Jdbc.setBigDecimal(statement, 5, element.base());
-                    Jdbc.setBigDecimal(statement, 6, element.quantite());
-                    Jdbc.setBigDecimal(statement, 7, element.taux());
-                    Jdbc.setBigDecimal(statement, 8, element.montant());
-                    statement.executeUpdate();
-                }
+                exigerPeriodeModifiable(connection, element.periodeId());
+                inserer(connection, element);
                 return element.avecId(Jdbc.dernierId(connection));
             }
 
-            String sql = """
-                    UPDATE element_paie SET employe_id = ?, periode_id = ?, rubrique_id = ?,
-                        ligne_no = ?, base = ?, quantite = ?, taux = ?, montant = ?
-                    WHERE id = ?
-                    """;
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setLong(1, element.employeId());
-                statement.setLong(2, element.periodeId());
-                statement.setLong(3, Objects.requireNonNull(element.rubrique().id(), "Rubrique sans identifiant"));
-                statement.setInt(4, element.ligneNo());
-                Jdbc.setBigDecimal(statement, 5, element.base());
-                Jdbc.setBigDecimal(statement, 6, element.quantite());
-                Jdbc.setBigDecimal(statement, 7, element.taux());
-                Jdbc.setBigDecimal(statement, 8, element.montant());
-                statement.setLong(9, element.id());
-                statement.executeUpdate();
+            long id = Objects.requireNonNull(element.id(), "Element de paie sans identifiant");
+            long periodeSource = periodeDeLElement(connection, id);
+            exigerPeriodeModifiable(connection, periodeSource);
+            if (element.periodeId() != periodeSource) {
+                exigerPeriodeModifiable(connection, element.periodeId());
             }
+            mettreAJour(connection, element, id);
             return element;
         });
     }
 
     @Override
     public void supprimer(long id) {
-        database.avecConnexion(connection -> {
+        database.enTransaction(connection -> {
+            long periodeId = periodeDeLElement(connection, id);
+            exigerPeriodeModifiable(connection, periodeId);
             try (PreparedStatement statement = connection.prepareStatement("DELETE FROM element_paie WHERE id = ?")) {
                 statement.setLong(1, id);
-                return statement.executeUpdate();
+                if (statement.executeUpdate() == 0) {
+                    throw new DataAccessException("Element de paie introuvable : " + id);
+                }
             }
+            return Boolean.TRUE;
         });
+    }
+
+    private static void inserer(Connection connection, ElementPaie element) throws SQLException {
+        String sql = """
+                INSERT INTO element_paie (employe_id, periode_id, rubrique_id, ligne_no,
+                    base, quantite, taux, montant)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            remplir(statement, element, 1);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void mettreAJour(Connection connection, ElementPaie element, long id) throws SQLException {
+        String sql = """
+                UPDATE element_paie SET employe_id = ?, periode_id = ?, rubrique_id = ?,
+                    ligne_no = ?, base = ?, quantite = ?, taux = ?, montant = ?
+                WHERE id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            remplir(statement, element, 1);
+            statement.setLong(9, id);
+            if (statement.executeUpdate() == 0) {
+                throw new DataAccessException("Element de paie introuvable : " + id);
+            }
+        }
+    }
+
+    private static void remplir(PreparedStatement statement, ElementPaie element, int index) throws SQLException {
+        statement.setLong(index, element.employeId());
+        statement.setLong(index + 1, element.periodeId());
+        statement.setLong(index + 2, Objects.requireNonNull(element.rubrique().id(), "Rubrique sans identifiant"));
+        statement.setInt(index + 3, element.ligneNo());
+        Jdbc.setBigDecimal(statement, index + 4, element.base());
+        Jdbc.setBigDecimal(statement, index + 5, element.quantite());
+        Jdbc.setBigDecimal(statement, index + 6, element.taux());
+        Jdbc.setBigDecimal(statement, index + 7, element.montant());
+    }
+
+    private static long periodeDeLElement(Connection connection, long id) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT periode_id FROM element_paie WHERE id = ?")) {
+            statement.setLong(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new DataAccessException("Element de paie introuvable : " + id);
+                }
+                return resultSet.getLong("periode_id");
+            }
+        }
+    }
+
+    private static void exigerPeriodeModifiable(Connection connection, long periodeId) throws SQLException {
+        StatutPeriode statut = statutPeriode(connection, periodeId);
+        if (!statut.accepteSaisie()) {
+            throw new RegleMetierException("La periode de paie " + periodeId + " est " + statut.name()
+                    + " : ses elements ne sont plus modifiables.");
+        }
+    }
+
+    private static StatutPeriode statutPeriode(Connection connection, long periodeId) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT statut FROM periode_paie WHERE id = ?")) {
+            statement.setLong(1, periodeId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new DataAccessException("Periode de paie introuvable : " + periodeId);
+                }
+                String statut = resultSet.getString("statut");
+                try {
+                    return StatutPeriode.valueOf(statut);
+                } catch (IllegalArgumentException ex) {
+                    throw new DataAccessException("Statut de periode invalide : " + statut, ex);
+                }
+            }
+        }
     }
 
     private static List<ElementPaie> lireListe(PreparedStatement statement) throws SQLException {
