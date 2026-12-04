@@ -4,6 +4,7 @@ import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.SensLigne;
+import cm.paie237.domain.model.ValidateurElementsPaie;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -21,6 +22,9 @@ public final class CalculateurBrut {
     private static final Set<String> CODES_CALCULES = Set.of("CNPS_PENSION", "CFC", "IRPP", "CAC");
 
     public ResultatBrut calculer(ContextePaie contexte) {
+        ValidateurElementsPaie.valider(
+                contexte.elements(), contexte.employe().id(), contexte.periode().id());
+
         BigDecimal salaireBase = contexte.contrat().salaireBase();
         BigDecimal brut = salaireBase;
         BigDecimal imposable = salaireBase;

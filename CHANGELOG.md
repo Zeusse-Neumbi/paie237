@@ -21,6 +21,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Fondation du design system JavaFX : tokens, base et composants CSS, police Inter
   embarquee, icones Lucide maison, composants reutilisables et galerie de validation
   (E7.2, #57).
+- Regles de saisie des elements de paie : coherence employe/periode, unicite des
+  rubriques non multiples et validation du taux.
 
 ### Changed
 
