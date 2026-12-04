@@ -1,3 +1,7 @@
+@import "../theme/tokens.css";
+@import "../theme/base.css";
+@import "../theme/components.css";
+
 .root {
     -fx-font-family: "Noto Sans", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
     -fx-font-size: 12px;

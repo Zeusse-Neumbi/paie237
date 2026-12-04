@@ -16,6 +16,7 @@ etats, clavier, accessibilite et fidelite visuelle.
 | `docs/ui/ux-guidelines.md` | Regles UX-01 a UX-20, avec sources. |
 | `docs/ui/accessibility.md` | Checklist WCAG 2.2 AA. |
 | `docs/ui/fidelity.md` | Captures, procedure de verification et tolerance. |
+| `docs/ui/captures/` | Captures de la galerie de composants E7.2 (1440x1024, 1280x800, modale). |
 
 ## Regles non negociables
 

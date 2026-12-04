@@ -222,7 +222,53 @@ definit uniquement les classes de layout specifiques aux ecrans.
 - Rendu texte : differences acceptees entre OS ; la structure et les couleurs ne
   le sont pas.
 
-## 5. Do / Don't
+## 5. Implementation E7.2
+
+La fondation est livree dans `src/main/java/cm/paie237/ui/theme/Theme.java` et
+`src/main/java/cm/paie237/ui/component/`.
+
+- `Theme.chargerPolice()` charge les quatre graisses Inter embarquees
+  (`Inter-Regular`, `Medium`, `SemiBold`, `Bold`) et echoue si une ressource
+  manque.
+- `Theme.appliquer(Scene)` charge la police puis ajoute
+  `view/paie237.css`, qui importe les trois feuilles du theme. `Navigation`
+  l'appelle avant d'afficher la premiere scene ; aucun ecran metier n'a ete
+  modifie.
+- `Theme.appliquerTheme(Scene)` branche une scene isolee (galerie, apercu)
+  directement sur `tokens.css`, `base.css` et `components.css`.
+
+Composants disponibles : `Icon`/`IconName`, `StatCard`, `Badge`, `NavItem`,
+`TopBar`, `PeriodSelector`, `MiniBarChart`, `ModalOverlay`, `Stepper`,
+`FormField`, `EmptyState`, `Banner`, `MoneyCell`, `BadgeCell`.
+
+Etats couverts : default, hover, focus, pressed et disabled pour les actions ;
+focus et error pour les champs ; hover et selected pour la table ; done,
+current et future pour le stepper ; destructif, focus trap et Esc pour la
+modale.
+
+La galerie de validation est volontairement dans les sources de test
+(`src/test/java/cm/paie237/ui/gallery/GalleryApp.java`) : elle n'est jamais
+packagee dans l'application.
+
+```bash
+./mvnw -q test-compile
+JFX=$(find ~/.m2/repository/org/openjfx -path '*21.0.5*' -name '*.jar' \
+  ! -name '*-javadoc.jar' ! -name '*-sources.jar' | paste -sd:)
+java --module-path "$JFX" --add-modules javafx.controls,javafx.fxml \
+  -cp target/classes:target/test-classes cm.paie237.ui.gallery.GalleryApp
+```
+
+Ajouter `--capture --complet --sortie=target/ui-snapshots` pour generer les
+captures de revue : 1440x1024, 1280x800, modale et planche complete. Les trois
+captures de reference sont conservees dans `docs/ui/captures/`.
+
+Limites restantes : JavaFX CSS ne supporte ni `letter-spacing` ni
+`text-transform` ; les libelles sont mis en majuscules par le composant
+(`Badge`) ou par le texte de la colonne. Les valeurs numeriques
+(espacements, hauteurs, rayons) sont documentees dans `tokens.css` et
+appliquees dans les feuilles ; elles ne sont pas des variables resolues.
+
+## 6. Do / Don't
 
 **Do**
 
