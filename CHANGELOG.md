@@ -23,6 +23,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (E7.2, #57).
 - Regles de saisie des elements de paie : coherence employe/periode, unicite des
   rubriques non multiples et validation du taux.
+- CRUD des elements de paie avec recherche par identifiant et verrouillage des
+  ecritures hors periode en brouillon (#26).
 
 ### Changed
 

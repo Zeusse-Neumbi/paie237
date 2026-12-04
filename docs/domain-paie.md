@@ -70,7 +70,10 @@ Avant tout calcul, `CalculateurBrut` valide le lot d'elements via
 Les montants invalides levent `IllegalArgumentException` ; les incoherences de
 rattachement, les doublons non multiples et les absences excessives levent
 `RegleMetierException`. Le statut de la periode n'est pas verifie par le domaine : le
-verrouillage des saisies releve du service et de la persistance.
+verrouillage des saisies releve du service et de la persistance. L'adaptateur SQLite
+refuse toute insertion, mise a jour ou suppression d'element lorsque la periode
+concernee n'est pas en `BROUILLON` ; une mise a jour verifie la periode d'origine et la
+periode cible.
 
 ## 3. Regles d'arrondi
 
