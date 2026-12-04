@@ -39,6 +39,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
   anti-TOCTOU du dernier administrateur. Les ecritures d'etat de connexion sont ciblees
   et ne peuvent pas reactiver un compte desactive (#34).
+- Consultation en lecture seule du journal d'audit : filtres utilisateur/login, action,
+  entite/id et plage de dates inclusive, pagination bornee et tri du plus recent au plus
+  ancien. L'acces est reserve aux administrateurs actifs revalides en base et le DTO
+  n'expose aucun mot de passe ni hash. Le journal reste en insertion seule (#36).
 - Cycle de vie complet des periodes : matrice de transitions dans `StatutPeriode`,
   validation et cloture reservees a `ADMIN`, audit unique par transition, recalcul
   autorise et persistance de `valide_par` (#27).
@@ -51,6 +55,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (CNPS manquant, CDD a moins de 30 jours, employe actif sans contrat) ; `PeriodePaieService`
   expose la liste des periodes. Le tableau de bord affiche chargement, erreur, periode
   non calculee et absence de periode sans montant invente.
+- Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
+  (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
+  totaux derives des bulletins figes et journal d'audit (#31).
 
 ### Changed
 
@@ -71,6 +78,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
+  `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
+  `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).
 - Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.

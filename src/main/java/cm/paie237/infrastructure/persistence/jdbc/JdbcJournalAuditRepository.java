@@ -1,16 +1,42 @@
 package cm.paie237.infrastructure.persistence.jdbc;
 
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.infrastructure.persistence.Database;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-/** Adaptateur SQLite du journal d'audit, en insertion seule. */
+/**
+ * Adaptateur SQLite du journal d'audit, en insertion seule.
+ *
+ * <p>La requete de consultation est statique : chaque critere optionnel est neutralise
+ * par {@code ? IS NULL}, ce qui evite toute concatenation SQL. L'ordre
+ * {@code horodatage DESC, id DESC} est deterministe et la pagination est bornee par
+ * {@link FiltreJournalAudit}.</p>
+ */
 public final class JdbcJournalAuditRepository implements JournalAuditRepository {
+
+    private static final String RECHERCHE = """
+            SELECT j.id, j.utilisateur_id, j.action, j.entite, j.entite_id,
+                   j.valeur_avant, j.valeur_apres, j.horodatage, j.machine, j.description
+            FROM journal_audit j
+            LEFT JOIN utilisateur u ON u.id = j.utilisateur_id
+            WHERE (? IS NULL OR j.utilisateur_id = ?)
+              AND (? IS NULL OR u.login = ?)
+              AND (? IS NULL OR j.action = ?)
+              AND (? IS NULL OR j.entite = ?)
+              AND (? IS NULL OR j.entite_id = ?)
+              AND (? IS NULL OR date(j.horodatage) >= date(?))
+              AND (? IS NULL OR date(j.horodatage) <= date(?))
+            ORDER BY j.horodatage DESC, j.id DESC
+            LIMIT ? OFFSET ?
+            """;
 
     private final Database database;
 
@@ -50,33 +76,70 @@ public final class JdbcJournalAuditRepository implements JournalAuditRepository 
     }
 
     @Override
-    public List<JournalAudit> findAll() {
+    public List<JournalAudit> rechercher(FiltreJournalAudit filtre) {
         return database.avecConnexion(connection -> {
-            String sql = """
-                    SELECT id, utilisateur_id, action, entite, entite_id, valeur_avant,
-                           valeur_apres, horodatage, machine, description
-                    FROM journal_audit
-                    ORDER BY horodatage DESC, id DESC
-                    LIMIT 500
-                    """;
-            List<JournalAudit> entrees = new ArrayList<>();
-            try (PreparedStatement statement = connection.prepareStatement(sql);
-                    ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    entrees.add(new JournalAudit(
-                            resultSet.getLong("id"),
-                            Jdbc.longNullable(resultSet, "utilisateur_id"),
-                            resultSet.getString("action"),
-                            resultSet.getString("entite"),
-                            Jdbc.longNullable(resultSet, "entite_id"),
-                            resultSet.getString("valeur_avant"),
-                            resultSet.getString("valeur_apres"),
-                            Jdbc.dateHeureObligatoire(resultSet, "horodatage"),
-                            resultSet.getString("machine"),
-                            resultSet.getString("description")));
+            try (PreparedStatement statement = connection.prepareStatement(RECHERCHE)) {
+                lierFiltre(statement, filtre);
+                List<JournalAudit> entrees = new ArrayList<>();
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        entrees.add(new JournalAudit(
+                                resultSet.getLong("id"),
+                                Jdbc.longNullable(resultSet, "utilisateur_id"),
+                                resultSet.getString("action"),
+                                resultSet.getString("entite"),
+                                Jdbc.longNullable(resultSet, "entite_id"),
+                                resultSet.getString("valeur_avant"),
+                                resultSet.getString("valeur_apres"),
+                                Jdbc.dateHeureObligatoire(resultSet, "horodatage"),
+                                resultSet.getString("machine"),
+                                resultSet.getString("description")));
+                    }
                 }
+                return entrees;
             }
-            return entrees;
         });
+    }
+
+    private static void lierFiltre(PreparedStatement statement, FiltreJournalAudit filtre) throws SQLException {
+        int index = 1;
+        index = lierLong(statement, index, filtre.utilisateurId());
+        index = lierLong(statement, index, filtre.utilisateurId());
+        index = lierTexte(statement, index, filtre.login());
+        index = lierTexte(statement, index, filtre.login());
+        index = lierTexte(statement, index, filtre.action());
+        index = lierTexte(statement, index, filtre.action());
+        index = lierTexte(statement, index, filtre.entite());
+        index = lierTexte(statement, index, filtre.entite());
+        index = lierLong(statement, index, filtre.entiteId());
+        index = lierLong(statement, index, filtre.entiteId());
+        index = lierTexte(statement, index, debutInclus(filtre));
+        index = lierTexte(statement, index, debutInclus(filtre));
+        index = lierTexte(statement, index, finInclusive(filtre));
+        index = lierTexte(statement, index, finInclusive(filtre));
+        statement.setInt(index++, filtre.limite());
+        statement.setInt(index, filtre.decalage());
+    }
+
+    private static int lierLong(PreparedStatement statement, int index, @Nullable Long valeur) throws SQLException {
+        if (valeur == null) {
+            statement.setNull(index, Types.BIGINT);
+        } else {
+            statement.setLong(index, valeur);
+        }
+        return index + 1;
+    }
+
+    private static int lierTexte(PreparedStatement statement, int index, @Nullable String valeur) throws SQLException {
+        statement.setString(index, valeur);
+        return index + 1;
+    }
+
+    private static @Nullable String debutInclus(FiltreJournalAudit filtre) {
+        return filtre.du() == null ? null : filtre.du().toString();
+    }
+
+    private static @Nullable String finInclusive(FiltreJournalAudit filtre) {
+        return filtre.au() == null ? null : filtre.au().toString();
     }
 }
