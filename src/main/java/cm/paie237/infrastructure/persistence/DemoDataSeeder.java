@@ -40,6 +40,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,8 +63,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>L'idempotence repose sur le marqueur {@code DEMO_FIXTURE_VERSION} de
  * {@code parametre_app}. Une base deja marquee n'est jamais dupliquee. Une ancienne
- * fixture de trois employes (matricules et noms historiques) est reinitialisee ; une base
- * sans marqueur qui contient d'autres employes n'est jamais modifiee.</p>
+ * fixture de trois employes (matricules et noms historiques) est reinitialisee. Toute
+ * base qui contient un employe hors fixture, marquee ou non, n'est jamais modifiee :
+ * les donnees reelles ne sont pas supprimees par une montee de version de la demo.</p>
  */
 public final class DemoDataSeeder {
 
@@ -95,7 +97,7 @@ public final class DemoDataSeeder {
     private static final String VERSION_EN_COURS = "EN_COURS:" + VERSION_FIXTURE;
     private static final Logger LOG = LoggerFactory.getLogger(DemoDataSeeder.class);
 
-    private static final Set<String> SUSPENDUS = Set.of("MAT-0031", "MAT-0014", "MAT-0029");
+    private static final Set<String> SUSPENDUS = Set.of("MAT-0031", "MAT-0036", "MAT-0029");
     private static final Set<String> SANS_CNPS = Set.of("MAT-0010");
     private static final Set<String> SANS_BANQUE = Set.of("MAT-0017");
     private static final List<String> BANQUES =
@@ -251,6 +253,9 @@ public final class DemoDataSeeder {
             profil("MAT-0040", "NGUIMBOUS", "Emmanuel", Sexe.M, "Production", "Operateur", "2017-08-14", 440000),
             profil("MAT-0041", "EBODE", "Florence", Sexe.F, "Restauration", "Cuisiniere", "2020-05-04", 350000));
 
+    /** Matricules de la fixture courante et de l'ancienne fixture de trois employes. */
+    private static final Set<String> MATRICULES_DEMO = matriculesDemo();
+
     private static final Map<String, Augmentation> AUGMENTATIONS = Map.ofEntries(
             Map.entry("MAT-0015", new Augmentation(LocalDate.of(2026, 6, 1), 380000)),
             Map.entry("MAT-0016", new Augmentation(LocalDate.of(2026, 7, 1), 330000)),
@@ -348,6 +353,13 @@ public final class DemoDataSeeder {
             return;
         }
         if (version.isPresent()) {
+            if (!neContientQueDesEmployesDemo()) {
+                LOG.warn(
+                        "Fixture de demonstration {} obsolete, mais la base contient des employes hors fixture : "
+                                + "aucune reinitialisation.",
+                        version.get());
+                return;
+            }
             LOG.info("Fixture de demonstration {} obsolete : reinitialisation avant mise a jour.", version.get());
             reinitialiserDonneesDemo();
         } else if (compterEmployes() == 0) {
@@ -589,6 +601,23 @@ public final class DemoDataSeeder {
         });
     }
 
+    private boolean neContientQueDesEmployesDemo() {
+        return lireMatricules().stream().allMatch(MATRICULES_DEMO::contains);
+    }
+
+    private List<String> lireMatricules() {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT matricule FROM employe");
+                    ResultSet resultSet = statement.executeQuery()) {
+                List<String> matricules = new ArrayList<>();
+                while (resultSet.next()) {
+                    matricules.add(resultSet.getString(1));
+                }
+                return matricules;
+            }
+        });
+    }
+
     private boolean estAncienneFixtureDemo() {
         if (compterEmployes() != 3) {
             return false;
@@ -652,6 +681,15 @@ public final class DemoDataSeeder {
             String embauche,
             long salaire) {
         return new Profil(matricule, nom, prenom, sexe, service, poste, LocalDate.parse(embauche), salaire);
+    }
+
+    private static Set<String> matriculesDemo() {
+        Set<String> matricules = new HashSet<>();
+        PROFILS.forEach(profil -> matricules.add(profil.matricule()));
+        matricules.add("MAT-001");
+        matricules.add("MAT-002");
+        matricules.add("MAT-003");
+        return Set.copyOf(matricules);
     }
 
     private static SaisieVariable saisie(

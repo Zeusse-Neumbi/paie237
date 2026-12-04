@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -115,7 +116,8 @@ class DemoDataSeederTest {
         assertThat(employes.findByMatricule("MAT-0010").orElseThrow().numCnps()).isNull();
         assertThat(employes.findByMatricule("MAT-0017").orElseThrow().banque()).isNull();
 
-        long contratsBientotTermines = employes.findAll().stream()
+        long cddActifsBientotTermines = employes.findAll().stream()
+                .filter(Employe::estActif)
                 .map(employe -> contrats.findActif(Objects.requireNonNull(employe.id(), "Identifiant employe")))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
@@ -125,8 +127,8 @@ class DemoDataSeederTest {
                 .filter(contrat ->
                         !Objects.requireNonNull(contrat.dateFin()).isAfter(DemoDataSeeder.DATE_REFERENCE.plusDays(30)))
                 .count();
-        assertThat(contratsBientotTermines)
-                .as("Au moins un CDD se termine dans les 30 jours suivant la date de reference")
+        assertThat(cddActifsBientotTermines)
+                .as("Au moins un CDD actif se termine dans les 30 jours suivant la date de reference")
                 .isPositive();
 
         long employesAvecContratActif = employes.findAll().stream()
@@ -179,6 +181,51 @@ class DemoDataSeederTest {
         assertThat(totalNet(database, 2026, 11)).isEqualByComparingTo(netNovembre);
         assertThat(compter(database, "SELECT COUNT(*) FROM parametre_app WHERE cle = 'DEMO_FIXTURE_VERSION'"))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void metAJourUneFixtureDemoMarqueeParUneAncienneVersion() {
+        Database database = preparer("maj-version.db");
+        DemoDataSeeder seeder = new DemoDataSeeder(database);
+        seeder.initialiser();
+        modifierMarqueur(database, "2025.01");
+
+        seeder.initialiser();
+
+        assertThat(compter(database, "SELECT COUNT(*) FROM employe")).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES);
+        assertThat(compter(database, "SELECT COUNT(*) FROM bulletin")).isEqualTo(DemoDataSeeder.NOMBRE_BULLETINS);
+        assertThat(lireMarqueur(database)).isEqualTo(DemoDataSeeder.VERSION_FIXTURE);
+    }
+
+    @Test
+    void neReinitialisePasUneBaseDemoQuiContientUnEmployeReel() {
+        Database database = preparer("demo-extra.db");
+        DemoDataSeeder seeder = new DemoDataSeeder(database);
+        seeder.initialiser();
+
+        JdbcEmployeRepository employes = new JdbcEmployeRepository(database);
+        Employe reel = employes.save(employe("REEL-999", "DUPONT", "Jeanne"));
+        new JdbcContratRepository(database)
+                .save(new Contrat(
+                        null,
+                        Objects.requireNonNull(reel.id(), "Identifiant employe"),
+                        TypeContrat.CDI,
+                        LocalDate.of(2024, 1, 15),
+                        null,
+                        new BigDecimal("400000"),
+                        "Comptable",
+                        "Comptabilite",
+                        null,
+                        true));
+        modifierMarqueur(database, "2025.01");
+        int bulletinsAvant = compter(database, "SELECT COUNT(*) FROM bulletin");
+
+        seeder.initialiser();
+
+        assertThat(compter(database, "SELECT COUNT(*) FROM employe")).isEqualTo(43);
+        assertThat(compter(database, "SELECT COUNT(*) FROM bulletin")).isEqualTo(bulletinsAvant);
+        assertThat(employes.findByMatricule("REEL-999")).isPresent();
+        assertThat(lireMarqueur(database)).isEqualTo("2025.01");
     }
 
     @Test
@@ -273,6 +320,16 @@ class DemoDataSeederTest {
                 LigneBulletin figee = enregistre.lignes().get(index);
                 assertThat(figee.codeRubrique()).isEqualTo(calculee.code());
                 assertThat(figee.montant()).isEqualByComparingTo(calculee.montant());
+                BigDecimal baseAttendue = calculee.base() == null ? BigDecimal.ZERO : calculee.base();
+                assertThat(figee.base()).isEqualByComparingTo(baseAttendue);
+                @Nullable BigDecimal tauxAttendu = calculee.taux();
+                if (tauxAttendu == null) {
+                    assertThat(figee.taux()).isNull();
+                } else {
+                    assertThat(figee.taux()).isEqualByComparingTo(tauxAttendu);
+                }
+                assertThat(figee.sens()).isEqualTo(calculee.sens());
+                assertThat(figee.ordre()).isEqualTo(calculee.ordre());
             }
         }
     }
@@ -349,6 +406,31 @@ class DemoDataSeederTest {
                 resultSet.next();
                 return resultSet.getInt(1);
             }
+        });
+    }
+
+    private static String lireMarqueur(Database database) {
+        return database.avecConnexion(connection -> {
+            String sql = """
+                    SELECT COALESCE(
+                        (SELECT valeur FROM parametre_app WHERE cle = 'DEMO_FIXTURE_VERSION'), '')
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql);
+                    ResultSet resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getString(1);
+            }
+        });
+    }
+
+    private static void modifierMarqueur(Database database, String valeur) {
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE parametre_app SET valeur = ? WHERE cle = 'DEMO_FIXTURE_VERSION'")) {
+                statement.setString(1, valeur);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
         });
     }
 

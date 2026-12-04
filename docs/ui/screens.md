@@ -73,8 +73,9 @@ retenues, net, alertes, prochaine action.
 
 1. Eyebrow "VOTRE ESPACE DE TRAVAIL" ; titre "Bonjour {prenom}," ; sous-titre
    "Voici l'essentiel de votre paie de {mois}." ; CTA "Calculer la paie →".
-2. 4 cartes KPI : Employes (42, "39 actifs · 3 en conge"), Masse salariale brute
-   (18 450 000 FCFA, delta), Total des retenues, Net a payer (accent).
+2. 4 cartes KPI : Employes (42, "39 actifs · 3 suspendus"), Masse salariale brute
+   (`totalBrut` calcule de la periode), Total des retenues (`totalRetenues`),
+   Net a payer (`totalNet`, accent). Aucune valeur en dur.
 3. Ligne 2 : graphique 6 mois (2/3), alertes recentes (1/3) avec 3 lignes max
    + "Tout voir".
 4. Ligne 3 : "Votre cycle de paie" (Novembre 2026) + 3 etapes avec "Ouvrir →".
@@ -384,5 +385,7 @@ Regles :
 - Le seeder est idempotent grace au marqueur `DEMO_FIXTURE_VERSION` de
   `parametre_app`. Une seconde execution ne duplique rien.
 - Une ancienne fixture de trois employes est reinitialisee et remplacee par la fixture
-  courante. Une base non vide sans marqueur de demonstration est laissee intacte.
+  courante. Une base non vide sans marqueur est laissee intacte, et une base marquee qui
+  contient un employe hors fixture n'est jamais reinitialisee : les donnees reelles ne
+  sont pas supprimees par une montee de version de la demo.
 - Les noms, matricules, numeros CNPS et coordonnees sont fictifs.
