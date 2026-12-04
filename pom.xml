@@ -23,6 +23,7 @@
         <jbcrypt.version>0.4</jbcrypt.version>
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.5.38</logback.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <jspecify.version>1.0.1</jspecify.version>
 
         <junit.version>5.14.5</junit.version>
@@ -97,6 +98,25 @@
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>${logback.version}</version>
+        </dependency>
+
+        <!-- Documents PDF (Apache-2.0) -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+            <exclusions>
+                <!-- Le projet interdit commons-logging : le pont JCL -> SLF4J le remplace. -->
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>jcl-over-slf4j</artifactId>
+            <version>${slf4j.version}</version>
         </dependency>
 
         <!-- Nullabilite explicite (JSpecify / NullAway) -->
@@ -376,6 +396,7 @@
                         <ignoredUnusedDeclaredDependency>ch.qos.logback:logback-classic</ignoredUnusedDeclaredDependency>
                         <ignoredUnusedDeclaredDependency>org.openjfx:javafx-controls</ignoredUnusedDeclaredDependency>
                         <ignoredUnusedDeclaredDependency>org.openjfx:javafx-fxml</ignoredUnusedDeclaredDependency>
+                        <ignoredUnusedDeclaredDependency>org.slf4j:jcl-over-slf4j</ignoredUnusedDeclaredDependency>
                     </ignoredUnusedDeclaredDependencies>
                     <ignoredUsedUndeclaredDependencies>
                         <ignoredUsedUndeclaredDependency>org.openjfx:javafx-base</ignoredUsedUndeclaredDependency>
@@ -442,9 +463,11 @@
                         <configuration>
                             <targetClasses>
                                 <param>cm.paie237.domain.calculation.*</param>
+                                <param>cm.paie237.application.service.PeriodePaieService</param>
                             </targetClasses>
                             <targetTests>
                                 <param>cm.paie237.domain.calculation.*Test</param>
+                                <param>cm.paie237.application.service.PeriodePaieServiceTest</param>
                             </targetTests>
                             <mutators>
                                 <mutator>DEFAULTS</mutator>

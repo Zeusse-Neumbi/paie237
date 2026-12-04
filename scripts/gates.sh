@@ -25,7 +25,7 @@ Gates:
   forbidden     Forbidden APIs (System.out, locale/charset par defaut, internes)
   dependencies  Analyse des dependances declarees/utilisees
   version       Coherence version Maven, CHANGELOG, tag
-  mutation      PIT sur le moteur (profil mutation)
+  mutation      PIT moteur + cycle de vie periode (profil mutation)
   package       Image jpackage de l'OS courant
   fast          compile + format + tests + architecture + coverage
   ci            fast + forbidden + dependencies + version
@@ -51,7 +51,7 @@ coverage      Tests + JaCoCo (bundle 80/65, moteur 95/85)              ./mvnw -B
 forbidden     Bytecode principal contre les APIs interdites            ./mvnw -B -ntp clean compile de.thetaphi:forbiddenapis:check
 dependencies  Dependances declarees/utilisees                          ./mvnw -B -ntp clean compile dependency:analyze-only
 version       Version Maven + CHANGELOG + tag                          ./scripts/check-version.sh
-mutation      Moteur domain.calculation, seuil 90 %                    ./mvnw -B -ntp -Pmutation clean verify
+mutation      domain.calculation + PeriodePaieService, seuil 90 %      ./mvnw -B -ntp -Pmutation clean verify
 package       Image applicative de l'OS courant                        ./mvnw -B -ntp -Pdist clean -DskipTests package
 fast          compile + format + tests + architecture + coverage       (aggregat)
 ci            fast + forbidden + dependencies + version                (aggregat)
@@ -121,7 +121,7 @@ gate_version() {
 }
 
 gate_mutation() {
-    run_gate "mutation" "PIT sur domain.calculation, seuil 90 %" \
+    run_gate "mutation" "PIT sur domain.calculation et PeriodePaieService, seuil 90 %" \
         ./mvnw -B -ntp -Pmutation clean verify
 }
 

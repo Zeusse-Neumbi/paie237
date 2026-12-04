@@ -535,12 +535,12 @@ public final class DemoDataSeeder {
 
     private void finaliserPeriode(PeriodePaie periode, int index) {
         long periodeId = Objects.requireNonNull(periode.id(), "Periode sans identifiant.");
-        periodeRepository.changerStatut(periodeId, StatutPeriode.CALCULEE);
+        periodeRepository.changerStatut(periodeId, StatutPeriode.CALCULEE, null);
         if (index < NOMBRE_PERIODES - 1) {
-            periodeRepository.changerStatut(periodeId, StatutPeriode.VALIDEE);
+            periodeRepository.changerStatut(periodeId, StatutPeriode.VALIDEE, null);
         }
         if (index < NOMBRE_PERIODES - 3) {
-            periodeRepository.changerStatut(periodeId, StatutPeriode.CLOTUREE);
+            periodeRepository.changerStatut(periodeId, StatutPeriode.CLOTUREE, null);
         }
     }
 

@@ -8,7 +8,7 @@ ui  ->  application  ->  domain
 infrastructure  ---------+
 ```
 
-- `domain` ne depend d'aucune technologie (ni JavaFX, ni SQLite, ni document).
+- `domain` ne depend d'aucune technologie (ni JavaFX, ni SQLite, ni bibliotheque de documents).
 - `application` orchestre les cas d'usage et depend uniquement des ports du domaine.
 - `infrastructure` implemente les ports (SQLite, BCrypt, audit) et peut dependre du domaine.
 - `ui` depend des services applicatifs et des DTO, jamais des entites de persistance.
@@ -21,13 +21,14 @@ infrastructure  ---------+
 | `cm.paie237.domain.model` | Entites et objets-valeurs metier (employe, contrat, periode, bulletin, rubriques). |
 | `cm.paie237.domain.calculation` | Moteur de paie pur : brut, cotisations, IRPP/CAC, net, cout employeur. |
 | `cm.paie237.domain.repository` | Ports de persistance, independants du SGBD. |
+| `cm.paie237.domain.document` | Port de generation de documents, sans dependance PDF ou tableur. |
 | `cm.paie237.domain.security` | Port de hachage de mot de passe et objet `Session`. |
 | `cm.paie237.application.service` | Cas d'usage : authentification, employes, periodes, calcul, audit. |
 | `cm.paie237.application.dto` | Objets de transport vers JavaFX. |
 | `cm.paie237.infrastructure.persistence.jdbc` | Adaptateur SQLite et schema versionne. |
 | `cm.paie237.infrastructure.security` | Hachage BCrypt. |
 | `cm.paie237.infrastructure.audit` | Journal d'audit (via le port de repository). |
-| `cm.paie237.infrastructure.document` | Emplacement reserve aux generateurs OpenPDF / Apache POI. |
+| `cm.paie237.infrastructure.document` | Adaptateurs de documents : PDFBox pour les bulletins PDF, Apache POI pour les exports Excel. |
 | `cm.paie237.ui.controller` | Controleurs FXML. |
 | `cm.paie237.ui.view` | FXML et CSS. |
 | `cm.paie237.ui.component` | Composants reutilisables. |
@@ -58,6 +59,23 @@ Le referentiel est versionne par date d'effet. L'adaptateur SQLite le charge dep
 `parametre_paie`, `bareme_irpp` et `parametre_app` ; `ReferentielPaie.reference2026()` sert
 de valeur de repli et de fixture de test.
 
+## Documents
+
+Decision et alternatives : [`docs/adr/0004-generation-pdf.md`](adr/0004-generation-pdf.md).
+
+Le port `domain.document.GenerateurBulletinPdf` recoit le bulletin fige, l'employe, la
+periode et l'entreprise. Il ecrit dans un `OutputStream` fourni par l'appelant : le nom
+et le chemin du fichier restent hors du generateur. L'adaptateur
+`infrastructure.document.GenerateurBulletinPdfBox` utilise Apache PDFBox 3.0.8
+(Apache-2.0) et embarque la police Inter de l'interface pour rendre les accents
+francais. Aucun taux ni total n'est recalcule dans l'adaptateur : les montants viennent
+exclusivement du `Bulletin` et de ses lignes figees.
+
+Le cas d'usage `application.service.BulletinDocumentService` charge le bulletin, son
+employe, sa periode et l'employeur, puis journalise la generation dans l'audit. Les
+tests extraient le texte du PDF et verifient les libelles, les accents et les valeurs de
+reference (300 000 -> net 267 269, cout 346 350).
+
 ## Persistance
 
 Le premier increment fournit un adaptateur JDBC/SQLite. Les interfaces `domain/repository`
@@ -86,7 +104,7 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
-- Mutation testing : PIT cible `domain.calculation` avec un seuil de 90 %.
+- Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
 Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode headless.
 
@@ -102,7 +120,8 @@ Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode he
 6. Forbidden APIs : pas de `System.out`, pas d'API par defaut de locale ou de charset.
 7. Analyse des dependances declarees et utilisees.
 
-Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie.
+Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie et le
+service de cycle de vie des periodes.
 
 ## Migrations
 
