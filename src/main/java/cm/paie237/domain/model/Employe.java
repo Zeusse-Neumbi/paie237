@@ -7,8 +7,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Fiche administrative d'un salarie.
  *
- * <p>Les coordonnees bancaires et l'adresse complete seront ajoutees a l'incrément
- * suivant ; les champs absents restent nuls dans la base.</p>
+ * <p>Les champs administratifs facultatifs sont persistes tels quels et restent nuls
+ * lorsque la fiche n'est pas encore complete.</p>
  */
 public record Employe(
         @Nullable Long id,
@@ -17,11 +17,15 @@ public record Employe(
         String prenom,
         @Nullable LocalDate dateNaissance,
         @Nullable Sexe sexe,
+        @Nullable String situationFamiliale,
         int nombreEnfants,
+        @Nullable String adresse,
         @Nullable String telephone,
         @Nullable String email,
         @Nullable String numCnps,
         @Nullable String numContribuable,
+        @Nullable String banque,
+        @Nullable String numCompte,
         LocalDate dateEmbauche,
         StatutEmploye statut,
         boolean archive) {
@@ -53,11 +57,15 @@ public record Employe(
                 prenom,
                 dateNaissance,
                 sexe,
+                situationFamiliale,
                 nombreEnfants,
+                adresse,
                 telephone,
                 email,
                 numCnps,
                 numContribuable,
+                banque,
+                numCompte,
                 dateEmbauche,
                 statut,
                 archive);
@@ -71,11 +79,15 @@ public record Employe(
                 prenom,
                 dateNaissance,
                 sexe,
+                situationFamiliale,
                 nombreEnfants,
+                adresse,
                 telephone,
                 email,
                 numCnps,
                 numContribuable,
+                banque,
+                numCompte,
                 dateEmbauche,
                 StatutEmploye.SORTI,
                 true);
