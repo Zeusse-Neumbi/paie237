@@ -32,6 +32,9 @@ public record ElementPaie(
         if (base.signum() < 0 || quantite.signum() < 0 || montant.signum() < 0) {
             throw new IllegalArgumentException("Les montants et quantites doivent etre positifs ou nuls.");
         }
+        if (taux != null && taux.signum() < 0) {
+            throw new IllegalArgumentException("Le taux doit etre positif ou nul.");
+        }
     }
 
     public ElementPaie avecId(long nouvelId) {
