@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Objects;
 
 /**
  * Authentification par login et mot de passe, avec verrouillage temporaire apres cinq
@@ -91,7 +92,9 @@ public final class AuthentificationService {
 
         if (!motDePasseValide) {
             Utilisateur apresEchec = courant.avecEchec(maintenant, MAX_TENTATIVES, DUREE_VERROUILLAGE);
-            utilisateurRepository.save(apresEchec);
+            long id = Objects.requireNonNull(courant.id(), "Identifiant utilisateur manquant.");
+            utilisateurRepository.enregistrerTentativeEchouee(
+                    id, apresEchec.tentatives(), apresEchec.verrouilleJusqua());
             auditService.journaliser(
                     courant.id(),
                     "ECHEC_CONNEXION",
@@ -103,8 +106,13 @@ public final class AuthentificationService {
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 
+        long id = Objects.requireNonNull(courant.id(), "Identifiant utilisateur manquant.");
+        if (!utilisateurRepository.enregistrerConnexionReussie(id, maintenant)) {
+            auditService.journaliser(
+                    id, "CONNEXION_REFUSEE", "UTILISATEUR", id, null, null, "Compte desactive pendant la connexion.");
+            throw new AuthentificationException(MESSAGE_GENERIQUE);
+        }
         Utilisateur apresSucces = courant.avecSucces(maintenant);
-        utilisateurRepository.save(apresSucces);
         Session session = new Session(apresSucces, Instant.now(clock));
         auditService.journaliser(
                 session, "CONNEXION", "UTILISATEUR", apresSucces.id(), null, null, "Connexion reussie.");
