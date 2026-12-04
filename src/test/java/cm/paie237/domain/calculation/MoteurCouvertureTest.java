@@ -338,6 +338,54 @@ class MoteurCouvertureTest {
     }
 
     @Test
+    void calculateurBrutRefuseUnDoublonDeRubriqueNonMultiple() {
+        Rubrique absence = rubrique("ABSENCE", TypeRubrique.RETENUE, false, true, true, false, 50);
+        ElementPaie premiere = element(absence, 1, 1L, 1L, new BigDecimal("10000"));
+        ElementPaie seconde = element(absence, 2, 1L, 1L, new BigDecimal("20000"));
+
+        assertThatThrownBy(() -> new CalculateurBrut().calculer(contexte(List.of(premiere, seconde))))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("ABSENCE")
+                .hasMessageContaining("non multiple");
+    }
+
+    @Test
+    void calculateurBrutAcceptePlusieursSaisiesDUneRubriqueMultiple() {
+        Rubrique prime = rubrique("PRIME", TypeRubrique.GAIN, true, true, true, true, 20);
+        ElementPaie premiere = element(prime, 1, 1L, 1L, new BigDecimal("25000"));
+        ElementPaie seconde = element(prime, 2, 1L, 1L, new BigDecimal("15000"));
+
+        BulletinCalcule bulletin = new MoteurPaieStandard().calculer(contexte(List.of(premiere, seconde)));
+
+        assertThat(bulletin.brut()).isEqualByComparingTo("340000");
+        assertThat(bulletin.lignes())
+                .filteredOn(ligne -> ligne.code().equals("PRIME"))
+                .hasSize(2);
+    }
+
+    @Test
+    void calculateurBrutRefuseUnElementDUnAutreEmploye() {
+        Rubrique prime = rubrique("PRIME", TypeRubrique.GAIN, true, true, true, true, 20);
+        ElementPaie element = element(prime, 1, 2L, 1L, new BigDecimal("25000"));
+
+        assertThatThrownBy(() -> new CalculateurBrut().calculer(contexte(List.of(element))))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("PRIME")
+                .hasMessageContaining("employe");
+    }
+
+    @Test
+    void calculateurBrutRefuseUnElementDUneAutrePeriode() {
+        Rubrique prime = rubrique("PRIME", TypeRubrique.GAIN, true, true, true, true, 20);
+        ElementPaie element = element(prime, 1, 1L, 2L, new BigDecimal("25000"));
+
+        assertThatThrownBy(() -> new CalculateurBrut().calculer(contexte(List.of(element))))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("PRIME")
+                .hasMessageContaining("periode");
+    }
+
+    @Test
     @SuppressWarnings("NullAway")
     void bulletinCalculeRefuseLesMontantsNegatifs() {
         BulletinCalcule valide = new BulletinCalcule(
@@ -628,11 +676,28 @@ class MoteurCouvertureTest {
 
     private static Rubrique rubrique(
             String code, TypeRubrique type, boolean imposable, boolean soumisCnps, boolean soumisCfc, int ordre) {
-        return new Rubrique(1L, code, code, type, imposable, soumisCnps, soumisCfc, true, ordre, true);
+        return rubrique(code, type, imposable, soumisCnps, soumisCfc, true, ordre);
+    }
+
+    private static Rubrique rubrique(
+            String code,
+            TypeRubrique type,
+            boolean imposable,
+            boolean soumisCnps,
+            boolean soumisCfc,
+            boolean multiple,
+            int ordre) {
+        return new Rubrique(1L, code, code, type, imposable, soumisCnps, soumisCfc, multiple, ordre, true);
     }
 
     private static ElementPaie element(
             Rubrique rubrique, BigDecimal base, BigDecimal quantite, @Nullable BigDecimal taux, BigDecimal montant) {
         return new ElementPaie(1L, 1L, 1L, rubrique, 1, base, quantite, taux, montant);
+    }
+
+    private static ElementPaie element(
+            Rubrique rubrique, int ligneNo, long employeId, long periodeId, BigDecimal montant) {
+        return new ElementPaie(
+                null, employeId, periodeId, rubrique, ligneNo, BigDecimal.ZERO, BigDecimal.ONE, null, montant);
     }
 }

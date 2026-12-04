@@ -53,6 +53,25 @@ Le moteur est pur et deterministe (`domain.calculation.MoteurPaieStandard`).
 Les lignes sont figees avec leur base, leur taux et leur montant. Les totaux doivent
 toujours egaler la somme des lignes affichees.
 
+### Regles de saisie des elements
+
+Avant tout calcul, `CalculateurBrut` valide le lot d'elements via
+`ValidateurElementsPaie` :
+
+- chaque element doit viser l'employe et la periode du bulletin ;
+- une rubrique `multiple = false` ne peut etre saisie qu'une seule fois pour ce couple
+  employe/periode ; une rubrique `multiple = true` peut etre repetee (heures
+  supplementaires, avances, primes) ;
+- `base`, `quantite`, `montant` et, lorsqu'il est renseigne, `taux` sont positifs ou
+  nuls ; `ligneNo` est superieur ou egal a 1 ;
+- une absence ne peut pas depasser les jours ouvrables du referentiel ni le brut de la
+  periode.
+
+Les montants invalides levent `IllegalArgumentException` ; les incoherences de
+rattachement, les doublons non multiples et les absences excessives levent
+`RegleMetierException`. Le statut de la periode n'est pas verifie par le domaine : le
+verrouillage des saisies releve du service et de la persistance.
+
 ## 3. Regles d'arrondi
 
 - Montants monetaires : `BigDecimal`, arrondi au franc avec `RoundingMode.HALF_UP`.

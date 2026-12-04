@@ -519,6 +519,21 @@ class ModeleValidationTest {
         assertThatThrownBy(() -> new ElementPaie(
                         1L, 1L, 1L, rubrique, 1, BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal("-1")))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ElementPaie(
+                        1L,
+                        1L,
+                        1L,
+                        rubrique,
+                        1,
+                        BigDecimal.ZERO,
+                        BigDecimal.ONE,
+                        new BigDecimal("-0.10"),
+                        BigDecimal.ZERO))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("taux");
+        assertThatThrownBy(() ->
+                        new ElementPaie(1L, 1L, 1L, null, 1, BigDecimal.ZERO, BigDecimal.ONE, null, BigDecimal.ZERO))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test
