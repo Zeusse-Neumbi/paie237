@@ -2,20 +2,24 @@ package cm.paie237.config;
 
 import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
+import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
+import cm.paie237.domain.document.GenerateurBulletinPdf;
 import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.ElementPaieRepository;
 import cm.paie237.domain.repository.EmployeRepository;
+import cm.paie237.domain.repository.EntrepriseRepository;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
+import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
@@ -23,6 +27,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcEntrepriseRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
@@ -45,6 +50,7 @@ public final class AppConfig {
     private final EmployeService employeService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
+    private final BulletinDocumentService bulletinDocumentService;
     private final AuditService auditService;
 
     private AppConfig(Database database, MotDePasseHasher hasher) {
@@ -57,6 +63,7 @@ public final class AppConfig {
         ElementPaieRepository elementRepository = new JdbcElementPaieRepository(database);
         BulletinRepository bulletinRepository = new JdbcBulletinRepository(database);
         ReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
+        EntrepriseRepository entrepriseRepository = new JdbcEntrepriseRepository(database);
         JournalAuditRepository auditRepository = new JdbcJournalAuditRepository(database);
 
         this.auditService = new AuditService(auditRepository);
@@ -73,6 +80,14 @@ public final class AppConfig {
                 bulletinRepository,
                 referentielRepository,
                 moteurPaie);
+        GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
+        this.bulletinDocumentService = new BulletinDocumentService(
+                bulletinRepository,
+                employeRepository,
+                periodeRepository,
+                entrepriseRepository,
+                generateurBulletinPdf,
+                auditService);
     }
 
     public static AppConfig creer() {
@@ -110,6 +125,10 @@ public final class AppConfig {
 
     public PaieService paieService() {
         return paieService;
+    }
+
+    public BulletinDocumentService bulletinDocumentService() {
+        return bulletinDocumentService;
     }
 
     public AuditService auditService() {
