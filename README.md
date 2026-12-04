@@ -50,9 +50,22 @@ Au premier demarrage, l'application :
 
 1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
 2. applique `db/schema.sql` si le schema est absent ;
+1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
+2. applique `db/schema.sql` si le schema est absent ;
 3. insere le referentiel de paie et les rubriques ;
-4. insere un jeu de demonstration (trois employes, contrats et periode courante) ;
-5. ne cree **aucun compte** sans mot de passe initial explicite.
+4. ne cree **aucun compte** sans mot de passe initial explicite ;
+5. insere la fixture de demonstration **uniquement si `PAIE237_DEMO=true`** :
+   42 employes, 42 contrats actifs, six periodes de juin a novembre 2026 et
+   234 bulletins calcules par le moteur.
+
+Pour lancer la demonstration :
+
+```bash
+PAIE237_DEMO=true ./mvnw javafx:run
+```
+
+Sans ce flag, la base reste sans employe : un environnement de production n'est
+jamais alimente en donnees fictives par defaut.
 
 ### Comptes initiaux
 
@@ -83,7 +96,7 @@ BCrypt (cout 12), jamais en clair.
 |---|---|
 | `PAIE237_HOME` | Dossier de donnees (defaut : `~/.paie237`) |
 | `PAIE237_DB` | Chemin complet du fichier SQLite (prioritaire) |
-| `PAIE237_DEMO=false` | Desactive le jeu de demonstration |
+| `PAIE237_DEMO=true` | Active la fixture de demonstration (desactivee par defaut) |
 | `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` ; aucune valeur par defaut |
 | `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` ; aucune valeur par defaut |
 

@@ -73,8 +73,9 @@ retenues, net, alertes, prochaine action.
 
 1. Eyebrow "VOTRE ESPACE DE TRAVAIL" ; titre "Bonjour {prenom}," ; sous-titre
    "Voici l'essentiel de votre paie de {mois}." ; CTA "Calculer la paie →".
-2. 4 cartes KPI : Employes (42, "39 actifs · 3 en conge"), Masse salariale brute
-   (18 450 000 FCFA, delta), Total des retenues, Net a payer (accent).
+2. 4 cartes KPI : Employes (42, "39 actifs · 3 suspendus"), Masse salariale brute
+   (`totalBrut` calcule de la periode), Total des retenues (`totalRetenues`),
+   Net a payer (`totalNet`, accent). Aucune valeur en dur.
 3. Ligne 2 : graphique 6 mois (2/3), alertes recentes (1/3) avec 3 lignes max
    + "Tout voir".
 4. Ligne 3 : "Votre cycle de paie" (Novembre 2026) + 3 etapes avec "Ouvrir →".
@@ -212,9 +213,9 @@ consequence explicite.
 
 - Titre "Preparez votre paie de novembre", sous-titre, badge "A calculer".
 - Stepper 3 etapes : Preparation, Calcul, Validation.
-- Carte "Controles avant calcul" : 42 employes, elements saisis, parametres,
-  alertes + "Consulter les alertes →".
-- Carte navy "La paie du mois" : 42 employes eligibles, devise FCFA, blockers
+- Carte "Controles avant calcul" : 42 employes (39 actifs eligibles), elements
+  saisis, parametres, alertes + "Consulter les alertes →".
+- Carte navy "La paie du mois" : 39 employes eligibles, devise FCFA, blockers
   listes, CTA "Lancer le calcul →".
 - Bandeau "Un calcul indicatif, a controler avant validation."
 - Resultat : "Le calcul de la paie est termine", bandeau succes, 3 KPI
@@ -245,7 +246,7 @@ periode validee.
 **Objectif** : relire le resultat, comprendre les ecarts, valider la paie.
 
 **Layout** : titre "Etat des paies", sous-titre, "Exporter ⌄", chip de statut,
-bouton "Valider". Carte periode "NOVEMBRE 2026 · 42 employes · FCFA (XAF)".
+bouton "Valider". Carte periode "NOVEMBRE 2026 · 42 employes · 39 bulletins · FCFA (XAF)".
 Table : Employe, Service, Brut, Retenues, Net a payer, Fiche ("Voir →").
 Vue "Variance" (vs octobre) : tri par ecart, explication, "revu". Barre de
 totaux navy : effectif, brut, retenues, net, cout employeur.
@@ -275,7 +276,7 @@ chargement, erreur.
 
 **Objectif** : consulter et editer les bulletins individuels.
 
-**Layout** : titre "Fiches de paie", CTA "Editer les 42 fiches". Master-detail :
+**Layout** : titre "Fiches de paie", CTA "Editer les 39 fiches". Master-detail :
 liste 320 px (nom, matricule, periode) + apercu du bulletin. Bulletin : en-tete
 PAIE 237 + societe + "BULLETIN DE PAIE" + periode ; identite ; lignes avec base,
 gains, retenues : salaire de base, primes, HS, absences, CNPS 4,20 %, CFC 1,00 %,
@@ -333,7 +334,7 @@ seule, lien E4.2). "Securite" : uniquement les fonctions reelles.
 | Exporter | PDF / Excel ; mention simulation si non implemente | Preparer / Annuler | loading, success |
 | Ajouter un employe | nom, service, contrat, salaire, date d'entree, email | Creer / Annuler | validation, error |
 | Modifier un element | prime, HS, absences, avance, commentaire | Enregistrer / Annuler | validation |
-| Lancer le calcul | 42 employes, alertes restantes, simulation | Calculer / Annuler | loading |
+| Lancer le calcul | 39 employes eligibles, alertes restantes, simulation | Calculer / Annuler | loading |
 | Valider la paie | recu complet + cutoff + variances | Confirmer / Annuler | blocked, loading |
 | Succes | resume contextuel (heure, nombre, avertissements) | Fermer / Voir | success |
 | Acces refuse | role requis, action demandee | Fermer | permission |
@@ -360,3 +361,31 @@ consequence.
 - [ ] Contraste AA.
 - [ ] Aucun total en dur, aucune affordance factice.
 - [ ] Capture jointe a la PR.
+
+## 13. Donnees de demonstration (#59)
+
+La fixture est **opt-in** : elle n'est inseree que si `PAIE237_DEMO=true`. Une base
+sans marqueur n'est jamais modifiee. Les ecrans doivent lire les services, jamais
+ces valeurs directement.
+
+| Contrat | Valeur |
+|---|---|
+| Date de reference | 30/11/2026 (figee, independante de l'horloge systeme) |
+| Employes | 42 fictifs : 39 actifs, 3 suspendus, 0 archive |
+| Contrats | 42 contrats actifs (CDI, CDD et stages) + 10 contrats historiques clotures |
+| Periodes | Juin a novembre 2026 : juin-aout `CLOTUREE`, septembre-octobre `VALIDEE`, novembre `CALCULEE` |
+| Bulletins | 234 (39 employes actifs x 6 mois), tous produits par `MoteurPaieStandard` |
+| Variables de novembre | 10 elements pour 8 employes : primes, heures supplementaires, absences, avances |
+| Alertes | Salaire 35 000 FCFA, CDD au 13/12/2026, employe sans CNPS, employe sans coordonnees bancaires |
+
+Regles :
+
+- Aucun net, brut ou cout total n'est code en dur : le graphique six mois et les KPI
+  viennent des bulletins calcules avec le referentiel charge a la fin de chaque periode.
+- Le seeder est idempotent grace au marqueur `DEMO_FIXTURE_VERSION` de
+  `parametre_app`. Une seconde execution ne duplique rien.
+- Une ancienne fixture de trois employes est reinitialisee et remplacee par la fixture
+  courante. Une base non vide sans marqueur est laissee intacte, et une base marquee qui
+  contient un employe hors fixture n'est jamais reinitialisee : les donnees reelles ne
+  sont pas supprimees par une montee de version de la demo.
+- Les noms, matricules, numeros CNPS et coordonnees sont fictifs.
