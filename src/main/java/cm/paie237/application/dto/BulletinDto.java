@@ -11,6 +11,8 @@ import org.jspecify.annotations.Nullable;
 /** Vue complete d'un bulletin pour l'interface et les documents. */
 public record BulletinDto(
         @Nullable Long id,
+        Long employeId,
+        Long periodeId,
         String numero,
         String matricule,
         String nomComplet,
@@ -34,6 +36,8 @@ public record BulletinDto(
     public static BulletinDto depuis(Bulletin bulletin, Employe employe, PeriodePaie periode) {
         return new BulletinDto(
                 bulletin.id(),
+                bulletin.employeId(),
+                bulletin.periodeId(),
                 bulletin.numero(),
                 employe.matricule(),
                 employe.nomComplet(),

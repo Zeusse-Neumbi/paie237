@@ -178,7 +178,38 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
   une double cloture est refusee et la ligne reste dans l'historique. Un contrat cloture
   n'est plus modifiable : `save` ne le rouvre pas et ne sert jamais a le cloturer.
 
-## 8. Comptes et habilitations
+## 8. Cycle de vie d'une periode
+
+Une periode nait en `BROUILLON` ; `PeriodePaieService.courante()` cree celle du mois
+courant si elle n'existe pas. Les transitions sont definies dans `StatutPeriode` et non
+dans le service.
+
+| Statut courant | Statut cible | Role requis | Effet |
+|---|---|---|---|
+| `BROUILLON` | `CALCULEE` | authentifie | Calcule et fige les bulletins. |
+| `CALCULEE` | `CALCULEE` | authentifie | Recalcul : remplace les bulletins de la periode. |
+| `CALCULEE` | `BROUILLON` | authentifie | Corrige les saisies : les bulletins restent en base jusqu'au prochain calcul. |
+| `CALCULEE` | `VALIDEE` | `ADMIN` | Valide la paie et persiste `valide_par`. |
+| `VALIDEE` | `CLOTUREE` | `ADMIN` | Cloture la periode ; statut terminal. |
+| `CLOTUREE` | aucun | - | Aucune transition, aucun recalcul. |
+
+Regles associees :
+
+- Toute autre transition est refusee (`DonneesInvalidesException`), y compris
+  `BROUILLON -> VALIDEE`, `VALIDEE -> BROUILLON` et toute sortie de `CLOTUREE`.
+- Un `COMPTABLE` peut calculer, recalculer et remettre en brouillon ; seul un `ADMIN`
+  peut valider ou cloturer (`AccesRefuseException`).
+- Chaque transition reussie ecrit exactement une entree `CHANGEMENT_STATUT_PERIODE`
+  dans `journal_audit`, avec le statut avant, le statut apres et l'utilisateur.
+- Le calcul passe par le meme chemin de cycle de vie : `PaieService` demande la
+  transition vers `CALCULEE`, ce qui controle le role et journalise une seule fois.
+  Un recalcul `CALCULEE -> CALCULEE` est donc autorise et audite, sans doublon.
+- `valide_par` est renseigne lors de la validation et conserve a la cloture.
+- Une periode `VALIDEE` ou `CLOTUREE` n'accepte plus de calcul ; une periode `CLOTUREE`
+  est terminale. La reouverture et la regularisation d'une periode cloturee sont hors
+  perimetre de ce cycle.
+
+## 9. Comptes et habilitations
 
 - `utilisateur.login` est obligatoire et unique, comme le matricule d'un employe.
 - `nom_complet` et le mot de passe sont obligatoires a la creation ; le role vaut
