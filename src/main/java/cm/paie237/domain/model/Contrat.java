@@ -51,4 +51,17 @@ public record Contrat(
     public Contrat desactiver() {
         return new Contrat(id, employeId, type, dateDebut, dateFin, salaireBase, poste, service, categorie, false);
     }
+
+    /**
+     * Cloture le contrat a la date demandee. L'historique est conserve : la ligne reste
+     * en base avec {@code actif = false} et sa date de fin.
+     */
+    public Contrat cloturer(LocalDate dateFinCloture) {
+        Objects.requireNonNull(dateFinCloture, "La date de fin de contrat est obligatoire.");
+        if (dateFinCloture.isBefore(dateDebut)) {
+            throw new IllegalArgumentException("La date de fin ne peut pas preceder la date de debut.");
+        }
+        return new Contrat(
+                id, employeId, type, dateDebut, dateFinCloture, salaireBase, poste, service, categorie, false);
+    }
 }
