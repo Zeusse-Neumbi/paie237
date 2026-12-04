@@ -86,7 +86,7 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
-- Mutation testing : PIT cible `domain.calculation` avec un seuil de 90 %.
+- Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
 Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode headless.
 
@@ -102,7 +102,8 @@ Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode he
 6. Forbidden APIs : pas de `System.out`, pas d'API par defaut de locale ou de charset.
 7. Analyse des dependances declarees et utilisees.
 
-Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie.
+Le profil `-Pmutation` ajoute PIT avec un seuil de 90 % sur le moteur de paie et le
+service de cycle de vie des periodes.
 
 ## Migrations
 

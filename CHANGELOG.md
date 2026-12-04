@@ -29,6 +29,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
+- Cycle de vie complet des periodes : matrice de transitions dans `StatutPeriode`,
+  validation et cloture reservees a `ADMIN`, audit unique par transition, recalcul
+  autorise et persistance de `valide_par` (#27).
 
 ### Changed
 
@@ -40,6 +43,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   et actions epinglees par SHA.
 - Dependances alignees (JavaFX 21.0.13.1, SQLite JDBC 3.54.1.0, Logback 1.5.38, SLF4J
   2.0.20, build-helper 3.9.0) et wrapper Maven 3.9.16 ; mises a jour majeures differees.
+- PIT couvre aussi `PeriodePaieService`, en plus du moteur de calcul, avec le meme
+  seuil de 90 % (#27).
 
 ### Fixed
 

@@ -66,13 +66,13 @@ public final class AppConfig {
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
+                periodePaieService,
                 employeRepository,
                 contratRepository,
                 elementRepository,
                 bulletinRepository,
                 referentielRepository,
-                moteurPaie,
-                auditService);
+                moteurPaie);
     }
 
     public static AppConfig creer() {

@@ -43,31 +43,31 @@ import java.util.Optional;
 public final class PaieService {
 
     private final PeriodePaieRepository periodeRepository;
+    private final PeriodePaieService periodePaieService;
     private final EmployeRepository employeRepository;
     private final ContratRepository contratRepository;
     private final ElementPaieRepository elementRepository;
     private final BulletinRepository bulletinRepository;
     private final ReferentielRepository referentielRepository;
     private final MoteurPaie moteurPaie;
-    private final AuditService auditService;
 
     public PaieService(
             PeriodePaieRepository periodeRepository,
+            PeriodePaieService periodePaieService,
             EmployeRepository employeRepository,
             ContratRepository contratRepository,
             ElementPaieRepository elementRepository,
             BulletinRepository bulletinRepository,
             ReferentielRepository referentielRepository,
-            MoteurPaie moteurPaie,
-            AuditService auditService) {
+            MoteurPaie moteurPaie) {
         this.periodeRepository = periodeRepository;
+        this.periodePaieService = periodePaieService;
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
         this.elementRepository = elementRepository;
         this.bulletinRepository = bulletinRepository;
         this.referentielRepository = referentielRepository;
         this.moteurPaie = moteurPaie;
-        this.auditService = auditService;
     }
 
     public ResultatCalculDto calculerPeriode(long periodeId, Session session) {
@@ -137,7 +137,7 @@ public final class PaieService {
         }
 
         List<Bulletin> enregistres = bulletinRepository.remplacerPourPeriode(periodeId, bulletins);
-        PeriodePaie periodeCalculee = periodeRepository.changerStatut(periodeId, StatutPeriode.CALCULEE);
+        PeriodePaie periodeCalculee = periodePaieService.changerStatut(periodeId, StatutPeriode.CALCULEE, session);
 
         Map<Long, Employe> employesParId = new HashMap<>();
         employes.forEach(employe -> employesParId.put(idEmploye(employe), employe));
@@ -149,17 +149,6 @@ public final class PaieService {
                                 "Employe introuvable pour le bulletin " + bulletin.numero()),
                         periodeCalculee))
                 .toList();
-
-        EtatPaieDto etat = EtatPaieDto.depuis(dtos);
-        auditService.journaliser(
-                session,
-                "CALCUL_PAIE",
-                "PERIODE_PAIE",
-                periodeId,
-                periode.statut().name(),
-                periodeCalculee.statut().name(),
-                "Calcul de " + periode.libelle() + " : " + etat.nombreBulletins() + " bulletins, net total "
-                        + etat.totalNet() + " FCFA.");
 
         return new ResultatCalculDto(dtos, avertissements);
     }
