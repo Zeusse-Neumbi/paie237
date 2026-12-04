@@ -43,7 +43,11 @@ class ModeleValidationTest {
                         "Marie",
                         null,
                         null,
+                        null,
                         -1,
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null,
@@ -59,7 +63,11 @@ class ModeleValidationTest {
                         "Marie",
                         null,
                         null,
+                        null,
                         0,
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null,
@@ -96,7 +104,24 @@ class ModeleValidationTest {
     @SuppressWarnings("NullAway")
     void employeNormaliseLesChampsObligatoiresEtAppliqueLeStatutParDefaut() {
         Employe employe = new Employe(
-                null, " MAT-001 ", " NGONO ", " Marie ", null, null, 2, null, null, null, null, DEBUT, null, false);
+                null,
+                " MAT-001 ",
+                " NGONO ",
+                " Marie ",
+                null,
+                null,
+                null,
+                2,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                DEBUT,
+                null,
+                false);
 
         assertThat(employe.id()).isNull();
         assertThat(employe.matricule()).isEqualTo("MAT-001");
@@ -136,7 +161,11 @@ class ModeleValidationTest {
                         "Marie",
                         null,
                         null,
+                        null,
                         0,
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null,
@@ -160,7 +189,11 @@ class ModeleValidationTest {
                                 "Marie",
                                 null,
                                 null,
+                                null,
                                 3,
+                                null,
+                                null,
+                                null,
                                 null,
                                 null,
                                 null,
@@ -177,7 +210,11 @@ class ModeleValidationTest {
                         "Marie",
                         null,
                         null,
+                        null,
                         -1,
+                        null,
+                        null,
+                        null,
                         null,
                         null,
                         null,
@@ -553,7 +590,24 @@ class ModeleValidationTest {
     private static Employe employe(
             Long id, String matricule, String nom, String prenom, StatutEmploye statut, boolean archive) {
         return new Employe(
-                id, matricule, nom, prenom, null, Sexe.F, 0, null, null, "CNPS-001", null, DEBUT, statut, archive);
+                id,
+                matricule,
+                nom,
+                prenom,
+                null,
+                Sexe.F,
+                null,
+                0,
+                null,
+                null,
+                null,
+                "CNPS-001",
+                null,
+                null,
+                null,
+                DEBUT,
+                statut,
+                archive);
     }
 
     private static Contrat contrat(

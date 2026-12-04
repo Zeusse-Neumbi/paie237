@@ -149,6 +149,9 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
 - Un `statut` nul est interprete comme `ACTIF`.
 - `estActif()` est vrai seulement si le statut vaut `ACTIF` et que la fiche n'est pas
   archivee ; `archiver()` force le statut `SORTI` et le drapeau `archive`.
+- Les champs administratifs facultatifs (`dateNaissance`, `sexe`, `situationFamiliale`,
+  `adresse`, `telephone`, `email`, `numCnps`, `numContribuable`, `banque`, `numCompte`)
+  sont conserves tels quels et peuvent rester nuls.
 
 **Contrat**
 
