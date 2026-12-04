@@ -15,7 +15,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -116,6 +118,13 @@ class AuthentificationServiceTest {
             return utilisateurs.values().stream()
                     .filter(utilisateur -> utilisateur.login().equals(login))
                     .findFirst();
+        }
+
+        @Override
+        public List<Utilisateur> findAll() {
+            return utilisateurs.values().stream()
+                    .sorted(Comparator.comparing(Utilisateur::login))
+                    .toList();
         }
 
         @Override

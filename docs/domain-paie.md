@@ -167,3 +167,21 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
 - `estActifPour(date)` est vrai seulement si le contrat est actif et si
   `dateDebut <= date <= dateFin`. Les deux bornes sont incluses ; une `dateFin` absente
   signifie un contrat sans terme.
+
+## 8. Comptes et habilitations
+
+- `utilisateur.login` est obligatoire et unique, comme le matricule d'un employe.
+- `nom_complet` et le mot de passe sont obligatoires a la creation ; le role vaut
+  `ADMIN` ou `COMPTABLE`. Le mot de passe en clair n'est jamais stocke, retourne,
+  journalise ni expose par un DTO ; seul son hash BCrypt est persiste.
+- Seul un administrateur actif peut creer, consulter, modifier, changer le role,
+  activer/desactiver ou reinitialiser un compte. Le role de la session est relu en base :
+  une session dont le compte a ete desactive ou retrograde est refusee.
+- Un non-administrateur ne peut pas modifier son propre role : toute tentative
+  d'escalade est refusee avant lecture de la cible.
+- Le dernier administrateur actif ne peut etre ni desactive ni retrograde.
+- Chaque operation sensible est auditee : creation, modification, changement de role,
+  activation, desactivation et reinitialisation de mot de passe. L'audit ne contient
+  jamais de mot de passe en clair ni de hash.
+- La politique de complexite et l'expiration de session relevent de #37 ; ce module
+  verifie seulement que le mot de passe fourni n'est pas vide.

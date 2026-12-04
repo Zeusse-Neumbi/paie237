@@ -27,6 +27,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
+- Gestion des utilisateurs et des roles : creation, modification, changement de role,
+  activation/desactivation et reinitialisation de mot de passe reserves aux
+  administrateurs actifs, avec audit et protection du dernier administrateur (#34).
 
 ### Changed
 

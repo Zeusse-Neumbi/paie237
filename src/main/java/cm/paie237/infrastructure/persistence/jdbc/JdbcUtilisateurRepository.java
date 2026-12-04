@@ -3,10 +3,13 @@ package cm.paie237.infrastructure.persistence.jdbc;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.domain.repository.UtilisateurRepository;
+import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /** Adaptateur SQLite du port {@link UtilisateurRepository}. */
@@ -46,6 +49,22 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
     }
 
     @Override
+    public List<Utilisateur> findAll() {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("SELECT " + COLONNES + " FROM utilisateur ORDER BY login")) {
+                List<Utilisateur> utilisateurs = new ArrayList<>();
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        utilisateurs.add(mapper(resultSet));
+                    }
+                }
+                return utilisateurs;
+            }
+        });
+    }
+
+    @Override
     public Utilisateur save(Utilisateur utilisateur) {
         return database.avecConnexion(connection -> {
             if (utilisateur.id() == null) {
@@ -70,7 +89,11 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 remplir(statement, utilisateur);
                 statement.setLong(9, utilisateur.id());
-                statement.executeUpdate();
+                int lignes = statement.executeUpdate();
+                if (lignes != 1) {
+                    throw new DataAccessException(
+                            "Aucun utilisateur mis a jour pour l'identifiant " + utilisateur.id() + ".");
+                }
             }
             return utilisateur;
         });
@@ -81,17 +104,21 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
             if (!resultSet.next()) {
                 return Optional.empty();
             }
-            return Optional.of(new Utilisateur(
-                    resultSet.getLong("id"),
-                    resultSet.getString("login"),
-                    resultSet.getString("mot_de_passe_hash"),
-                    resultSet.getString("nom_complet"),
-                    Role.valueOf(resultSet.getString("role")),
-                    resultSet.getInt("actif") == 1,
-                    resultSet.getInt("tentatives"),
-                    Jdbc.dateHeure(resultSet, "verrouille_jusqua"),
-                    Jdbc.dateHeure(resultSet, "derniere_connexion")));
+            return Optional.of(mapper(resultSet));
         }
+    }
+
+    private static Utilisateur mapper(ResultSet resultSet) throws SQLException {
+        return new Utilisateur(
+                resultSet.getLong("id"),
+                resultSet.getString("login"),
+                resultSet.getString("mot_de_passe_hash"),
+                resultSet.getString("nom_complet"),
+                Role.valueOf(resultSet.getString("role")),
+                resultSet.getInt("actif") == 1,
+                resultSet.getInt("tentatives"),
+                Jdbc.dateHeure(resultSet, "verrouille_jusqua"),
+                Jdbc.dateHeure(resultSet, "derniere_connexion"));
     }
 
     private static void remplir(PreparedStatement statement, Utilisateur utilisateur) throws SQLException {

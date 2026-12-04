@@ -5,6 +5,7 @@ import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.application.service.UtilisateurService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.repository.BulletinRepository;
@@ -45,6 +46,7 @@ public final class AppConfig {
     private final EmployeService employeService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
+    private final UtilisateurService utilisateurService;
     private final AuditService auditService;
 
     private AppConfig(Database database, MotDePasseHasher hasher) {
@@ -63,6 +65,7 @@ public final class AppConfig {
         this.authentificationService = new AuthentificationService(utilisateurRepository, hasher, auditService);
         this.employeService = new EmployeService(employeRepository, contratRepository, auditService);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService);
+        this.utilisateurService = new UtilisateurService(utilisateurRepository, hasher, auditService);
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
@@ -110,6 +113,10 @@ public final class AppConfig {
 
     public PaieService paieService() {
         return paieService;
+    }
+
+    public UtilisateurService utilisateurService() {
+        return utilisateurService;
     }
 
     public AuditService auditService() {

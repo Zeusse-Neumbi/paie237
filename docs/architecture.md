@@ -78,6 +78,9 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Mots de passe haches avec BCrypt (cout 12), jamais journalises.
 - Verrouillage du compte apres cinq echecs pendant quinze minutes.
 - Profils `ADMIN` et `COMPTABLE` transportes par `Session`.
+- Gestion des comptes reservee a un administrateur actif : le role est relu en base a
+  chaque operation, une session retrogradee ou desactivee perd ses privileges.
+- Le dernier administrateur actif ne peut etre ni desactive ni retrograde.
 - Le journal d'audit enregistre les connexions, les calculs et les operations sensibles.
 
 ## Tests
