@@ -161,3 +161,13 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
 - `estActifPour(date)` est vrai seulement si le contrat est actif et si
   `dateDebut <= date <= dateFin`. Les deux bornes sont incluses ; une `dateFin` absente
   signifie un contrat sans terme.
+- Un employe a au plus un contrat actif (`actif = 1`), garanti par l'index partiel
+  `ux_contrat_actif`. Le contrat actif est le contrat courant, sans notion de date ; il
+  est lu par `findActif`.
+- Le contrat en vigueur a une date est celui qui verifie
+  `dateDebut <= date <= dateFin` (bornes incluses, `dateFin` absente = sans terme), que
+  son drapeau `actif` soit vrai ou faux. Il est lu par `findEnVigueurPour` : la paie
+  d'une periode historique retrouve donc un contrat cloture.
+- `cloturer` fixe `actif = 0` et `dateFin`. La date de fin ne peut pas preceder le debut,
+  une double cloture est refusee et la ligne reste dans l'historique. Un contrat cloture
+  n'est plus modifiable : `save` ne le rouvre pas et ne sert jamais a le cloturer.

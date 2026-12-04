@@ -23,6 +23,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (E7.2, #57).
 - Regles de saisie des elements de paie : coherence employe/periode, unicite des
   rubriques non multiples et validation du taux.
+- CRUD complet des contrats : contrat actif courant, contrat en vigueur a une date
+  historique, cloture avec date de fin et conservation de l'historique (#21).
 
 ### Changed
 
@@ -41,3 +43,5 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.
 - Refus d'un salaire de contrat qui s'arrondit a zero FCFA.
+- La paie d'une periode historique retrouve desormais un contrat cloture : la recherche
+  par date ne filtre plus sur le drapeau `actif`.
