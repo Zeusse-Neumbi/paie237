@@ -89,6 +89,10 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - montants entiers en FCFA, dates ISO 8601 ;
 - unicite du bulletin par employe et par periode ;
 - journal d'audit rendu immuable par declencheurs SQLite ;
+- consultation du journal filtree par utilisateur/login, action, entite/id et dates
+  inclusives, triee du plus recent au plus ancien et bornee a 200 lignes ; les index
+  existants `ix_audit_date` et `ix_audit_entite` restent disponibles, sans migration
+  supplementaire ;
 - parametres et bareme versionnes par `date_debut` / `date_fin`.
 
 ## Securite
@@ -106,10 +110,14 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Les ecritures d'etat de connexion (tentatives, verrouillage, derniere connexion) sont
   ciblees et reservees aux comptes actifs : une connexion en cours ne peut pas reactiver
   un compte desactive.
-- Cette revalidation de session est limitee a la gestion des comptes (#34).
+- Cette revalidation de session est limitee a la gestion des comptes (#34) et a la
+  consultation du journal d'audit (#36).
   TODO #37 : centraliser la revalidation de session pour les autres services, notamment
   les operations de periode.
 - Le journal d'audit enregistre les connexions, les calculs et les operations sensibles.
+  Sa consultation est reservee a un administrateur actif, relu en base, avec des filtres
+  optionnels (utilisateur, login, action, entite, identifiant d'entite, dates inclusives)
+  et une pagination bornee. Le DTO retourne ne contient ni mot de passe ni hash.
 
 ## Tests
 
