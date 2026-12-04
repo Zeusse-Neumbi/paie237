@@ -33,14 +33,17 @@ class EmployeServiceTest {
     void creeUnEmployeAvecSonContratEtRefuseLesDoublons() {
         Database database = new Database(dossier.resolve("employes.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
 
+        AuditService auditService = new AuditService(new JdbcJournalAuditRepository(database));
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
         EmployeService service = new EmployeService(
                 new JdbcEmployeRepository(database),
                 new JdbcContratRepository(database),
-                new AuditService(new JdbcJournalAuditRepository(database)));
-        Utilisateur admin =
-                new JdbcUtilisateurRepository(database).findByLogin("admin").orElseThrow();
+                auditService,
+                new SessionService(utilisateurs, auditService));
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
         Session session = new Session(admin, Instant.now());
 
         EmployeDto cree = service.creer(dto("MAT-100", "NGONO", "Marie"), session);

@@ -24,9 +24,9 @@ class PaieServiceTest {
 
     @Test
     void calculeEtRecalculeLesTroisBulletinsDeDemonstration() {
-        AppConfig config = AppConfig.creer(dossier.resolve("paie.db"), true);
+        AppConfig config = AppConfig.creer(dossier.resolve("paie.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237");
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
             PeriodePaie periode = config.periodePaieService().courante();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
 
@@ -47,9 +47,10 @@ class PaieServiceTest {
 
     @Test
     void calculeAvecUnContratClotureMaisEnVigueurALaDateDeLaPeriode() {
-        AppConfig config = AppConfig.creer(dossier.resolve("paie-historique.db"), true);
+        AppConfig config =
+                AppConfig.creer(dossier.resolve("paie-historique.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237");
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
             PeriodePaie periode = config.periodePaieService().courante();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
 

@@ -40,6 +40,15 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
+- Politique de mot de passe : 12 caracteres minimum, majuscule, minuscule, chiffre,
+  caractere special et limite BCrypt de 72 octets UTF-8, appliquee a la creation et a
+  la reinitialisation avec `MotDePasseInvalideException` (#37).
+- Sessions expirant apres huit heures et controle central `SessionService` : expiration,
+  compte actif, role courant et hash inchange sont revalides en base avant toute
+  operation sensible, notamment les periodes et la gestion des comptes (#37).
+- Tests de course sur la connexion : echecs concurrents, reinitialisation ou
+  desactivation pendant une verification, reconstruction de session depuis l'etat frais
+  (#37).
 
 ### Changed
 
@@ -55,6 +64,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   `jcl-over-slf4j`.
 - PIT couvre aussi `PeriodePaieService`, en plus du moteur de calcul, avec le meme
   seuil de 90 % (#27).
+- Les comptes initiaux ne sont plus crees avec un mot de passe par defaut : le bootstrap
+  exige `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` et la politique de mot
+  de passe (#37).
 
 ### Fixed
 
@@ -65,3 +77,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - La paie d'une periode historique retrouve desormais un contrat cloture : la recherche
   par date ne filtre plus sur le drapeau `actif`.
 - Mise a jour et archivage d'un employe inconnu refuses explicitement.
+- Compteur d'echecs de connexion incremente atomiquement, sous condition du hash verifie
+  et d'un compte actif : les tentatives paralleles ne contournent plus le verrouillage et
+  un echec calcule avant une reinitialisation ne reverrouille plus le compte (#37).
+- La connexion reussie relit le compte, son role et son hash dans la transaction finale :
+  une reinitialisation ou une desactivation concurrente ne laisse plus passer une session
+  obsolete (#37).

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.calculation.ReferentielPaie;
+import cm.paie237.domain.exception.MotDePasseInvalideException;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.nio.file.Path;
 import java.sql.ResultSet;
@@ -24,7 +26,8 @@ class DatabaseTest {
     void appliqueLeSchemaEtLesDonneesInitiales() {
         Database database = new Database(dossier.resolve("paie.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
         new DemoDataSeeder(database).initialiser();
 
         assertThat(compter(database, "employe")).isEqualTo(3);
@@ -44,14 +47,54 @@ class DatabaseTest {
         Database database = new Database(dossier.resolve("idempotent.db"));
         database.initialiser();
         BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
-        new DatabaseSeeder(database, hasher).initialiser();
-        new DatabaseSeeder(database, hasher).initialiser();
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
         new DemoDataSeeder(database).initialiser();
         new DemoDataSeeder(database).initialiser();
 
         assertThat(compter(database, "utilisateur")).isEqualTo(2);
         assertThat(compter(database, "employe")).isEqualTo(3);
         assertThat(compter(database, "parametre_paie")).isEqualTo(5);
+    }
+
+    @Test
+    void neCreeAucunCompteSansMotDePasseExplicite() {
+        Database database = new Database(dossier.resolve("sans-comptes.db"));
+        database.initialiser();
+
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), null, null).initialiser();
+
+        assertThat(compter(database, "utilisateur")).isZero();
+        assertThat(compter(database, "entreprise")).isEqualTo(1);
+    }
+
+    @Test
+    void creeLesComptesAvecDesMotsDePasseExplicitesEtHaches() {
+        Database database = new Database(dossier.resolve("comptes-explicites.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
+
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        var admin = utilisateurs.findByLogin("admin").orElseThrow();
+        var comptable = utilisateurs.findByLogin("comptable").orElseThrow();
+        assertThat(hasher.verifier("Admin@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Comptable@237!2026", comptable.motDePasseHash()))
+                .isTrue();
+        assertThat(admin.motDePasseHash()).doesNotContain("Admin@237!2026");
+    }
+
+    @Test
+    void refuseUnMotDePasseInitialHorsPolitique() {
+        Database database = new Database(dossier.resolve("politique.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+
+        assertThatThrownBy(() -> new DatabaseSeeder(database, hasher, "faible", null))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("12");
+        assertThat(compter(database, "utilisateur")).isZero();
     }
 
     @Test
@@ -78,7 +121,8 @@ class DatabaseTest {
     void chargeLeReferentielVersionneDepuisSqlite() {
         Database database = new Database(dossier.resolve("referentiel.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
 
         ReferentielPaie referentiel = new JdbcReferentielRepository(database).charger(LocalDate.of(2026, 11, 30));
 

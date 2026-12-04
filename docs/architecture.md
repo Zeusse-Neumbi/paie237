@@ -93,9 +93,17 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 
 ## Securite
 
-- Mots de passe haches avec BCrypt (cout 12), jamais journalises.
-- Verrouillage du compte apres cinq echecs pendant quinze minutes.
-- Profils `ADMIN` et `COMPTABLE` transportes par `Session`.
+- Mots de passe haches avec BCrypt (cout 12), jamais journalises. La politique exige
+  12 caracteres minimum, majuscule, minuscule, chiffre et caractere special, dans la
+  limite de 72 octets UTF-8.
+- Verrouillage du compte apres cinq echecs pendant quinze minutes. Le compteur est
+  incremente atomiquement sous condition du hash verifie et d'un compte actif.
+- Profils `ADMIN` et `COMPTABLE` transportes par `Session` pour l'affichage.
+- Expiration de session apres huit heures. `SessionService` centralise la revalidation :
+  expiration, compte actif, role courant et hash inchange depuis l'ouverture. Les
+  services sensibles, dont `PeriodePaieService`, `PaieService`, `EmployeService`,
+  `BulletinDocumentService` et `UtilisateurService`, l'utilisent avant toute ecriture ou
+  generation.
 - Gestion des comptes reservee a un administrateur actif : pour chaque mutation, le
   compte acteur est relu en base dans la transaction et seules les colonnes visees sont
   ecrites.
@@ -106,10 +114,12 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Les ecritures d'etat de connexion (tentatives, verrouillage, derniere connexion) sont
   ciblees et reservees aux comptes actifs : une connexion en cours ne peut pas reactiver
   un compte desactive.
-- Cette revalidation de session est limitee a la gestion des comptes (#34).
-  TODO #37 : centraliser la revalidation de session pour les autres services, notamment
-  les operations de periode.
-- Le journal d'audit enregistre les connexions, les calculs et les operations sensibles.
+- La connexion reussie revalide le compte, le role et le hash dans la transaction
+  finale : une reinitialisation ou une desactivation concurrente invalide la tentative.
+- Aucun compte ni mot de passe par defaut : les comptes initiaux ne sont crees que par
+  `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` au premier demarrage.
+- Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
+  session, les calculs et les operations sensibles, sans mot de passe ni hash.
 
 ## Tests
 

@@ -18,12 +18,17 @@ public final class EmployeService {
     private final EmployeRepository employeRepository;
     private final ContratRepository contratRepository;
     private final AuditService auditService;
+    private final SessionService sessionService;
 
     public EmployeService(
-            EmployeRepository employeRepository, ContratRepository contratRepository, AuditService auditService) {
+            EmployeRepository employeRepository,
+            ContratRepository contratRepository,
+            AuditService auditService,
+            SessionService sessionService) {
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
         this.auditService = auditService;
+        this.sessionService = sessionService;
     }
 
     public List<EmployeDto> listerActifs() {
@@ -40,9 +45,7 @@ public final class EmployeService {
     }
 
     public EmployeDto creer(NouvelEmployeDto dto, Session session) {
-        if (session == null) {
-            throw new DonneesInvalidesException("Vous devez etre connecte pour creer un employe.");
-        }
+        sessionService.revalider(session);
         if (dto == null) {
             throw new DonneesInvalidesException("Les donnees de l'employe sont obligatoires.");
         }
@@ -103,9 +106,7 @@ public final class EmployeService {
     }
 
     public void archiver(long employeId, Session session) {
-        if (session == null) {
-            throw new DonneesInvalidesException("Vous devez etre connecte pour archiver un employe.");
-        }
+        sessionService.revalider(session);
         Employe employe = employeRepository
                 .findById(employeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Employe introuvable."));

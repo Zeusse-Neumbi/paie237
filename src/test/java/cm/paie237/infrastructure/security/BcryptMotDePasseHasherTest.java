@@ -11,10 +11,10 @@ class BcryptMotDePasseHasherTest {
 
     @Test
     void hacheEtVerifieUnMotDePasse() {
-        String hash = hasher.hacher("Secret@237");
+        String hash = hasher.hacher("Secret@237!2026");
 
-        assertThat(hash).isNotEqualTo("Secret@237");
-        assertThat(hasher.verifier("Secret@237", hash)).isTrue();
+        assertThat(hash).isNotEqualTo("Secret@237!2026");
+        assertThat(hasher.verifier("Secret@237!2026", hash)).isTrue();
         assertThat(hasher.verifier("Mauvais@237", hash)).isFalse();
     }
 
@@ -31,8 +31,8 @@ class BcryptMotDePasseHasherTest {
         assertThatThrownBy(() -> hasher.hacher("")).isInstanceOf(IllegalArgumentException.class);
         assertThat(hasher.verifier(null, "hash")).isFalse();
         assertThat(hasher.verifier("", "hash")).isFalse();
-        assertThat(hasher.verifier("Secret@237", null)).isFalse();
-        assertThat(hasher.verifier("Secret@237", " ")).isFalse();
-        assertThat(hasher.verifier("Secret@237", "hash-invalide")).isFalse();
+        assertThat(hasher.verifier("Secret@237!2026", null)).isFalse();
+        assertThat(hasher.verifier("Secret@237!2026", " ")).isFalse();
+        assertThat(hasher.verifier("Secret@237!2026", "hash-invalide")).isFalse();
     }
 }

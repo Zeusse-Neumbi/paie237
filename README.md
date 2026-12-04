@@ -17,7 +17,7 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Moteur de calcul (brut, CNPS, CFC, FNE, IRPP, CAC, net, cout employeur) | Implemente et teste |
 | Schema SQLite versionne et migrations | Disponible (`PRAGMA user_version`) |
 | Adaptateurs de persistance JDBC/SQLite | Disponibles pour le noyau |
-| Authentification BCrypt et verrouillage apres 5 echecs | Disponible |
+| Authentification BCrypt, politique de mot de passe, expiration et verrouillage | Disponible |
 | Ecran de connexion et tableau de bord JavaFX | Disponibles |
 | Journal d'audit | Disponible cote persistance et services |
 | Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
@@ -50,19 +50,32 @@ Au premier demarrage, l'application :
 
 1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
 2. applique `db/schema.sql` si le schema est absent ;
-3. insere le referentiel de paie, les rubriques et deux comptes ;
-4. insere un jeu de demonstration (trois employes, contrats et periode courante).
+3. insere le referentiel de paie et les rubriques ;
+4. insere un jeu de demonstration (trois employes, contrats et periode courante) ;
+5. ne cree **aucun compte** sans mot de passe initial explicite.
 
-### Comptes de demonstration
+### Comptes initiaux
 
-| Profil | Login | Mot de passe |
+Aucun identifiant ni mot de passe par defaut n'est embarque. Pour provisionner les
+comptes au premier demarrage, fournir des mots de passe conformes a la politique :
+
+```bash
+PAIE237_ADMIN_PASSWORD='UnMotDePasse!2026' \
+PAIE237_COMPTABLE_PASSWORD='UnAutreMotDePasse!2026' \
+./mvnw javafx:run
+```
+
+| Profil | Login | Condition de creation |
 |---|---|---|
-| Administrateur | `admin` | `Admin@237` |
-| Comptable | `comptable` | `Comptable@237` |
+| Administrateur | `admin` | `PAIE237_ADMIN_PASSWORD` non vide au premier demarrage |
+| Comptable | `comptable` | `PAIE237_COMPTABLE_PASSWORD` non vide au premier demarrage |
 
-Ces comptes sont crees uniquement s'ils n'existent pas. **Changez les mots de passe avant
-toute utilisation reelle.** Les mots de passe sont stockes haches avec BCrypt (cout 12),
-jamais en clair.
+Les comptes ne sont crees que s'ils n'existent pas. Retirer les variables apres le
+bootstrap et changer les mots de passe avant toute utilisation reelle. La politique
+exige au moins 12 caracteres, une majuscule, une minuscule, un chiffre et un caractere
+special, dans la limite de 72 octets UTF-8. Un mot de passe trop faible fait echouer le
+demarrage avec `MotDePasseInvalideException`. Les mots de passe sont stockes haches avec
+BCrypt (cout 12), jamais en clair.
 
 ### Variables d'environnement
 
@@ -71,8 +84,8 @@ jamais en clair.
 | `PAIE237_HOME` | Dossier de donnees (defaut : `~/.paie237`) |
 | `PAIE237_DB` | Chemin complet du fichier SQLite (prioritaire) |
 | `PAIE237_DEMO=false` | Desactive le jeu de demonstration |
-| `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` (sinon `Admin@237`) |
-| `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` (sinon `Comptable@237`) |
+| `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` ; aucune valeur par defaut |
+| `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` ; aucune valeur par defaut |
 
 ## Commandes
 

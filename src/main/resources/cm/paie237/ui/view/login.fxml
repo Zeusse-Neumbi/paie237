@@ -26,7 +26,7 @@
 
         <VBox spacing="6">
             <Label text="Identifiant" styleClass="field-label"/>
-            <TextField fx:id="loginField" promptText="admin"/>
+            <TextField fx:id="loginField" promptText="Votre identifiant"/>
         </VBox>
 
         <VBox spacing="6">
@@ -39,7 +39,7 @@
                 maxWidth="Infinity" onAction="#onConnexion" defaultButton="true"/>
         <Button text="Quitter" styleClass="link-button" onAction="#onQuitter"/>
 
-        <Label text="Comptes de demonstration : admin / Admin@237 et comptable / Comptable@237"
+        <Label text="Les comptes sont provisionnes au premier demarrage via PAIE237_ADMIN_PASSWORD et PAIE237_COMPTABLE_PASSWORD. Aucun mot de passe par defaut n'est embarque."
                styleClass="hint" wrapText="true"/>
         <Label text="Les mots de passe sont haches avec BCrypt et ne sont jamais journalises."
                styleClass="hint" wrapText="true"/>

@@ -234,8 +234,23 @@ Regles associees :
   creation, modification, changement de role, activation, desactivation et
   reinitialisation de mot de passe. L'audit ne contient jamais de mot de passe en clair
   ni de hash.
-- Cette revalidation de session est propre a la gestion des comptes (#34). TODO #37 :
-  centraliser la revalidation de session pour les autres services, notamment les
-  operations de periode.
-- La politique de complexite et l'expiration de session relevent de #37 ; ce module
-  verifie seulement que le mot de passe fourni n'est pas vide.
+- **Politique de mot de passe** : au moins 12 caracteres, une majuscule, une minuscule,
+  un chiffre et un caractere special non blanc, pour un maximum de 72 octets UTF-8
+  (limite BCrypt). Elle s'applique a la creation et a la reinitialisation ; un refus
+  leve `MotDePasseInvalideException` et ne journalise jamais le secret.
+- **Expiration de session** : une session expire 8 heures apres son ouverture. Une
+  operation sensible revalide en base la session, le compte actif, le role courant et
+  l'absence de reinitialisation du mot de passe depuis l'ouverture. Le role porte par
+  `Session` n'est qu'un affichage et ne doit jamais autoriser une operation.
+- **Connexion atomique** : les echecs incrementent un compteur en base sous condition du
+  hash verifie et d'un compte actif ; cinq echecs verrouillent le compte quinze minutes.
+  Une connexion reussie relit le compte dans la transaction finale et construit la
+  session avec le role, le hash et l'activation frais. Un echec calcule avant une
+  reinitialisation ne peut donc pas reverrouiller le compte, et une connexion en cours
+  avec un ancien hash ou un compte desactive echoue.
+- **Comptes initiaux** : aucun mot de passe par defaut n'est embarque. Les comptes
+  `admin` et `comptable` ne sont crees que si `PAIE237_ADMIN_PASSWORD` et/ou
+  `PAIE237_COMPTABLE_PASSWORD` sont fournis au premier demarrage ; ces valeurs doivent
+  respecter la politique et etre remplacees avant toute production.
+- Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
+  session, les calculs et toutes les mutations sensibles, sans secret.

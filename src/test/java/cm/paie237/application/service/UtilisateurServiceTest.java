@@ -8,6 +8,7 @@ import cm.paie237.application.dto.UtilisateurDto;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
+import cm.paie237.domain.exception.MotDePasseInvalideException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.Role;
@@ -46,6 +47,7 @@ class UtilisateurServiceTest {
     private JdbcUtilisateurRepository repository;
     private JdbcJournalAuditRepository auditRepository;
     private AuditService auditService;
+    private SessionService sessionService;
     private UtilisateurService service;
     private AuthentificationService authentification;
     private Session sessionAdmin;
@@ -56,12 +58,13 @@ class UtilisateurServiceTest {
         database = new Database(dossier.resolve("utilisateurs.db"));
         database.initialiser();
         hasher = new BcryptMotDePasseHasher(4);
-        new DatabaseSeeder(database, hasher).initialiser();
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
         repository = new JdbcUtilisateurRepository(database);
         auditRepository = new JdbcJournalAuditRepository(database);
         auditService = new AuditService(auditRepository);
-        service = new UtilisateurService(repository, hasher, auditService, database);
-        authentification = new AuthentificationService(repository, hasher, auditService);
+        sessionService = new SessionService(repository, auditService);
+        service = new UtilisateurService(repository, hasher, auditService, database, sessionService);
+        authentification = new AuthentificationService(repository, hasher, auditService, database);
 
         Utilisateur admin = repository.findByLogin("admin").orElseThrow();
         adminId = Objects.requireNonNull(admin.id(), "Identifiant administrateur manquant.");
@@ -71,7 +74,8 @@ class UtilisateurServiceTest {
     @Test
     void creeListeEtTrouveUnUtilisateurSansExposerLeMotDePasse() {
         UtilisateurDto cree = service.creer(
-                new NouvelUtilisateurDto("  alice  ", "  Alice Fotso  ", "Secret@237", Role.COMPTABLE), sessionAdmin);
+                new NouvelUtilisateurDto("  alice  ", "  Alice Fotso  ", "Secret@237!2026", Role.COMPTABLE),
+                sessionAdmin);
         long id = identifiant(cree);
 
         assertThat(cree.login()).isEqualTo("alice");
@@ -85,36 +89,37 @@ class UtilisateurServiceTest {
         assertThat(service.trouver(id, sessionAdmin)).isEqualTo(cree);
 
         Utilisateur enBase = repository.findById(id).orElseThrow();
-        assertThat(enBase.motDePasseHash()).isNotEqualTo("Secret@237");
-        assertThat(hasher.verifier("Secret@237", enBase.motDePasseHash())).isTrue();
-        assertThat(enBase.toString()).doesNotContain("Secret@237").doesNotContain(enBase.motDePasseHash());
-        assertThat(cree.toString()).doesNotContain("Secret@237");
+        assertThat(enBase.motDePasseHash()).isNotEqualTo("Secret@237!2026");
+        assertThat(hasher.verifier("Secret@237!2026", enBase.motDePasseHash())).isTrue();
+        assertThat(enBase.toString()).doesNotContain("Secret@237!2026").doesNotContain(enBase.motDePasseHash());
+        assertThat(cree.toString()).doesNotContain("Secret@237!2026");
         assertThat(java.util.Arrays.stream(UtilisateurDto.class.getRecordComponents())
                         .map(component -> component.getName())
                         .toList())
                 .doesNotContain("motDePasse", "motDePasseHash");
-        assertThat(new NouvelUtilisateurDto("alice", "Alice", "Secret@237", Role.COMPTABLE).toString())
-                .doesNotContain("Secret@237")
+        assertThat(new NouvelUtilisateurDto("alice", "Alice", "Secret@237!2026", Role.COMPTABLE).toString())
+                .doesNotContain("Secret@237!2026")
                 .contains("motDePasse=***");
 
         assertThat(actions()).contains("CREATION_UTILISATEUR");
-        assertAucunSecretDansLeJournal("Secret@237");
+        assertAucunSecretDansLeJournal("Secret@237!2026");
     }
 
     @Test
     void refuseLesLoginsEnDoublonEtLesChampsObligatoiresVides() {
-        NouvelUtilisateurDto valide = new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE);
+        NouvelUtilisateurDto valide =
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE);
         service.creer(valide, sessionAdmin);
 
         assertThatThrownBy(() -> service.creer(valide, sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("alice");
         assertThatThrownBy(() -> service.creer(
-                        new NouvelUtilisateurDto("  ", "Alice", "Secret@237", Role.COMPTABLE), sessionAdmin))
+                        new NouvelUtilisateurDto("  ", "Alice", "Secret@237!2026", Role.COMPTABLE), sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("login");
         assertThatThrownBy(() -> service.creer(
-                        new NouvelUtilisateurDto("bob", "  ", "Secret@237", Role.COMPTABLE), sessionAdmin))
+                        new NouvelUtilisateurDto("bob", "  ", "Secret@237!2026", Role.COMPTABLE), sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("nom complet");
         assertThatThrownBy(
@@ -125,9 +130,42 @@ class UtilisateurServiceTest {
     }
 
     @Test
+    void appliqueLaPolitiqueDeMotDePasseALaCreationEtALaReinitialisation() {
+        assertThatThrownBy(() -> service.creer(
+                        new NouvelUtilisateurDto("alice", "Alice", "Faible1!", Role.COMPTABLE), sessionAdmin))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("12");
+        assertThat(repository.findByLogin("alice")).isEmpty();
+        assertThat(actions()).doesNotContain("CREATION_UTILISATEUR");
+
+        long id = identifiant(service.creer(
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
+        assertThatThrownBy(() -> service.reinitialiserMotDePasse(id, "Faible1!", sessionAdmin))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("12");
+        assertThat(hasher.verifier(
+                        "Secret@237!2026", repository.findById(id).orElseThrow().motDePasseHash()))
+                .isTrue();
+        assertThat(actions()).doesNotContain("REINITIALISATION_MOT_DE_PASSE");
+    }
+
+    @Test
+    void refuseUneSessionExpireeSurUneOperationAdministrateur() {
+        Session expiree = new Session(
+                repository.findById(adminId).orElseThrow(),
+                Instant.now().minus(Session.DUREE_VIE).minusSeconds(1));
+
+        assertThatThrownBy(() -> service.lister(expiree))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("expire");
+
+        assertThat(actions()).contains(SessionService.ACTION_SESSION_EXPIREE);
+    }
+
+    @Test
     void modifieLIdentiteEtRefuseUnLoginDejaUtilise() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
 
         UtilisateurDto modifie = service.modifier(id, "alice.m", "Alice Mballa", sessionAdmin);
 
@@ -144,7 +182,7 @@ class UtilisateurServiceTest {
     @Test
     void changeLeRoleEtJournaliseLeChangement() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
 
         UtilisateurDto promu = service.changerRole(id, Role.ADMIN, sessionAdmin);
 
@@ -161,15 +199,15 @@ class UtilisateurServiceTest {
     @Test
     void desactiveUnCompteEtBloqueSaConnexionPuisLeReactiver() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
 
         assertThat(service.desactiver(id, sessionAdmin).actif()).isFalse();
-        assertThatThrownBy(() -> authentification.connecter("alice", "Secret@237"))
+        assertThatThrownBy(() -> authentification.connecter("alice", "Secret@237!2026"))
                 .isInstanceOf(AuthentificationException.class)
                 .hasMessage("Identifiants invalides.");
 
         assertThat(service.activer(id, sessionAdmin).actif()).isTrue();
-        assertThat(authentification.connecter("alice", "Secret@237").nomComplet())
+        assertThat(authentification.connecter("alice", "Secret@237!2026").nomComplet())
                 .isEqualTo("Alice Fotso");
         assertThat(actions()).contains("DESACTIVATION_UTILISATEUR", "ACTIVATION_UTILISATEUR");
     }
@@ -177,25 +215,25 @@ class UtilisateurServiceTest {
     @Test
     void reinitialiseLeMotDePasseEtLeveLeVerrouillage() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
         for (int tentative = 1; tentative <= AuthentificationService.MAX_TENTATIVES; tentative++) {
             assertThatThrownBy(() -> authentification.connecter("alice", "mauvais"))
                     .isInstanceOf(AuthentificationException.class);
         }
         assertThat(repository.findById(id).orElseThrow().verrouilleJusqua()).isNotNull();
 
-        service.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin);
+        service.reinitialiserMotDePasse(id, "Nouveau@237!2026", sessionAdmin);
 
         Utilisateur apres = repository.findById(id).orElseThrow();
         assertThat(apres.tentatives()).isZero();
         assertThat(apres.verrouilleJusqua()).isNull();
-        assertThat(hasher.verifier("Nouveau@237", apres.motDePasseHash())).isTrue();
-        assertThatThrownBy(() -> authentification.connecter("alice", "Secret@237"))
+        assertThat(hasher.verifier("Nouveau@237!2026", apres.motDePasseHash())).isTrue();
+        assertThatThrownBy(() -> authentification.connecter("alice", "Secret@237!2026"))
                 .isInstanceOf(AuthentificationException.class);
-        assertThat(authentification.connecter("alice", "Nouveau@237").nomComplet())
+        assertThat(authentification.connecter("alice", "Nouveau@237!2026").nomComplet())
                 .isEqualTo("Alice Fotso");
         assertThat(actions()).contains("REINITIALISATION_MOT_DE_PASSE");
-        assertAucunSecretDansLeJournal("Secret@237", "Nouveau@237");
+        assertAucunSecretDansLeJournal("Secret@237!2026", "Nouveau@237!2026");
     }
 
     @Test
@@ -203,7 +241,7 @@ class UtilisateurServiceTest {
         Utilisateur comptable = repository.findByLogin("comptable").orElseThrow();
         long comptableId = Objects.requireNonNull(comptable.id(), "Identifiant comptable manquant.");
         Session sessionComptable = new Session(comptable, Instant.now());
-        NouvelUtilisateurDto dto = new NouvelUtilisateurDto("intrus", "Intrus", "Secret@237", Role.ADMIN);
+        NouvelUtilisateurDto dto = new NouvelUtilisateurDto("intrus", "Intrus", "Secret@237!2026", Role.ADMIN);
 
         assertThatThrownBy(() -> service.creer(dto, sessionComptable)).isInstanceOf(AccesRefuseException.class);
         assertThatThrownBy(() -> service.lister(sessionComptable)).isInstanceOf(AccesRefuseException.class);
@@ -218,18 +256,25 @@ class UtilisateurServiceTest {
                 .isInstanceOf(AccesRefuseException.class);
         assertThatThrownBy(() -> service.desactiver(adminId, sessionComptable))
                 .isInstanceOf(AccesRefuseException.class);
-        assertThatThrownBy(() -> service.reinitialiserMotDePasse(comptableId, "Nouveau@237", sessionComptable))
+        assertThatThrownBy(() -> service.reinitialiserMotDePasse(comptableId, "Nouveau@237!2026", sessionComptable))
                 .isInstanceOf(AccesRefuseException.class);
 
         assertThat(repository.findById(comptableId).orElseThrow().role()).isEqualTo(Role.COMPTABLE);
         assertThat(repository.findById(adminId).orElseThrow().actif()).isTrue();
-        assertThat(actions()).isEmpty();
+        assertThat(actions())
+                .doesNotContain(
+                        "CREATION_UTILISATEUR",
+                        "MODIFICATION_UTILISATEUR",
+                        "CHANGEMENT_ROLE",
+                        "ACTIVATION_UTILISATEUR",
+                        "DESACTIVATION_UTILISATEUR",
+                        "REINITIALISATION_MOT_DE_PASSE");
     }
 
     @Test
     void refuseUneSessionDontLeCompteANePlusLeRoleAdministrateur() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237!2026", Role.ADMIN), sessionAdmin));
         Session sessionAdmin2 = new Session(repository.findById(id).orElseThrow(), Instant.now());
 
         service.changerRole(id, Role.COMPTABLE, sessionAdmin);
@@ -239,7 +284,7 @@ class UtilisateurServiceTest {
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("administrateur");
         assertThatThrownBy(() -> service.creer(
-                        new NouvelUtilisateurDto("intrus", "Intrus", "Secret@237", Role.COMPTABLE), sessionAdmin2))
+                        new NouvelUtilisateurDto("intrus", "Intrus", "Secret@237!2026", Role.COMPTABLE), sessionAdmin2))
                 .isInstanceOf(AccesRefuseException.class);
     }
 
@@ -254,14 +299,14 @@ class UtilisateurServiceTest {
         assertThat(repository.findById(adminId).orElseThrow().actif()).isTrue();
         assertThat(repository.findById(adminId).orElseThrow().role()).isEqualTo(Role.ADMIN);
 
-        service.creer(new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin);
+        service.creer(new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237!2026", Role.ADMIN), sessionAdmin);
         assertThat(service.desactiver(adminId, sessionAdmin).actif()).isFalse();
     }
 
     @Test
     void journaliseExactementUneEntreeParOperation() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
         assertThat(journal()).hasSize(1);
 
         service.modifier(id, "alice.m", "Alice Mballa", sessionAdmin);
@@ -276,7 +321,7 @@ class UtilisateurServiceTest {
         service.activer(id, sessionAdmin);
         assertThat(journal()).hasSize(5);
 
-        service.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin);
+        service.reinitialiserMotDePasse(id, "Nouveau@237!2026", sessionAdmin);
         assertThat(journal()).hasSize(6);
         assertThat(actions())
                 .containsExactlyInAnyOrder(
@@ -302,23 +347,24 @@ class UtilisateurServiceTest {
             }
         };
         UtilisateurService serviceSansAudit =
-                new UtilisateurService(repository, hasher, new AuditService(auditDefaillant), database);
+                new UtilisateurService(repository, hasher, new AuditService(auditDefaillant), database, sessionService);
 
         assertThatThrownBy(() -> serviceSansAudit.creer(
-                        new NouvelUtilisateurDto("rollback", "Rollback", "Secret@237", Role.COMPTABLE), sessionAdmin))
+                        new NouvelUtilisateurDto("rollback", "Rollback", "Secret@237!2026", Role.COMPTABLE),
+                        sessionAdmin))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("audit indisponible");
         assertThat(repository.findByLogin("rollback")).isEmpty();
 
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
         assertThatThrownBy(() -> serviceSansAudit.changerRole(id, Role.ADMIN, sessionAdmin))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("audit indisponible");
         assertThat(repository.findById(id).orElseThrow().role()).isEqualTo(Role.COMPTABLE);
 
         String hashAvant = repository.findById(id).orElseThrow().motDePasseHash();
-        assertThatThrownBy(() -> serviceSansAudit.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin))
+        assertThatThrownBy(() -> serviceSansAudit.reinitialiserMotDePasse(id, "Nouveau@237!2026", sessionAdmin))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("audit indisponible");
         assertThat(repository.findById(id).orElseThrow().motDePasseHash()).isEqualTo(hashAvant);
@@ -327,28 +373,29 @@ class UtilisateurServiceTest {
     @Test
     void uneSessionDesactiveeNePeutPlusAdministrer() {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237!2026", Role.ADMIN), sessionAdmin));
         Session sessionAdmin2 = new Session(repository.findById(id).orElseThrow(), Instant.now());
 
         service.desactiver(id, sessionAdmin);
 
         assertThatThrownBy(() -> service.lister(sessionAdmin2))
                 .isInstanceOf(AccesRefuseException.class)
-                .hasMessageContaining("administrateur");
-        assertThatThrownBy(() -> service.reinitialiserMotDePasse(adminId, "Nouveau@237", sessionAdmin2))
+                .hasMessageContaining("desactive");
+        assertThatThrownBy(() -> service.reinitialiserMotDePasse(adminId, "Nouveau@237!2026", sessionAdmin2))
                 .isInstanceOf(AccesRefuseException.class);
     }
 
     @Test
     void reinitialisationConcurrenteNeRestaurePasUnAncienRole() throws Exception {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
         HasherBloquant hasherBloquant = new HasherBloquant();
-        UtilisateurService serviceReset = new UtilisateurService(repository, hasherBloquant, auditService, database);
+        UtilisateurService serviceReset =
+                new UtilisateurService(repository, hasherBloquant, auditService, database, sessionService);
         ExecutorService executeur = Executors.newSingleThreadExecutor();
         try {
             Future<?> reset =
-                    executeur.submit(() -> serviceReset.reinitialiserMotDePasse(id, "Nouveau@237", sessionAdmin));
+                    executeur.submit(() -> serviceReset.reinitialiserMotDePasse(id, "Nouveau@237!2026", sessionAdmin));
             assertThat(hasherBloquant.attendreLeHachage()).isTrue();
 
             service.changerRole(id, Role.ADMIN, sessionAdmin);
@@ -358,7 +405,8 @@ class UtilisateurServiceTest {
             Utilisateur apres = repository.findById(id).orElseThrow();
             assertThat(apres.role()).isEqualTo(Role.ADMIN);
             assertThat(apres.actif()).isTrue();
-            assertThat(hasher.verifier("Nouveau@237", apres.motDePasseHash())).isTrue();
+            assertThat(hasher.verifier("Nouveau@237!2026", apres.motDePasseHash()))
+                    .isTrue();
         } finally {
             hasherBloquant.libererLeHachage();
             executeur.shutdownNow();
@@ -368,7 +416,7 @@ class UtilisateurServiceTest {
     @Test
     void desactivationsConcurrentesNeSupprimentPasTousLesAdministrateurs() throws Exception {
         long admin2Id = identifiant(service.creer(
-                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237!2026", Role.ADMIN), sessionAdmin));
         Session sessionAdmin2 = new Session(repository.findById(admin2Id).orElseThrow(), Instant.now());
         CountDownLatch depart = new CountDownLatch(1);
         ExecutorService executeur = Executors.newFixedThreadPool(2);
@@ -403,7 +451,7 @@ class UtilisateurServiceTest {
     @Test
     void retrogradationsConcurrentesNeSupprimentPasTousLesAdministrateurs() throws Exception {
         long admin2Id = identifiant(service.creer(
-                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237", Role.ADMIN), sessionAdmin));
+                new NouvelUtilisateurDto("admin2", "Admin Deux", "Secret@237!2026", Role.ADMIN), sessionAdmin));
         Session sessionAdmin2 = new Session(repository.findById(admin2Id).orElseThrow(), Instant.now());
         CountDownLatch depart = new CountDownLatch(1);
         ExecutorService executeur = Executors.newFixedThreadPool(2);
@@ -438,13 +486,13 @@ class UtilisateurServiceTest {
     @Test
     void uneConnexionEnCoursNeReactiverPasUnCompteDesactive() throws Exception {
         long id = identifiant(service.creer(
-                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237", Role.COMPTABLE), sessionAdmin));
+                new NouvelUtilisateurDto("alice", "Alice Fotso", "Secret@237!2026", Role.COMPTABLE), sessionAdmin));
         HasherVerificationBloquante hasherBloquant = new HasherVerificationBloquante();
         AuthentificationService authentificationBloquee =
-                new AuthentificationService(repository, hasherBloquant, auditService);
+                new AuthentificationService(repository, hasherBloquant, auditService, database);
         ExecutorService executeur = Executors.newSingleThreadExecutor();
         try {
-            Future<?> connexion = executeur.submit(() -> authentificationBloquee.connecter("alice", "Secret@237"));
+            Future<?> connexion = executeur.submit(() -> authentificationBloquee.connecter("alice", "Secret@237!2026"));
             assertThat(hasherBloquant.attendreLaVerification()).isTrue();
 
             service.desactiver(id, sessionAdmin);
@@ -477,7 +525,7 @@ class UtilisateurServiceTest {
         assertThatThrownBy(() -> service.desactiver(999L, sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessage("Utilisateur introuvable.");
-        assertThatThrownBy(() -> service.reinitialiserMotDePasse(999L, "Nouveau@237", sessionAdmin))
+        assertThatThrownBy(() -> service.reinitialiserMotDePasse(999L, "Nouveau@237!2026", sessionAdmin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessage("Utilisateur introuvable.");
     }

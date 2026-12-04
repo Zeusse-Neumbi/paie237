@@ -8,7 +8,6 @@ import cm.paie237.domain.calculation.ContextePaie;
 import cm.paie237.domain.calculation.LigneCalculee;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.ReferentielPaie;
-import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
@@ -71,9 +70,7 @@ public final class PaieService {
     }
 
     public ResultatCalculDto calculerPeriode(long periodeId, Session session) {
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour calculer la paie.");
-        }
+        periodePaieService.verifierSession(session);
         PeriodePaie periode = periodeRepository
                 .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));

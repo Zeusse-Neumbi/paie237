@@ -8,11 +8,11 @@ import cm.paie237.infrastructure.persistence.Database;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 /** Adaptateur SQLite du port {@link UtilisateurRepository}. */
 public final class JdbcUtilisateurRepository implements UtilisateurRepository {
@@ -33,6 +33,29 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
             UPDATE utilisateur SET role = ?
             WHERE id = ? AND role = 'ADMIN' AND actif = 1
               AND (SELECT COUNT(*) FROM utilisateur WHERE actif = 1 AND role = 'ADMIN') > 1
+            """;
+
+    private static final String ENREGISTRER_TENTATIVE_ECHOUEE = """
+            UPDATE utilisateur
+            SET tentatives = CASE
+                    WHEN verrouille_jusqua IS NOT NULL AND verrouille_jusqua <= ? THEN 1
+                    ELSE tentatives + 1
+                END,
+                verrouille_jusqua = CASE
+                    WHEN (CASE
+                            WHEN verrouille_jusqua IS NOT NULL AND verrouille_jusqua <= ? THEN 1
+                            ELSE tentatives + 1
+                        END) >= ? THEN ?
+                    ELSE NULL
+                END
+            WHERE id = ? AND actif = 1 AND mot_de_passe_hash = ?
+              AND (verrouille_jusqua IS NULL OR verrouille_jusqua <= ?)
+            """;
+
+    private static final String ENREGISTRER_CONNEXION_REUSSIE = """
+            UPDATE utilisateur SET tentatives = 0, verrouille_jusqua = NULL, derniere_connexion = ?
+            WHERE id = ? AND actif = 1 AND mot_de_passe_hash = ?
+              AND (verrouille_jusqua IS NULL OR verrouille_jusqua <= ?)
             """;
 
     private final Database database;
@@ -192,32 +215,30 @@ public final class JdbcUtilisateurRepository implements UtilisateurRepository {
     }
 
     @Override
-    public void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua) {
-        database.avecConnexion(connection -> {
-            String sql = """
-                    UPDATE utilisateur SET tentatives = ?, verrouille_jusqua = ?
-                    WHERE id = ? AND actif = 1
-                    """;
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setInt(1, tentatives);
-                Jdbc.setDateHeure(statement, 2, verrouilleJusqua);
-                statement.setLong(3, id);
-                statement.executeUpdate();
+    public boolean enregistrerTentativeEchouee(
+            long id, LocalDateTime maintenant, int maxTentatives, Duration dureeVerrouillage, String hashVerifie) {
+        return database.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(ENREGISTRER_TENTATIVE_ECHOUEE)) {
+                Jdbc.setDateHeure(statement, 1, maintenant);
+                Jdbc.setDateHeure(statement, 2, maintenant);
+                statement.setInt(3, maxTentatives);
+                Jdbc.setDateHeure(statement, 4, maintenant.plus(dureeVerrouillage));
+                statement.setLong(5, id);
+                statement.setString(6, hashVerifie);
+                Jdbc.setDateHeure(statement, 7, maintenant);
+                return statement.executeUpdate() == 1;
             }
-            return Boolean.TRUE;
         });
     }
 
     @Override
-    public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion) {
+    public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion, String hashVerifie) {
         return database.avecConnexion(connection -> {
-            String sql = """
-                    UPDATE utilisateur SET tentatives = 0, verrouille_jusqua = NULL, derniere_connexion = ?
-                    WHERE id = ? AND actif = 1
-                    """;
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(ENREGISTRER_CONNEXION_REUSSIE)) {
                 Jdbc.setDateHeure(statement, 1, derniereConnexion);
                 statement.setLong(2, id);
+                statement.setString(3, hashVerifie);
+                Jdbc.setDateHeure(statement, 4, derniereConnexion);
                 return statement.executeUpdate() == 1;
             }
         });

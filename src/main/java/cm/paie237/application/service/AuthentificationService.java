@@ -2,6 +2,7 @@ package cm.paie237.application.service;
 
 import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.domain.security.Session;
@@ -16,31 +17,52 @@ import java.util.Objects;
  * Authentification par login et mot de passe, avec verrouillage temporaire apres cinq
  * echecs. Les messages d'erreur ne distinguent pas un login inconnu d'un mauvais mot de
  * passe.
+ *
+ * <p>La connexion reussie relit le compte dans la transaction finale : le role, le hash et
+ * l'activation utilises pour construire la session sont ceux de la base au moment de
+ * l'ecriture. Une reinitialisation ou une desactivation concurrente ne peut donc pas
+ * laisser passer une session obsolete. Le compteur d'echecs est incremente atomiquement,
+ * sous condition du hash verifie, pour que des tentatives paralleles ne contournent pas le
+ * verrouillage et qu'un echec calcule avant une reinitialisation ne reverrouille pas le
+ * compte.</p>
  */
 public final class AuthentificationService {
 
     public static final int MAX_TENTATIVES = 5;
     public static final Duration DUREE_VERROUILLAGE = Duration.ofMinutes(15);
     private static final String MESSAGE_GENERIQUE = "Identifiants invalides.";
+    private static final String MESSAGE_VERROUILLE =
+            "Compte temporairement verrouille. Reessayez dans quelques minutes.";
 
     private final UtilisateurRepository utilisateurRepository;
     private final MotDePasseHasher hasher;
     private final AuditService auditService;
+    private final GestionnaireTransaction gestionnaireTransaction;
     private final Clock clock;
 
     public AuthentificationService(
-            UtilisateurRepository utilisateurRepository, MotDePasseHasher hasher, AuditService auditService) {
-        this(utilisateurRepository, hasher, auditService, Clock.system(ZoneId.systemDefault()));
+            UtilisateurRepository utilisateurRepository,
+            MotDePasseHasher hasher,
+            AuditService auditService,
+            GestionnaireTransaction gestionnaireTransaction) {
+        this(
+                utilisateurRepository,
+                hasher,
+                auditService,
+                gestionnaireTransaction,
+                Clock.system(ZoneId.systemDefault()));
     }
 
     public AuthentificationService(
             UtilisateurRepository utilisateurRepository,
             MotDePasseHasher hasher,
             AuditService auditService,
+            GestionnaireTransaction gestionnaireTransaction,
             Clock clock) {
         this.utilisateurRepository = utilisateurRepository;
         this.hasher = hasher;
         this.auditService = auditService;
+        this.gestionnaireTransaction = gestionnaireTransaction;
         this.clock = clock;
     }
 
@@ -49,73 +71,89 @@ public final class AuthentificationService {
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 
-        Utilisateur utilisateur = utilisateurRepository
+        Utilisateur lu = utilisateurRepository
                 .findByLogin(login.trim())
                 .orElseThrow(() -> new AuthentificationException(MESSAGE_GENERIQUE));
 
-        if (!utilisateur.actif()) {
+        if (!lu.actif()) {
             auditService.journaliser(
-                    utilisateur.id(),
-                    "CONNEXION_REFUSEE",
-                    "UTILISATEUR",
-                    utilisateur.id(),
-                    null,
-                    null,
-                    "Compte inactif.");
+                    lu.id(), "CONNEXION_REFUSEE", "UTILISATEUR", lu.id(), null, null, "Compte inactif.");
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 
         LocalDateTime maintenant = LocalDateTime.now(clock);
-        Utilisateur courant = utilisateur;
-        if (courant.verrouilleJusqua() != null && !courant.estVerrouille(maintenant)) {
-            courant = courant.avecVerrouillageExpire();
-        }
-
-        if (courant.estVerrouille(maintenant)) {
+        if (lu.estVerrouille(maintenant)) {
             auditService.journaliser(
-                    courant.id(),
+                    lu.id(),
                     "CONNEXION_REFUSEE",
                     "UTILISATEUR",
-                    courant.id(),
+                    lu.id(),
                     null,
                     null,
                     "Compte temporairement verrouille.");
-            throw new AuthentificationException("Compte temporairement verrouille. Reessayez dans quelques minutes.");
+            throw new AuthentificationException(MESSAGE_VERROUILLE);
         }
 
         boolean motDePasseValide;
         try {
-            motDePasseValide = hasher.verifier(motDePasse, courant.motDePasseHash());
+            motDePasseValide = hasher.verifier(motDePasse, lu.motDePasseHash());
         } catch (RuntimeException ex) {
             motDePasseValide = false;
         }
 
+        long id = Objects.requireNonNull(lu.id(), "Identifiant utilisateur manquant.");
         if (!motDePasseValide) {
-            Utilisateur apresEchec = courant.avecEchec(maintenant, MAX_TENTATIVES, DUREE_VERROUILLAGE);
-            long id = Objects.requireNonNull(courant.id(), "Identifiant utilisateur manquant.");
-            utilisateurRepository.enregistrerTentativeEchouee(
-                    id, apresEchec.tentatives(), apresEchec.verrouilleJusqua());
-            auditService.journaliser(
-                    courant.id(),
-                    "ECHEC_CONNEXION",
-                    "UTILISATEUR",
-                    courant.id(),
-                    null,
-                    null,
-                    "Mot de passe incorrect.");
+            enregistrerEchec(id, lu.motDePasseHash(), maintenant);
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 
-        long id = Objects.requireNonNull(courant.id(), "Identifiant utilisateur manquant.");
-        if (!utilisateurRepository.enregistrerConnexionReussie(id, maintenant)) {
+        return gestionnaireTransaction.executer(() -> ouvrirSession(id, lu.motDePasseHash()));
+    }
+
+    private void enregistrerEchec(long id, String hashVerifie, LocalDateTime maintenant) {
+        utilisateurRepository.enregistrerTentativeEchouee(
+                id, maintenant, MAX_TENTATIVES, DUREE_VERROUILLAGE, hashVerifie);
+        auditService.journaliser(id, "ECHEC_CONNEXION", "UTILISATEUR", id, null, null, "Mot de passe incorrect.");
+    }
+
+    private Session ouvrirSession(long id, String hashVerifie) {
+        Utilisateur frais =
+                utilisateurRepository.findById(id).orElseThrow(() -> new AuthentificationException(MESSAGE_GENERIQUE));
+        if (!frais.actif()) {
             auditService.journaliser(
                     id, "CONNEXION_REFUSEE", "UTILISATEUR", id, null, null, "Compte desactive pendant la connexion.");
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
-        Utilisateur apresSucces = courant.avecSucces(maintenant);
-        Session session = new Session(apresSucces, Instant.now(clock));
-        auditService.journaliser(
-                session, "CONNEXION", "UTILISATEUR", apresSucces.id(), null, null, "Connexion reussie.");
+        LocalDateTime maintenant = LocalDateTime.now(clock);
+        if (frais.estVerrouille(maintenant)) {
+            auditService.journaliser(
+                    id, "CONNEXION_REFUSEE", "UTILISATEUR", id, null, null, "Compte verrouille pendant la connexion.");
+            throw new AuthentificationException(MESSAGE_VERROUILLE);
+        }
+        if (!Objects.equals(frais.motDePasseHash(), hashVerifie)
+                || !utilisateurRepository.enregistrerConnexionReussie(id, maintenant, hashVerifie)) {
+            auditService.journaliser(
+                    id,
+                    "CONNEXION_REFUSEE",
+                    "UTILISATEUR",
+                    id,
+                    null,
+                    null,
+                    "Mot de passe reinitialise ou compte modifie pendant la connexion.");
+            throw new AuthentificationException(MESSAGE_GENERIQUE);
+        }
+
+        Utilisateur apres =
+                utilisateurRepository.findById(id).orElseThrow(() -> new AuthentificationException(MESSAGE_GENERIQUE));
+        if (!apres.actif() || !Objects.equals(apres.motDePasseHash(), hashVerifie)) {
+            auditService.journaliser(
+                    id, "CONNEXION_REFUSEE", "UTILISATEUR", id, null, null, "Compte modifie pendant la connexion.");
+            throw new AuthentificationException(MESSAGE_GENERIQUE);
+        }
+
+        Instant ouverture = Instant.now(clock);
+        Session session = new Session(apres, ouverture, ouverture.plus(Session.DUREE_VIE));
+        auditService.journaliser(session, "CONNEXION", "UTILISATEUR", apres.id(), null, null, "Connexion reussie.");
         return session;
     }
 

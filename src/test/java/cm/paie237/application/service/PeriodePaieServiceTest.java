@@ -10,6 +10,7 @@ import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
+import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.domain.security.Session;
@@ -50,6 +51,8 @@ class PeriodePaieServiceTest {
     private AuditService auditService;
     private PeriodePaieService service;
     private PaieService paieService;
+    private JdbcUtilisateurRepository utilisateurs;
+    private Utilisateur adminUtilisateur;
     private Session admin;
     private Session comptable;
     private long periodeId;
@@ -59,12 +62,15 @@ class PeriodePaieServiceTest {
     void initialiser() {
         database = new Database(dossier.resolve("periode.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
         new DemoDataSeeder(database).initialiser();
 
         auditService = new AuditService(new JdbcJournalAuditRepository(database));
+        utilisateurs = new JdbcUtilisateurRepository(database);
+        SessionService sessionService = new SessionService(utilisateurs, auditService);
         var periodeRepository = new JdbcPeriodePaieRepository(database);
-        service = new PeriodePaieService(periodeRepository, auditService);
+        service = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
         paieService = new PaieService(
                 periodeRepository,
                 service,
@@ -75,8 +81,7 @@ class PeriodePaieServiceTest {
                 new JdbcReferentielRepository(database),
                 new MoteurPaieStandard());
 
-        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
-        Utilisateur adminUtilisateur = utilisateurs.findByLogin("admin").orElseThrow();
+        adminUtilisateur = utilisateurs.findByLogin("admin").orElseThrow();
         Utilisateur comptableUtilisateur = utilisateurs.findByLogin("comptable").orElseThrow();
         admin = new Session(adminUtilisateur, Instant.now());
         comptable = new Session(comptableUtilisateur, Instant.now());
@@ -133,7 +138,10 @@ class PeriodePaieServiceTest {
         assertThatThrownBy(() -> service.changerStatut(periodeId, StatutPeriode.VALIDEE, comptable))
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("administrateur");
-        assertThat(auditService.lister()).hasSize(auditsAvantRefus);
+        assertThat(auditService.lister()).hasSize(auditsAvantRefus + 1);
+        assertThat(auditService.lister())
+                .extracting(JournalAudit::action)
+                .contains(SessionService.ACTION_SESSION_REFUSEE);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
 
         verifierTransition(StatutPeriode.CALCULEE, StatutPeriode.VALIDEE, admin);
@@ -200,6 +208,63 @@ class PeriodePaieServiceTest {
         assertThatThrownBy(() -> service.changerStatut(9999, StatutPeriode.CALCULEE, admin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("introuvable");
+    }
+
+    @Test
+    void refuseUneSessionExpireeSansChangerLeStatut() {
+        service.changerStatut(periodeId, StatutPeriode.CALCULEE, admin);
+        Session expiree = new Session(
+                adminUtilisateur, Instant.now().minus(Session.DUREE_VIE).minusSeconds(1));
+
+        assertThatThrownBy(() -> service.changerStatut(periodeId, StatutPeriode.VALIDEE, expiree))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("expire");
+
+        assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
+        assertThat(auditService.lister())
+                .extracting(JournalAudit::action)
+                .contains(SessionService.ACTION_SESSION_EXPIREE);
+    }
+
+    @Test
+    void refuseUnAdministrateurRetrogradeDepuisLOuvertureDeSaSession() {
+        Utilisateur adminDeux = utilisateurs.save(
+                new Utilisateur(null, "admin2", "hash", "Admin Deux", Role.ADMIN, true, 0, null, null));
+        long adminDeuxId = Objects.requireNonNull(adminDeux.id(), "Identifiant admin2");
+        Session sessionAdminDeux = new Session(adminDeux, Instant.now());
+        service.changerStatut(periodeId, StatutPeriode.CALCULEE, admin);
+        utilisateurs.changerRole(adminDeuxId, Role.COMPTABLE);
+
+        assertThatThrownBy(() -> service.changerStatut(periodeId, StatutPeriode.VALIDEE, sessionAdminDeux))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("administrateur");
+
+        assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
+    }
+
+    @Test
+    void refuseUnCompteDesactiveDepuisLOuvertureDeSaSession() {
+        service.changerStatut(periodeId, StatutPeriode.CALCULEE, admin);
+        utilisateurs.changerActivation(adminId, false);
+
+        assertThatThrownBy(() -> service.changerStatut(periodeId, StatutPeriode.BROUILLON, admin))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("desactive");
+
+        assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
+    }
+
+    @Test
+    void refuseLeCalculAvecUneSessionExpireeAvantTouteEcriture() {
+        Session expiree = new Session(
+                adminUtilisateur, Instant.now().minus(Session.DUREE_VIE).minusSeconds(1));
+
+        assertThatThrownBy(() -> paieService.calculerPeriode(periodeId, expiree))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("expire");
+
+        assertThat(paieService.bulletinsPeriode(periodeId)).isEmpty();
+        assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.BROUILLON);
     }
 
     private void verifierTransition(StatutPeriode avant, StatutPeriode cible, Session session) {
