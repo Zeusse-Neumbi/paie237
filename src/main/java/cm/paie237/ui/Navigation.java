@@ -4,6 +4,7 @@ import cm.paie237.config.AppConfig;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.controller.DashboardController;
 import cm.paie237.ui.controller.LoginController;
+import cm.paie237.ui.theme.Theme;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Objects;
@@ -16,14 +17,13 @@ import javafx.stage.Stage;
 /** Navigation entre les ecrans et chargement des ressources FXML/CSS. */
 public final class Navigation {
 
-    private static final String CSS = "/cm/paie237/ui/view/paie237.css";
-
     private final Stage stage;
     private final AppConfig config;
 
     public Navigation(Stage stage, AppConfig config) {
         this.stage = stage;
         this.config = config;
+        Theme.chargerPolice();
         stage.setTitle("PAIE 237 - Gestion de la paie");
         stage.setMinWidth(1100);
         stage.setMinHeight(700);
@@ -83,8 +83,7 @@ public final class Navigation {
 
     private void afficher(Parent racine, double largeur, double hauteur) {
         Scene scene = new Scene(racine, largeur, hauteur);
-        URL css = Objects.requireNonNull(getClass().getResource(CSS), "Feuille de style introuvable : " + CSS);
-        scene.getStylesheets().add(css.toExternalForm());
+        Theme.appliquer(scene);
         stage.setScene(scene);
         stage.centerOnScreen();
         stage.show();

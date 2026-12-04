@@ -18,6 +18,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Profil `-Pdist` jpackage et workflow de release Linux/Windows/macOS.
 - Documentation de gouvernance : flux issue -> branche -> PR, gates, versionning,
   plan de route et Project GitHub.
+- Fondation du design system JavaFX : tokens, base et composants CSS, police Inter
+  embarquee, icones Lucide maison, composants reutilisables et galerie de validation
+  (E7.2, #57).
 
 ### Changed
 

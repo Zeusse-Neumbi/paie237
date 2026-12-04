@@ -1,0 +1,70 @@
+/*
+ * PAIE 237 - jetons de design.
+ *
+ * Seule source des couleurs de l'interface. JavaFX ne connait pas les variables
+ * CSS : ces valeurs sont des "looked-up colors" resolues sur la racine de la
+ * scene. Aucun composant ne doit coder une couleur en dur.
+ *
+ * Reference : design/DESIGN.md et docs/ui/design-system.md.
+ */
+.root {
+    /* Couleurs de marque */
+    -cp-navy: #0B2447;
+    -cp-navy-soft: #12325C;
+    -cp-orange: #F28C28;
+    -cp-orange-hover: #E07B1A;
+    -cp-orange-soft: #FFF1DF;
+
+    /* Surfaces */
+    -cp-page: #F5F7FB;
+    -cp-surface: #FFFFFF;
+    -cp-surface-alt: #FAFBFD;
+    -cp-row-hover: #F8FAFC;
+    -cp-kpi-accent: #FFF8EF;
+
+    /* Bordures */
+    -cp-border: #E8EDF5;
+    -cp-border-strong: #CAD7E8;
+    -cp-danger-border: #FCA5A5;
+
+    /* Texte */
+    -cp-text: #0B2447;
+    -cp-muted: #64748B;
+    -cp-muted-light: #94A3B8;
+    -cp-sidebar-muted: #A9C1D3;
+
+    /* Statuts */
+    -cp-success: #15803D;
+    -cp-success-bg: #F0FDF4;
+    -cp-warning: #8B6121;
+    -cp-warning-bg: #FFF7E8;
+    -cp-danger: #B91C1C;
+    -cp-danger-bg: #FEF2F2;
+    -cp-info: #1D4ED8;
+    -cp-info-bg: #EFF6FF;
+    -cp-neutral-bg: #F1F5F9;
+
+    /* Graphiques */
+    -cp-chart-1: #CAD7E8;
+    -cp-chart-2: #F28C28;
+    -cp-chart-3: #15803D;
+    -cp-chart-4: #0B2447;
+
+    /* Focus et calques */
+    -cp-focus: #F28C28;
+    -cp-scrim: rgba(11, 36, 71, 0.45);
+
+    /*
+     * Espacements et formes (documentes ici, appliques en JavaFX) :
+     * space-1 4  | space-2 8  | space-3 12 | space-4 16 | space-5 20
+     * space-6 24 | space-8 32 | space-10 40 | space-12 48
+     * sidebar 236 | topbar 76 | content 32 | card-radius 12
+     * control-radius 8 | control-height 40 | row-height 48
+     * header-height 44 | modal-width 560 | drawer-width 480
+     *
+     * Ombres (dupliquees dans les feuilles concernees, JavaFX n'a pas de
+     * variables d'ombre) :
+     * carte : dropshadow(gaussian, rgba(11,36,71,0.04), 8, 0, 0, 2)
+     * modale : dropshadow(gaussian, rgba(11,36,71,0.18), 48, 0, 0, 24)
+     */
+}
