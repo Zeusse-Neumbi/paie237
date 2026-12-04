@@ -137,3 +137,30 @@ cout employeur       346 350
 - Ne pas stocker un montant decimal en base : les colonnes sont des entiers FCFA.
 - Ne pas exposer les entites de persistance dans l'UI : passer par les DTO.
 - Ne pas affaiblir un test pour faire passer un calcul.
+
+## 7. Invariants Employe et Contrat
+
+Les constructeurs du domaine refusent une fiche incoherente ; les services ne doivent
+jamais compter sur une couche superieure pour rattraper une saisie invalide.
+
+**Employe**
+
+- `matricule`, `nom` et `prenom` sont obligatoires, refuses s'ils sont vides, et
+  normalises par `trim()`.
+- `dateEmbauche` est obligatoire.
+- `nombreEnfants` est superieur ou egal a zero.
+- Un `statut` nul est interprete comme `ACTIF`.
+- `estActif()` est vrai seulement si le statut vaut `ACTIF` et que la fiche n'est pas
+  archivee ; `archiver()` force le statut `SORTI` et le drapeau `archive`.
+
+**Contrat**
+
+- `employeId`, `type`, `dateDebut` et `salaireBase` sont obligatoires.
+- `salaireBase` est strictement positif, arrondi au franc avec `HALF_UP` ; un montant
+  qui s'arrondit a zero FCFA est refuse.
+- `dateFin` est obligatoire pour un CDD ; elle reste facultative pour un CDI et un stage.
+- `dateFin` ne peut jamais preceder `dateDebut` ; une fin le meme jour que le debut est
+  autorisee (contrat d'un jour).
+- `estActifPour(date)` est vrai seulement si le contrat est actif et si
+  `dateDebut <= date <= dateFin`. Les deux bornes sont incluses ; une `dateFin` absente
+  signifie un contrat sans terme.

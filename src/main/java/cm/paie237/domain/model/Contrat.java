@@ -27,6 +27,7 @@ public record Contrat(
         Objects.requireNonNull(type, "Le type de contrat est obligatoire.");
         Objects.requireNonNull(dateDebut, "La date de debut est obligatoire.");
         Objects.requireNonNull(salaireBase, "Le salaire de base est obligatoire.");
+        salaireBase = salaireBase.setScale(0, RoundingMode.HALF_UP);
         if (salaireBase.signum() <= 0) {
             throw new IllegalArgumentException("Le salaire de base doit etre strictement positif.");
         }
@@ -36,7 +37,6 @@ public record Contrat(
         if (type.exigeDateFin() && dateFin == null) {
             throw new IllegalArgumentException("Un contrat CDD doit avoir une date de fin.");
         }
-        salaireBase = salaireBase.setScale(0, RoundingMode.HALF_UP);
     }
 
     public boolean estActifPour(LocalDate date) {
