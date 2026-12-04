@@ -29,6 +29,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.nio.file.Path;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -91,9 +92,19 @@ public final class AppConfig {
         return new AppConfig(database, hasher);
     }
 
+    /**
+     * Le jeu de demonstration est opt-in : il n'est active que si
+     * {@code PAIE237_DEMO} vaut explicitement {@code true}. Une base de production
+     * n'est donc jamais alimentee en donnees fictives par defaut.
+     *
+     * @return {@code true} uniquement si la variable d'environnement demande la demo
+     */
     public static boolean demoActive() {
-        String valeur = System.getenv("PAIE237_DEMO");
-        return valeur == null || !valeur.equalsIgnoreCase("false");
+        return demoActivee(System.getenv("PAIE237_DEMO"));
+    }
+
+    static boolean demoActivee(@Nullable String valeur) {
+        return valeur != null && Boolean.parseBoolean(valeur);
     }
 
     public AuthentificationService authentificationService() {
