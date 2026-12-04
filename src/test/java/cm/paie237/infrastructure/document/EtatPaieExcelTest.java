@@ -185,6 +185,15 @@ class EtatPaieExcelTest {
     }
 
     @Test
+    void refuseUneLigneDontLeBulletinNeCorrespondPasALEmploye() {
+        Employe autre = employe(99L, "MAT-099", "Autre", "Salarie");
+
+        assertThatThrownBy(() -> new LigneEtatPaie(LIGNE_1.bulletin(), autre))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ne correspond pas");
+    }
+
+    @Test
     void refuseUnMontantHorsDeLaPrecisionNumeriqueExacte() {
         Bulletin horsPrecision = new Bulletin(
                 3L,
