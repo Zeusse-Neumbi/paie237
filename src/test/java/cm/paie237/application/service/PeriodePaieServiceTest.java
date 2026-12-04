@@ -8,6 +8,7 @@ import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
@@ -49,6 +50,7 @@ class PeriodePaieServiceTest {
 
     private Database database;
     private AuditService auditService;
+    private JdbcJournalAuditRepository journalAuditRepository;
     private PeriodePaieService service;
     private PaieService paieService;
     private Session admin;
@@ -63,7 +65,8 @@ class PeriodePaieServiceTest {
         new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
         new DemoDataSeeder(database).initialiser();
 
-        auditService = new AuditService(new JdbcJournalAuditRepository(database));
+        journalAuditRepository = new JdbcJournalAuditRepository(database);
+        auditService = new AuditService(journalAuditRepository);
         var periodeRepository = new JdbcPeriodePaieRepository(database);
         service = new PeriodePaieService(periodeRepository, auditService);
         paieService = new PaieService(
@@ -117,21 +120,21 @@ class PeriodePaieServiceTest {
         verifierTransition(StatutPeriode.VALIDEE, StatutPeriode.CLOTUREE, admin);
 
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CLOTUREE);
-        assertThat(auditService.lister()).hasSize(6);
+        assertThat(journal()).hasSize(6);
     }
 
     @ParameterizedTest
     @MethodSource("transitionsInterdites")
     void refuseLesTransitionsInterditesSansRienPersisterNiAuditer(StatutPeriode source, StatutPeriode cible) {
         amenerA(source);
-        int auditsAvant = auditService.lister().size();
+        int auditsAvant = journal().size();
 
         assertThatThrownBy(() -> service.changerStatut(periodeId, cible, admin))
                 .isInstanceOf(DonneesInvalidesException.class)
                 .hasMessageContaining("Transition de periode interdite");
 
         assertThat(service.trouver(periodeId).statut()).isEqualTo(source);
-        assertThat(auditService.lister()).hasSize(auditsAvant);
+        assertThat(journal()).hasSize(auditsAvant);
     }
 
     @Test
@@ -140,11 +143,11 @@ class PeriodePaieServiceTest {
         verifierTransition(StatutPeriode.CALCULEE, StatutPeriode.BROUILLON, comptable);
         verifierTransition(StatutPeriode.BROUILLON, StatutPeriode.CALCULEE, comptable);
 
-        int auditsAvantRefus = auditService.lister().size();
+        int auditsAvantRefus = journal().size();
         assertThatThrownBy(() -> service.changerStatut(periodeId, StatutPeriode.VALIDEE, comptable))
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("administrateur");
-        assertThat(auditService.lister()).hasSize(auditsAvantRefus);
+        assertThat(journal()).hasSize(auditsAvantRefus);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
 
         verifierTransition(StatutPeriode.CALCULEE, StatutPeriode.VALIDEE, admin);
@@ -162,7 +165,7 @@ class PeriodePaieServiceTest {
 
         assertThat(premier.bulletins()).hasSize(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
-        List<JournalAudit> apresPremier = auditService.lister();
+        List<JournalAudit> apresPremier = journal();
         assertThat(apresPremier).hasSize(1);
         verifierEntreeAudit(apresPremier.getFirst(), StatutPeriode.BROUILLON, StatutPeriode.CALCULEE, adminId);
 
@@ -170,7 +173,7 @@ class PeriodePaieServiceTest {
 
         assertThat(second.bulletins()).hasSize(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(StatutPeriode.CALCULEE);
-        List<JournalAudit> apresSecond = auditService.lister();
+        List<JournalAudit> apresSecond = journal();
         assertThat(apresSecond).hasSize(2);
         verifierEntreeAudit(apresSecond.getFirst(), StatutPeriode.CALCULEE, StatutPeriode.CALCULEE, adminId);
     }
@@ -178,13 +181,13 @@ class PeriodePaieServiceTest {
     @Test
     void refuseToutCalculApresClotureSansAuditer() {
         amenerA(StatutPeriode.CLOTUREE);
-        int auditsAvant = auditService.lister().size();
+        int auditsAvant = journal().size();
 
         assertThatThrownBy(() -> paieService.calculerPeriode(periodeId, admin))
                 .isInstanceOf(RegleMetierException.class)
                 .hasMessageContaining("cloturee");
 
-        assertThat(auditService.lister()).hasSize(auditsAvant);
+        assertThat(journal()).hasSize(auditsAvant);
         assertThat(paieService.bulletinsPeriode(periodeId)).isEmpty();
     }
 
@@ -214,13 +217,13 @@ class PeriodePaieServiceTest {
     }
 
     private void verifierTransition(StatutPeriode avant, StatutPeriode cible, Session session) {
-        int auditsAvant = auditService.lister().size();
+        int auditsAvant = journal().size();
 
         PeriodePaie resultat = service.changerStatut(periodeId, cible, session);
 
         assertThat(resultat.statut()).isEqualTo(cible);
         assertThat(service.trouver(periodeId).statut()).isEqualTo(cible);
-        List<JournalAudit> entrees = auditService.lister();
+        List<JournalAudit> entrees = journal();
         assertThat(entrees).hasSize(auditsAvant + 1);
         Long utilisateurAttendu = Objects.requireNonNull(session.utilisateurId(), "Identifiant utilisateur");
         verifierEntreeAudit(entrees.getFirst(), avant, cible, utilisateurAttendu);
@@ -247,6 +250,10 @@ class PeriodePaieServiceTest {
         if (statut == StatutPeriode.CLOTUREE) {
             service.changerStatut(periodeId, StatutPeriode.CLOTUREE, admin);
         }
+    }
+
+    private List<JournalAudit> journal() {
+        return journalAuditRepository.rechercher(FiltreJournalAudit.tous());
     }
 
     private Optional<Long> validePar(long id) {

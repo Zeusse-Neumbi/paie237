@@ -6,10 +6,14 @@ import cm.paie237.domain.security.Session;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Journalisation des operations sensibles, en insertion seule. */
+/**
+ * Journalisation des operations sensibles, en insertion seule.
+ *
+ * <p>La consultation est reservee aux administrateurs et passe par
+ * {@link ConsultationAuditService}.</p>
+ */
 public final class AuditService {
 
     private final JournalAuditRepository repository;
@@ -56,9 +60,5 @@ public final class AuditService {
                 maintenant,
                 System.getProperty("user.name", "poste"),
                 description));
-    }
-
-    public List<JournalAudit> lister() {
-        return repository.findAll();
     }
 }

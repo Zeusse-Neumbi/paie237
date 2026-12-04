@@ -235,8 +235,16 @@ Regles associees :
   creation, modification, changement de role, activation, desactivation et
   reinitialisation de mot de passe. L'audit ne contient jamais de mot de passe en clair
   ni de hash.
-- Cette revalidation de session est propre a la gestion des comptes (#34). TODO #37 :
-  centraliser la revalidation de session pour les autres services, notamment les
-  operations de periode.
+- Le journal d'audit est consultable en lecture seule par un administrateur actif. Les
+  filtres portent sur l'utilisateur (identifiant ou login), l'action, l'entite et son
+  identifiant, ainsi que sur une plage de dates inclusive. La pagination est bornee
+  (1 a 200 lignes, 50 par defaut) et le tri est deterministe : horodatage decroissant,
+  puis identifiant decroissant. Un filtre sans correspondance retourne une liste vide.
+- Aucune operation de mise a jour ou de suppression n'est exposee par le port de
+  consultation : le journal reste en insertion seule, garde par les declencheurs SQLite.
+  Le DTO de consultation ne transporte ni mot de passe ni hash.
+- Cette revalidation de session est locale a la gestion des comptes (#34) et a la
+  consultation du journal (#36). TODO #37 : centraliser la revalidation de session pour
+  les autres services, notamment les operations de periode.
 - La politique de complexite et l'expiration de session relevent de #37 ; ce module
   verifie seulement que le mot de passe fourni n'est pas vide.
