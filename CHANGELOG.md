@@ -32,6 +32,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
+- Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
+  (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
+  totaux derives des bulletins figes et journal d'audit (#31).
 
 ### Changed
 

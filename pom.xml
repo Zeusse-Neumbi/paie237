@@ -24,6 +24,10 @@
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.5.38</logback.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <poi.version>6.0.0</poi.version>
+        <log4j.version>2.26.1</log4j.version>
+        <commons-io.version>2.22.0</commons-io.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
         <jspecify.version>1.0.1</jspecify.version>
 
         <junit.version>5.14.5</junit.version>
@@ -57,6 +61,18 @@
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-api</artifactId>
                 <version>${slf4j.version}</version>
+            </dependency>
+            <!-- POI 6.0.0 declare des versions differentes de commons-io et commons-codec :
+                 on aligne l'arbre sur les versions les plus recentes, utilisees par poi. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>commons-codec</groupId>
+                <artifactId>commons-codec</artifactId>
+                <version>${commons-codec.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -117,6 +133,24 @@
             <groupId>org.slf4j</groupId>
             <artifactId>jcl-over-slf4j</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- Exports Excel (Apache-2.0) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+        <!-- POI journalise via l'API Log4j : le pont route ces logs vers SLF4J/Logback. -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-to-slf4j</artifactId>
+            <version>${log4j.version}</version>
         </dependency>
 
         <!-- Nullabilite explicite (JSpecify / NullAway) -->
@@ -397,6 +431,7 @@
                         <ignoredUnusedDeclaredDependency>org.openjfx:javafx-controls</ignoredUnusedDeclaredDependency>
                         <ignoredUnusedDeclaredDependency>org.openjfx:javafx-fxml</ignoredUnusedDeclaredDependency>
                         <ignoredUnusedDeclaredDependency>org.slf4j:jcl-over-slf4j</ignoredUnusedDeclaredDependency>
+                        <ignoredUnusedDeclaredDependency>org.apache.logging.log4j:log4j-to-slf4j</ignoredUnusedDeclaredDependency>
                     </ignoredUnusedDeclaredDependencies>
                     <ignoredUsedUndeclaredDependencies>
                         <ignoredUsedUndeclaredDependency>org.openjfx:javafx-base</ignoredUsedUndeclaredDependency>
