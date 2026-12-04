@@ -9,7 +9,7 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 ### Added
 
 - Fondation agent-ready : `AGENTS.md`, glossaire paie, recettes, ADR, guide de contribution.
-- Maven Wrapper 3.9.11 et configuration Error Prone.
+- Maven Wrapper 3.9.16 et configuration Error Prone.
 - Gates executables : compilation stricte, Spotless, ArchUnit, JaCoCo, Forbidden APIs,
   analyse des dependances, PIT et packaging.
 - Skills Java reels (awesome-copilot, decebals) avec source et licence.
@@ -32,6 +32,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - CI durcie : gates complets sur PR, matrice Windows/macOS sur `main`, checks requis,
   dependency review, titre Conventional Commits, hook `pre-push`, tags `v*` proteges
   et actions epinglees par SHA.
+- Dependances alignees (JavaFX 21.0.13.1, SQLite JDBC 3.54.1.0, Logback 1.5.38, SLF4J
+  2.0.20, build-helper 3.9.0) et wrapper Maven 3.9.16 ; mises a jour majeures differees.
 
 ### Fixed
 
