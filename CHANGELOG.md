@@ -45,6 +45,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
+- Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
+  (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
+  totaux derives des bulletins figes et journal d'audit (#31).
 
 ### Changed
 
@@ -65,6 +68,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
+  `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
+  `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).
 - Nullabilite explicite des modeles, DTO et adaptateurs JDBC.
 - Encodage, locale et APIs par defaut verrouilles par Forbidden APIs.
 - Version `jpackage` derivee automatiquement de la version Maven.
