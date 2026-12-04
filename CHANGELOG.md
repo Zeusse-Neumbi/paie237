@@ -29,6 +29,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   insensible a la casse et archivage exclu des listes actives (#20).
 - CRUD des elements de paie avec recherche par identifiant et verrouillage des
   ecritures hors periode en brouillon (#26).
+- Cycle de vie complet des periodes : matrice de transitions dans `StatutPeriode`,
+  validation et cloture reservees a `ADMIN`, audit unique par transition, recalcul
+  autorise et persistance de `valide_par` (#27).
 - Generation PDF des bulletins : port domaine, adaptateur Apache PDFBox 3.0.8 avec
   police Inter embarquee, accents francais, pagination et valeurs de reference
   conservees (#30).
@@ -45,6 +48,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   2.0.20, PDFBox 3.0.8, build-helper 3.9.0) et wrapper Maven 3.9.16 ; mises a jour
   majeures differees. `commons-logging` reste interdit : PDFBox passe par
   `jcl-over-slf4j`.
+- PIT couvre aussi `PeriodePaieService`, en plus du moteur de calcul, avec le meme
+  seuil de 90 % (#27).
 
 ### Fixed
 

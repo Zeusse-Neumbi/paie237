@@ -4,6 +4,7 @@ import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** Port de persistance des periodes de paie. */
 public interface PeriodePaieRepository {
@@ -16,5 +17,13 @@ public interface PeriodePaieRepository {
 
     PeriodePaie save(PeriodePaie periode);
 
-    PeriodePaie changerStatut(long id, StatutPeriode statut);
+    /**
+     * Change le statut d'une periode et horodate l'etape atteinte.
+     *
+     * @param id identifiant de la periode
+     * @param statut statut cible
+     * @param validePar utilisateur qui valide, persiste dans {@code valide_par} lorsque le
+     *     statut cible est {@link StatutPeriode#VALIDEE} et efface lors d'un retour en brouillon
+     */
+    PeriodePaie changerStatut(long id, StatutPeriode statut, @Nullable Long validePar);
 }

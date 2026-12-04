@@ -73,13 +73,13 @@ public final class AppConfig {
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
+                periodePaieService,
                 employeRepository,
                 contratRepository,
                 elementRepository,
                 bulletinRepository,
                 referentielRepository,
-                moteurPaie,
-                auditService);
+                moteurPaie);
         GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
         this.bulletinDocumentService = new BulletinDocumentService(
                 bulletinRepository,

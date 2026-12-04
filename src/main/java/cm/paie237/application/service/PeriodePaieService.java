@@ -9,8 +9,15 @@ import cm.paie237.domain.security.Session;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import org.jspecify.annotations.Nullable;
 
-/** Creation et cycle de vie des periodes de paie. */
+/**
+ * Creation et cycle de vie des periodes de paie.
+ *
+ * <p>Chaque changement de statut est verifie par la matrice du domaine
+ * ({@link StatutPeriode#peutTransitionnerVers(StatutPeriode)}), controle par role puis
+ * journalise une seule fois avec le statut avant et apres.</p>
+ */
 public final class PeriodePaieService {
 
     private final PeriodePaieRepository periodeRepository;
@@ -47,28 +54,26 @@ public final class PeriodePaieService {
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
     }
 
-    public PeriodePaie changerStatut(long periodeId, StatutPeriode cible, Session session) {
+    /**
+     * Applique une transition du cycle de vie, verifie le role et journalise l'operation.
+     *
+     * <p>Le calcul d'une periode passe par cette methode avec le statut cible
+     * {@link StatutPeriode#CALCULEE} : le recalcul {@code CALCULEE -> CALCULEE} est autorise
+     * et produit exactement une entree d'audit.</p>
+     */
+    public PeriodePaie changerStatut(long periodeId, StatutPeriode cible, @Nullable Session session) {
         if (session == null) {
             throw new AccesRefuseException("Vous devez etre connecte.");
         }
-        if ((cible == StatutPeriode.VALIDEE || cible == StatutPeriode.CLOTUREE) && !session.estAdministrateur()) {
+        if (cible.exigeAdministrateur() && !session.estAdministrateur()) {
             throw new AccesRefuseException("Seul un administrateur peut valider ou cloturer une periode.");
         }
         PeriodePaie periode = trouver(periodeId);
-        if (periode.estCloturee()) {
-            throw new DonneesInvalidesException("Une periode cloturee ne peut plus changer de statut.");
-        }
         StatutPeriode actuel = periode.statut();
-        boolean autorisee = switch (cible) {
-            case BROUILLON -> actuel == StatutPeriode.CALCULEE;
-            case CALCULEE -> actuel == StatutPeriode.BROUILLON || actuel == StatutPeriode.CALCULEE;
-            case VALIDEE -> actuel == StatutPeriode.CALCULEE;
-            case CLOTUREE -> actuel == StatutPeriode.VALIDEE;
-        };
-        if (!autorisee) {
+        if (!actuel.peutTransitionnerVers(cible)) {
             throw new DonneesInvalidesException("Transition de periode interdite : " + actuel + " vers " + cible + ".");
         }
-        PeriodePaie misAJour = periodeRepository.changerStatut(periodeId, cible);
+        PeriodePaie misAJour = periodeRepository.changerStatut(periodeId, cible, session.utilisateurId());
         auditService.journaliser(
                 session,
                 "CHANGEMENT_STATUT_PERIODE",

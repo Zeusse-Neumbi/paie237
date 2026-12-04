@@ -16,7 +16,7 @@ d'echec, ce qui permet a un agent de s'arreter et de corriger.
 | `forbidden` | `./scripts/gates.sh forbidden` | Bytecode principal | Aucune API interdite |
 | `dependencies` | `./scripts/gates.sh dependencies` | Dependances declarees/utilisees | Aucun probleme |
 | `version` | `./scripts/gates.sh version` | `pom.xml`, `CHANGELOG.md`, tag | Version SNAPSHOT sur main, release sur `release/*`, tag coherent |
-| `mutation` | `./scripts/gates.sh mutation` | `domain.calculation` | Score PIT >= 90 % |
+| `mutation` | `./scripts/gates.sh mutation` | `domain.calculation` et `application.service.PeriodePaieService` | Score PIT >= 90 % |
 | `package` | `./scripts/gates.sh package` | Image jpackage de l'OS courant | `target/dist/` contient un artefact |
 
 ## Agrégats
@@ -66,7 +66,7 @@ L'agent doit :
 | `cross-platform.yml` | `./mvnw -B -ntp clean test` | push `main`, manuel |
 | `pr-title.yml` | regex Conventional Commits | PR |
 | `dependency-review.yml` | `actions/dependency-review-action` | PR |
-| `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, PR calcul, manuel |
+| `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, PR calcul ou cycle de vie periode, manuel |
 | `release.yml` | `./mvnw -B -ntp -Pdist verify` | tag `v*`, manuel |
 
 La CI rejoue les gates et bloque la fusion. La protection de `main`, les checks
