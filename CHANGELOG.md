@@ -25,6 +25,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   rubriques non multiples et validation du taux.
 - CRUD complet des employes : mapping de tous les champs administratifs, recherche
   insensible a la casse et archivage exclu des listes actives (#20).
+- CRUD des elements de paie avec recherche par identifiant et verrouillage des
+  ecritures hors periode en brouillon (#26).
 
 ### Changed
 
