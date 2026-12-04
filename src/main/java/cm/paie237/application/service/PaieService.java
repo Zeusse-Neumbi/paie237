@@ -93,9 +93,9 @@ public final class PaieService {
 
         for (Employe employe : employes) {
             long employeId = idEmploye(employe);
-            Optional<Contrat> contrat = contratRepository.findActifPour(employeId, periode.dateFin());
+            Optional<Contrat> contrat = contratRepository.findEnVigueurPour(employeId, periode.dateFin());
             if (contrat.isEmpty()) {
-                avertissements.add("Aucun contrat actif pour " + employe.matricule() + " a la date du "
+                avertissements.add("Aucun contrat en vigueur pour " + employe.matricule() + " a la date du "
                         + periode.dateFin() + " : employe ignore.");
                 continue;
             }
@@ -133,7 +133,7 @@ public final class PaieService {
         }
 
         if (bulletins.isEmpty()) {
-            throw new RegleMetierException("Aucun bulletin n'a pu etre calcule : verifiez les contrats actifs.");
+            throw new RegleMetierException("Aucun bulletin n'a pu etre calcule : verifiez les contrats en vigueur.");
         }
 
         List<Bulletin> enregistres = bulletinRepository.remplacerPourPeriode(periodeId, bulletins);
