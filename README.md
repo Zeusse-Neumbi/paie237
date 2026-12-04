@@ -22,7 +22,7 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Journal d'audit | Disponible cote persistance et services |
 | Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
 | Packaging natif jpackage (Linux, Windows, macOS) | Disponible via `-Pdist` et la CI |
-| Generation PDF et export Excel | Increment suivant (OpenPDF, Apache POI) |
+| Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
 | CRUD complet de l'interface | Increment suivant |
 
 Le premier increment utilise un adaptateur **JDBC/SQLite** derriere les interfaces de
@@ -164,6 +164,7 @@ src/main/java/cm/paie237
 |   |-- model/                    entites et objets-valeurs metier
 |   |-- calculation/              moteur de paie isole et testable
 |   |-- repository/               ports de persistance
+|   |-- document/                 ports de generation PDF/Excel
 |   |-- security/                 port de hachage et session
 |   `-- exception/                exceptions metier
 |-- application/
@@ -209,7 +210,8 @@ employeur 346 350 FCFA (voir `MoteurPaieStandardTest`).
 
 ## Conventions
 
-- Montants metier : `BigDecimal`, jamais `double` ni `float`.
+- Montants metier : `BigDecimal`, jamais `double` ni `float` (seule exception : la
+  serialisation XLSX exacte documentee dans l'ADR-0005).
 - Base SQLite : montants en entiers FCFA, dates ISO 8601 (`AAAA-MM-JJ`), booleens 0/1.
 - Codes, classes et packages en francais, conformement au rapport et au domaine.
 - Un test par regle de calcul critique ; les tests n'ont besoin ni de JavaFX ni de la base.

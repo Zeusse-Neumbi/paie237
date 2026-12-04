@@ -4,6 +4,7 @@ import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.EmployeService;
+import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
 import cm.paie237.application.service.SessionService;
@@ -11,6 +12,7 @@ import cm.paie237.application.service.UtilisateurService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.document.GenerateurBulletinPdf;
+import cm.paie237.domain.document.GenerateurEtatPaieExcel;
 import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.ElementPaieRepository;
@@ -22,6 +24,7 @@ import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
+import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
@@ -55,6 +58,7 @@ public final class AppConfig {
     private final PaieService paieService;
     private final UtilisateurService utilisateurService;
     private final BulletinDocumentService bulletinDocumentService;
+    private final EtatPaieDocumentService etatPaieDocumentService;
     private final AuditService auditService;
 
     private AppConfig(Database database, MotDePasseHasher hasher) {
@@ -95,6 +99,15 @@ public final class AppConfig {
                 periodeRepository,
                 entrepriseRepository,
                 generateurBulletinPdf,
+                auditService,
+                sessionService);
+        GenerateurEtatPaieExcel generateurEtatPaieExcel = new GenerateurEtatPaieExcelPoi();
+        this.etatPaieDocumentService = new EtatPaieDocumentService(
+                periodeRepository,
+                bulletinRepository,
+                employeRepository,
+                entrepriseRepository,
+                generateurEtatPaieExcel,
                 auditService,
                 sessionService);
     }
@@ -173,6 +186,10 @@ public final class AppConfig {
 
     public BulletinDocumentService bulletinDocumentService() {
         return bulletinDocumentService;
+    }
+
+    public EtatPaieDocumentService etatPaieDocumentService() {
+        return etatPaieDocumentService;
     }
 
     public AuditService auditService() {

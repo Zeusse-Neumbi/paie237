@@ -19,7 +19,8 @@ tests font foi : corriger ce document dans la meme modification.
 | Brut imposable | `BulletinCalcule.brutImposable()` | Assiette de l'IRPP apres application des flags de rubrique. |
 | Base CNPS | `BulletinCalcule.baseCnps()` | `min(brut soumis CNPS, 750 000)` FCFA. |
 | Base CFC | `BulletinCalcule.baseCfc()` | Brut soumis CFC arrondi au millier inferieur. |
-| CNPS salarie | `BulletinCalcule.cotisationsSalarie()` | Pension salariale, 4,20 % de la base CNPS. |
+| Cotisations salariales (CNPS + CFC) | `BulletinCalcule.cotisationsSalarie()` | Pension salariale 4,20 % de la base CNPS + credit foncier 1,00 % de la base CFC. |
+| Total retenues | `Bulletin.totalRetenues()` | Cotisations salariales (CNPS + CFC) + IRPP + CAC + autres retenues. |
 | CFC salarie | `BulletinCalcule.cfcSalarie()` | Credit foncier salarial, 1,00 % de la base CFC. |
 | IRPP | `BulletinCalcule.irpp()` | Impot sur le revenu mensuel, issu du bareme annuel. |
 | CAC | `BulletinCalcule.cac()` | Centimes additionnels communaux, 10 % de l'IRPP. |

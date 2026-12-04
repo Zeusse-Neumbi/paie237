@@ -22,5 +22,8 @@ La paie manipule des taux decimaux, des plafonds et des arrondis reglementaires.
 
 - Les totaux sont exacts et reproductibles.
 - Les tests comparent avec `isEqualByComparingTo`, pas `equals`.
-- Une conversion vers `double` dans l'UI ou un export est interdite.
+- Une conversion vers `double` dans l'UI ou un calcul est interdite.
+- Amendement ADR-0005 : la serialisation XLSX convertit un entier FCFA deja arrondi en
+  `double` exact (valeur absolue inferieure a 2^53) au seul point d'ecriture de la cellule
+  numerique ; aucun calcul de paie ne passe par `double`.
 - Les colonnes monetaires doivent rester des entiers.

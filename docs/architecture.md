@@ -76,6 +76,23 @@ employe, sa periode et l'employeur, puis journalise la generation dans l'audit. 
 tests extraient le texte du PDF et verifient les libelles, les accents et les valeurs de
 reference (300 000 -> net 267 269, cout 346 350).
 
+### Etat des paies Excel
+
+Decision et format : [`docs/adr/0005-export-excel.md`](adr/0005-export-excel.md).
+
+Le port `domain.document.GenerateurEtatPaieExcel` recoit la periode, l'entreprise, une
+liste de `LigneEtatPaie` (bulletin fige + employe) et un `OutputStream`. L'adaptateur
+`infrastructure.document.GenerateurEtatPaieExcelPoi` utilise Apache POI 6.0.0
+(Apache-2.0). Il ecrit une feuille `État des paies` avec les colonnes Matricule, Employe,
+Brut, CNPS, CFC, IRPP, CAC, Autres retenues, Total retenues, Net a payer, Cotisations
+patronales et Cout employeur. Les montants restent numeriques au format FCFA et la ligne
+`TOTAL` additionne les bulletins ; aucun taux n'est code dans l'adaptateur.
+
+`application.service.EtatPaieDocumentService` verifie la session, charge la periode, les
+bulletins, les employes et l'employeur, trie les lignes par matricule, delegue l'ecriture
+puis journalise l'export. Une periode sans bulletin est refusee avec un message
+explicite ; le nom et le chemin du fichier restent a la charge de l'appelant (#33).
+
 ## Persistance
 
 Le premier increment fournit un adaptateur JDBC/SQLite. Les interfaces `domain/repository`
@@ -102,8 +119,8 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Expiration de session apres huit heures. `SessionService` centralise la revalidation :
   expiration, compte actif, role courant et hash inchange depuis l'ouverture. Les
   services sensibles, dont `PeriodePaieService`, `PaieService`, `EmployeService`,
-  `BulletinDocumentService` et `UtilisateurService`, l'utilisent avant toute ecriture ou
-  generation.
+  `BulletinDocumentService`, `EtatPaieDocumentService` et `UtilisateurService`,
+  l'utilisent avant toute ecriture ou generation.
 - Gestion des comptes reservee a un administrateur actif : pour chaque mutation, le
   compte acteur est relu en base dans la transaction et seules les colonnes visees sont
   ecrites.
