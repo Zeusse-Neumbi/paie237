@@ -21,4 +21,22 @@ public record TableauBordDto(
     public boolean estCalculee() {
         return etat.nombreBulletins() > 0;
     }
+
+    /**
+     * Points du graphique : le point de la periode selectionnee n'est expose que
+     * lorsqu'elle est calculee, pour ne jamais afficher une barre a zero trompeuse.
+     *
+     * @return points a dessiner, dans l'ordre chronologique
+     */
+    public List<PointMasseSalarialeDto> pointsGraphique() {
+        if (estCalculee()) {
+            return evolution;
+        }
+        return evolution.stream().filter(point -> !point.courante()).toList();
+    }
+
+    /** Indique si une alerte empeche le calcul de la paie (#62). */
+    public boolean calculBloque() {
+        return alertes.stream().anyMatch(alerte -> alerte.type() == AlerteTableauBordDto.Type.SANS_CONTRAT_ACTIF);
+    }
 }

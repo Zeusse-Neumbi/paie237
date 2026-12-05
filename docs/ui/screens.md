@@ -11,12 +11,15 @@ donnees, actions, etats et criteres d'acceptation. Les captures sont dans
   Elements de paie, Calcul de la paie, Etat des paies, Fiches de paie,
   Parametres), footer, deconnexion.
 - Top bar : titre de l'ecran, selecteur de periode, cloche + badge, utilisateur
-  (nom, role), chevron.
+  (nom, role).
 - Le selecteur de periode est global et toujours visible. Changer de periode
   avec des modifications non enregistrees affiche une confirmation.
 - Le footer affiche "Derniere mise a jour" et "Donnees de demonstration ·
-  FCFA (XAF)" une seule fois.
+  FCFA (XAF)" une seule fois. Le marqueur de demonstration est lu en base
+  (`DEMO_FIXTURE_VERSION`), pas dans l'environnement.
 - La session et le role viennent de `Session` ; aucun selecteur de role.
+- Suivi #37 : brancher l'expiration et la revalidation de session sur le shell
+  lorsque l'API sera livree. Hors perimetre de #60.
 
 ## Etats transverses
 
@@ -79,9 +82,8 @@ retenues, net, alertes, prochaine action.
 1. Eyebrow "VOTRE ESPACE DE TRAVAIL" ; titre "Bonjour {prenom}," ; sous-titre
    "Voici l'essentiel de votre paie de {mois}." ; CTA "Calculer la paie →".
 2. 4 cartes KPI : Employes (effectif actif, "39 actifs · 3 suspendus"), Masse
-   salariale brute (`totalBrut` calcule de la periode), Net a payer (`totalNet`,
-   accent, avec le rappel des retenues), Cout employeur (`totalCoutEmployeur`).
-   Aucune valeur en dur.
+   salariale brute (`totalBrut` calcule de la periode), Total des retenues
+   (`totalRetenues`), Net a payer (`totalNet`, accent). Aucune valeur en dur.
 3. Ligne 2 : graphique 6 mois (2/3), alertes recentes (1/3) avec 3 lignes max
    + "Tout voir".
 4. Ligne 3 : "Votre cycle de paie" (Novembre 2026) + 3 etapes avec "Ouvrir →".
@@ -98,7 +100,7 @@ affichent un etat "Ecran a venir", sans donnee ni action simulee. Etats
 chargement, erreur, periode absente et aucune alerte couverts.
 
 **Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
-calculer, ajouter un employe.
+calculer.
 
 **Etats** : pas de periode, non calcule, chargement, erreur, aucune alerte.
 

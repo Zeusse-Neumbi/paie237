@@ -38,6 +38,9 @@ public final class LoginController {
     private TextField motDePasseVisibleField;
 
     @FXML
+    private Label motDePasseLabel;
+
+    @FXML
     private Button afficherMotDePasseButton;
 
     @FXML
@@ -63,6 +66,9 @@ public final class LoginController {
         loginField.setOnAction(evenement -> onConnexion());
         motDePasseField.setOnAction(evenement -> onConnexion());
         motDePasseVisibleField.setOnAction(evenement -> onConnexion());
+        motDePasseField.setAccessibleText("Mot de passe");
+        motDePasseVisibleField.setAccessibleText("Mot de passe");
+        motDePasseLabel.setLabelFor(motDePasseField);
         masquerErreur();
         masquerMotDePasse();
         Platform.runLater(loginField::requestFocus);
@@ -118,6 +124,7 @@ public final class LoginController {
             motDePasseVisibleField.setManaged(false);
             motDePasseField.setVisible(true);
             motDePasseField.setManaged(true);
+            motDePasseLabel.setLabelFor(motDePasseField);
             afficherMotDePasseButton.setGraphic(new Icon(IconName.OEIL, 18));
             afficherMotDePasseButton.setAccessibleText("Afficher le mot de passe");
             motDePasseField.requestFocus();
@@ -128,6 +135,7 @@ public final class LoginController {
             motDePasseField.setManaged(false);
             motDePasseVisibleField.setVisible(true);
             motDePasseVisibleField.setManaged(true);
+            motDePasseLabel.setLabelFor(motDePasseVisibleField);
             afficherMotDePasseButton.setGraphic(new Icon(IconName.OEIL_BARRE, 18));
             afficherMotDePasseButton.setAccessibleText("Masquer le mot de passe");
             motDePasseVisibleField.requestFocus();

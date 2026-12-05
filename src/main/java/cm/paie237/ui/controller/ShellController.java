@@ -106,15 +106,32 @@ public final class ShellController {
 
     @FXML
     private void initialize() {
-        periodes = new ArrayList<>(config.periodePaieService().lister());
+        periodes = chargerPeriodes();
         periodeCourante = periodes.isEmpty() ? null : periodes.getFirst();
         configurerEntreprise();
         configurerNavigation();
         configurerTopbar();
-        deviseLabel.setText(AppConfig.demoActive() ? "Données de démonstration · FCFA (XAF)" : "FCFA (XAF)");
+        deviseLabel.setText(
+                config.parametreApplicationService().modeDemonstration()
+                        ? "Données de démonstration · FCFA (XAF)"
+                        : "FCFA (XAF)");
         racine.addEventFilter(KeyEvent.KEY_PRESSED, this::gererTouche);
         mettreAJourSelecteur();
         ouvrirRoute(Route.TABLEAU_DE_BORD);
+    }
+
+    /**
+     * Charge les periodes et ouvre la periode courante sur une installation neuve.
+     * Le jeu de demonstration garde son comportement : la liste n'est pas vide et la
+     * periode la plus recente reste selectionnee.
+     */
+    private List<PeriodePaieDto> chargerPeriodes() {
+        List<PeriodePaieDto> disponibles =
+                new ArrayList<>(config.periodePaieService().lister());
+        if (disponibles.isEmpty()) {
+            disponibles.add(PeriodePaieDto.depuis(config.periodePaieService().courante(session)));
+        }
+        return disponibles;
     }
 
     private void configurerEntreprise() {
@@ -179,7 +196,10 @@ public final class ShellController {
         nom.getStyleClass().add("user-name");
         Label role = new Label(libelleRole(session.role()));
         role.getStyleClass().add("user-role");
-        HBox bloc = new HBox(10, avatar, new VBox(1, nom, role));
+        VBox textes = new VBox(1, nom, role);
+        textes.setAlignment(Pos.CENTER_LEFT);
+        textes.setMaxHeight(Region.USE_PREF_SIZE);
+        HBox bloc = new HBox(10, avatar, textes);
         bloc.getStyleClass().add("user-block");
         bloc.setAlignment(Pos.CENTER_LEFT);
         return bloc;
@@ -308,12 +328,12 @@ public final class ShellController {
     }
 
     private void rafraichir() {
-        List<PeriodePaieDto> nouvelles = config.periodePaieService().lister();
+        List<PeriodePaieDto> nouvelles = chargerPeriodes();
         Long selection = periodeCourante == null ? null : periodeCourante.id();
         periodes = nouvelles;
         boolean selectionConservee =
                 selection != null && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
-        periodeCourante = selectionConservee ? periodeCourante : (nouvelles.isEmpty() ? null : nouvelles.getFirst());
+        periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
         mettreAJourSelecteur();
         ouvrirRoute(routeCourante);
     }

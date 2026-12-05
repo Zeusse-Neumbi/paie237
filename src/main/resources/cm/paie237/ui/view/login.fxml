@@ -36,14 +36,16 @@
             </VBox>
 
             <VBox spacing="8">
-                <Label text="Mot de passe" styleClass="field-label" labelFor="$motDePasseField"/>
+                <Label fx:id="motDePasseLabel" text="Mot de passe" styleClass="field-label"
+                       labelFor="$motDePasseField"/>
                 <HBox spacing="8" alignment="CENTER_LEFT">
                     <StackPane HBox.hgrow="ALWAYS">
                         <PasswordField fx:id="motDePasseField" styleClass="field"
-                                       promptText="Votre mot de passe" maxWidth="Infinity"/>
+                                       promptText="Votre mot de passe" accessibleText="Mot de passe"
+                                       maxWidth="Infinity"/>
                         <TextField fx:id="motDePasseVisibleField" styleClass="field"
-                                   promptText="Votre mot de passe" maxWidth="Infinity"
-                                   visible="false" managed="false"/>
+                                   promptText="Votre mot de passe" accessibleText="Mot de passe"
+                                   maxWidth="Infinity" visible="false" managed="false"/>
                     </StackPane>
                     <Button fx:id="afficherMotDePasseButton" onAction="#onAfficherMotDePasse"
                             accessibleText="Afficher le mot de passe">

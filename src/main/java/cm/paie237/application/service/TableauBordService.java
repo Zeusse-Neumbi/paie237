@@ -20,6 +20,7 @@ import cm.paie237.domain.repository.PeriodePaieRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -111,9 +112,12 @@ public final class TableauBordService {
                 CyclePaieDto.depuis(periodeDto));
     }
 
-    /** Construit les six derniers points a partir des bulletins reellement figes. */
+    /** Construit les six derniers points jusqu'a la periode selectionnee incluse. */
     private List<PointMasseSalarialeDto> evolution(PeriodePaieDto courante) {
+        YearMonth limite = YearMonth.of(courante.annee(), courante.mois());
         List<PeriodePaie> periodes = new ArrayList<>(periodeRepository.findAll());
+        periodes.removeIf(
+                periode -> YearMonth.of(periode.annee(), periode.mois()).isAfter(limite));
         periodes.sort(Comparator.comparingInt(PeriodePaie::annee).thenComparingInt(PeriodePaie::mois));
         int debut = Math.max(0, periodes.size() - MOIS_GRAPHIQUE);
         return periodes.subList(debut, periodes.size()).stream()

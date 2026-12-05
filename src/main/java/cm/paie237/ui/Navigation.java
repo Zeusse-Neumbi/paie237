@@ -9,8 +9,10 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.Objects;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 /**
@@ -35,9 +37,10 @@ public final class Navigation {
         this.stage = stage;
         this.config = config;
         Theme.chargerPolice();
+        Rectangle2D ecran = Screen.getPrimary().getVisualBounds();
         stage.setTitle("PAIE 237 - Gestion de la paie");
-        stage.setMinWidth(1180);
-        stage.setMinHeight(720);
+        stage.setMinWidth(Math.min(1180, ecran.getWidth()));
+        stage.setMinHeight(Math.min(720, ecran.getHeight()));
     }
 
     /** Affiche la connexion. */
@@ -76,7 +79,9 @@ public final class Navigation {
     }
 
     private void afficher(Parent racine) {
-        Scene scene = new Scene(racine, LARGEUR_REFERENCE, HAUTEUR_REFERENCE);
+        Rectangle2D ecran = Screen.getPrimary().getVisualBounds();
+        Scene scene = new Scene(
+                racine, Math.min(LARGEUR_REFERENCE, ecran.getWidth()), Math.min(HAUTEUR_REFERENCE, ecran.getHeight()));
         Theme.appliquer(scene);
         stage.setScene(scene);
         stage.centerOnScreen();

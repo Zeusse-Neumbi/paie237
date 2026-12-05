@@ -51,6 +51,20 @@ public final class PeriodePaieService {
                         StatutPeriode.BROUILLON)));
     }
 
+    /**
+     * Variante authentifiee de {@link #courante()} utilisee par le shell lorsqu'aucune
+     * periode n'existe encore. Aucun ecran ne doit creer une periode sans session.
+     *
+     * @param session session ouverte
+     * @return periode du mois courant
+     */
+    public PeriodePaie courante(@Nullable Session session) {
+        if (session == null) {
+            throw new AccesRefuseException("Vous devez etre connecte pour ouvrir la periode courante.");
+        }
+        return courante();
+    }
+
     public PeriodePaie trouver(long id) {
         return periodeRepository
                 .findById(id)

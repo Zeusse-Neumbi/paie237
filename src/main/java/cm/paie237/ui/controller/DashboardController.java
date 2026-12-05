@@ -4,6 +4,7 @@ import cm.paie237.application.dto.AlerteTableauBordDto;
 import cm.paie237.application.dto.CyclePaieDto;
 import cm.paie237.application.dto.EtapeCyclePaieDto;
 import cm.paie237.application.dto.PeriodePaieDto;
+import cm.paie237.application.dto.PointMasseSalarialeDto;
 import cm.paie237.application.dto.ResultatCalculDto;
 import cm.paie237.application.dto.TableauBordDto;
 import cm.paie237.application.service.PaieService;
@@ -200,18 +201,12 @@ public final class DashboardController {
                 donnees,
                 donnees.etat().totalBrut(),
                 "Période " + donnees.periode().libelle());
-        StatCard net = montantCard(
-                "Net à payer",
-                donnees,
-                donnees.etat().totalNet(),
-                donnees.estCalculee()
-                        ? "Retenues : " + MoneyCell.formater(donnees.etat().totalRetenues()) + " FCFA"
-                        : "Aucun bulletin pour " + donnees.periode().libelle());
-        StatCard cout = montantCard(
-                "Coût employeur", donnees, donnees.etat().totalCoutEmployeur(), "Charges patronales incluses");
+        StatCard retenues =
+                montantCard("Total des retenues", donnees, donnees.etat().totalRetenues(), "Cotisations et impôts");
+        StatCard net = montantCard("Net à payer", donnees, donnees.etat().totalNet(), "Après retenues et avances");
         net.setAccent(true);
 
-        List<StatCard> cartes = List.of(effectif, masse, net, cout);
+        List<StatCard> cartes = List.of(effectif, masse, retenues, net);
         GridPane grille = new GridPane();
         grille.setHgap(16);
         grille.setVgap(16);
@@ -276,13 +271,16 @@ public final class DashboardController {
 
         Label titre = new Label("Évolution de la masse salariale");
         titre.getStyleClass().add("card-title");
-        Label sousTitre = new Label("6 derniers mois · montants en FCFA");
+        Label sousTitre = new Label(
+                donnees.estCalculee()
+                        ? "6 derniers mois · montants en FCFA"
+                        : "Mois précédents · " + donnees.periode().libelle() + " : à calculer");
         sousTitre.getStyleClass().add("text-small");
         VBox entete = new VBox(2, titre, sousTitre);
 
-        boolean vide = donnees.evolution().isEmpty()
-                || donnees.evolution().stream()
-                        .allMatch(point -> point.totalBrut().signum() == 0);
+        List<PointMasseSalarialeDto> points = donnees.pointsGraphique();
+        boolean vide = points.isEmpty()
+                || points.stream().allMatch(point -> point.totalBrut().signum() == 0);
         if (vide) {
             EmptyState etatVide = new EmptyState(
                     IconName.ETAT,
@@ -294,14 +292,14 @@ public final class DashboardController {
         }
 
         MiniBarChart graphique = new MiniBarChart();
-        graphique.setDonnees(donnees.evolution().stream()
+        graphique.setDonnees(points.stream()
                 .map(point -> new MiniBarChart.Donnee(point.abrege(), point.totalBrut(), point.courante()))
                 .toList());
-        String premier = donnees.evolution().getFirst().libelle();
-        String dernier = donnees.evolution().getLast().libelle();
+        String premier = points.getFirst().libelle();
+        String dernier = points.getLast().libelle();
         String resume = "Masse salariale de " + premier + " à " + dernier + " : de "
-                + MoneyCell.formater(donnees.evolution().getFirst().totalBrut()) + " à "
-                + MoneyCell.formater(donnees.evolution().getLast().totalBrut()) + " FCFA.";
+                + MoneyCell.formater(points.getFirst().totalBrut()) + " à "
+                + MoneyCell.formater(points.getLast().totalBrut()) + " FCFA.";
         graphique.setResume(resume);
         carte.getChildren().addAll(entete, graphique);
         VBox.setVgrow(graphique, Priority.ALWAYS);
@@ -413,10 +411,14 @@ public final class DashboardController {
             blockersLabel.setText("Période " + libelleStatut(donnees.periode().statut()) + " : le calcul est fermé.");
             blockersLabel.getStyleClass().add("warning-text");
             calculerButton.setDisable(true);
-        } else if (sansContrat > 0) {
-            blockersLabel.setText(sansContrat + " employé(s) sans contrat en vigueur seront ignorés.");
+        } else if (donnees.effectifActif() == 0) {
+            blockersLabel.setText("Aucun employé actif : le calcul est impossible.");
             blockersLabel.getStyleClass().add("danger-text");
-            calculerButton.setDisable(false);
+            calculerButton.setDisable(true);
+        } else if (donnees.calculBloque()) {
+            blockersLabel.setText("Calcul bloqué : " + sansContrat + " employé(s) sans contrat en vigueur.");
+            blockersLabel.getStyleClass().add("danger-text");
+            calculerButton.setDisable(true);
         } else if (!donnees.alertes().isEmpty()) {
             blockersLabel.setText(donnees.alertes().size() + " alerte(s) à contrôler avant le calcul.");
             blockersLabel.getStyleClass().add("warning-text");
@@ -433,11 +435,10 @@ public final class DashboardController {
         messageHost.getChildren().clear();
         if (messageSucces != null) {
             afficherMessage(Banner.Variante.SUCCES, messageSucces);
-        } else if (donnees.alertes().stream()
-                .anyMatch(alerte -> alerte.type() == AlerteTableauBordDto.Type.SANS_CONTRAT_ACTIF)) {
+        } else if (donnees.calculBloque()) {
             Banner avertissement = new Banner(
                     Banner.Variante.AVERTISSEMENT,
-                    "Des employés actifs n'ont aucun contrat en vigueur : ils seront ignorés lors du calcul.");
+                    "Des employés actifs n'ont aucun contrat en vigueur : le calcul est bloqué jusqu'à régularisation.");
             avertissement.setFermable(false);
             avertissement.setAction("Consulter les alertes", () -> navigateur.accept(Route.EMPLOYES));
             messageHost.getChildren().add(avertissement);

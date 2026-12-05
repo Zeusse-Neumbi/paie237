@@ -11,11 +11,13 @@ import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.application.dto.PointMasseSalarialeDto;
 import cm.paie237.application.dto.TableauBordDto;
 import cm.paie237.config.AppConfig;
+import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
+import cm.paie237.domain.security.Session;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
@@ -62,6 +64,8 @@ class TableauBordServiceTest {
             assertThat(dto.etat().totalBrut().subtract(dto.etat().totalRetenues()))
                     .isEqualByComparingTo(dto.etat().totalNet());
             assertThat(dto.estCalculee()).isTrue();
+            assertThat(dto.pointsGraphique()).isEqualTo(dto.evolution());
+            assertThat(dto.calculBloque()).isFalse();
             assertThat(dto.cycle().statut()).isEqualTo(StatutPeriode.CALCULEE);
             assertThat(dto.cycle().calculable()).isTrue();
             assertThat(dto.cycle().etapes())
@@ -110,6 +114,82 @@ class TableauBordServiceTest {
                         .isEqualByComparingTo(
                                 config.paieService().etatPeriode(id).totalBrut());
             }
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void ancreLaFenetreDuGraphiqueSurLaPeriodeSelectionnee() {
+        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-fenetre.db"), true);
+        try {
+            JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
+            periodes.save(new PeriodePaie(
+                    null, 2026, 5, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31), StatutPeriode.CLOTUREE));
+            long octobre = periodeId(config.database(), 2026, 10);
+
+            TableauBordDto dto = service(config.database()).charger(octobre);
+
+            assertThat(dto.evolution())
+                    .extracting(PointMasseSalarialeDto::libelle)
+                    .containsExactly(
+                            "mai 2026", "juin 2026", "juillet 2026", "aout 2026", "septembre 2026", "octobre 2026");
+            assertThat(dto.evolution()).noneMatch(point -> point.mois() == 11);
+            assertThat(dto.evolution().getLast().courante()).isTrue();
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void masqueLePointCourantNonCalculeSansAfficherDeFauxZero() {
+        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-a-calculer.db"), true);
+        try {
+            JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
+            long decembre = Objects.requireNonNull(periodes.save(new PeriodePaie(
+                            null,
+                            2026,
+                            12,
+                            LocalDate.of(2026, 12, 1),
+                            LocalDate.of(2026, 12, 31),
+                            StatutPeriode.BROUILLON))
+                    .id());
+
+            TableauBordDto dto = service(config.database()).charger(decembre);
+
+            assertThat(dto.estCalculee()).isFalse();
+            assertThat(dto.evolution()).hasSize(TableauBordService.MOIS_GRAPHIQUE);
+            assertThat(dto.evolution().getLast().courante()).isTrue();
+            assertThat(dto.evolution().getLast().totalBrut()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(dto.pointsGraphique())
+                    .hasSize(5)
+                    .noneMatch(PointMasseSalarialeDto::courante)
+                    .allMatch(point -> point.totalBrut().signum() > 0);
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void ouvreLaPeriodeCouranteQuandAucuneNExisteAvecUneSession() {
+        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-periode-courante.db"), false);
+        try {
+            Session session = config.authentificationService().connecter("admin", "Admin@237");
+            PeriodePaieService periodes = new PeriodePaieService(
+                    new JdbcPeriodePaieRepository(config.database()),
+                    new AuditService(new JdbcJournalAuditRepository(config.database())),
+                    HORLOGE);
+
+            assertThat(periodes.lister()).isEmpty();
+            PeriodePaie courante = periodes.courante(session);
+            assertThat(courante.id()).isNotNull();
+            assertThat(courante.annee()).isEqualTo(2026);
+            assertThat(courante.mois()).isEqualTo(12);
+            assertThat(courante.statut()).isEqualTo(StatutPeriode.BROUILLON);
+            assertThat(periodes.lister()).hasSize(1);
+            assertThatThrownBy(() -> periodes.courante(null))
+                    .isInstanceOf(AccesRefuseException.class)
+                    .hasMessageContaining("connecte");
         } finally {
             config.fermer();
         }
@@ -167,6 +247,7 @@ class TableauBordServiceTest {
             assertThat(dto.alertes().getFirst().matricule()).isEqualTo("MAT-0001");
             assertThat(dto.alertes().getFirst().gravite()).isEqualTo(AlerteTableauBordDto.Gravite.DANGER);
             assertThat(dto.alertes().getFirst().description()).contains("novembre 2026");
+            assertThat(dto.calculBloque()).isTrue();
         } finally {
             config.fermer();
         }
