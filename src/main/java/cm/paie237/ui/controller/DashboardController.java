@@ -9,6 +9,7 @@ import cm.paie237.application.dto.ResultatCalculDto;
 import cm.paie237.application.dto.TableauBordDto;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.TableauBordService;
+import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.Route;
@@ -53,6 +54,7 @@ public final class DashboardController {
     private final Consumer<Route> navigateur;
     private final IntConsumer surNombreAlertes;
     private final Runnable surChargement;
+    private final Runnable surSessionExpiree;
 
     @FXML
     private Label bonjourLabel;
@@ -89,7 +91,8 @@ public final class DashboardController {
             PaieService paieService,
             Consumer<Route> navigateur,
             IntConsumer surNombreAlertes,
-            Runnable surChargement) {
+            Runnable surChargement,
+            Runnable surSessionExpiree) {
         this.session = session;
         this.periode = periode;
         this.tableauBordService = tableauBordService;
@@ -97,6 +100,7 @@ public final class DashboardController {
         this.navigateur = navigateur;
         this.surNombreAlertes = surNombreAlertes;
         this.surChargement = surChargement;
+        this.surSessionExpiree = surSessionExpiree;
     }
 
     @FXML
@@ -139,6 +143,10 @@ public final class DashboardController {
             calculerButton.setDisable(!periode.accepteCalcul());
             calculerButton.setText("Calculer la paie");
             Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                surSessionExpiree.run();
+                return;
+            }
             afficherMessage(
                     Banner.Variante.DANGER,
                     "Le calcul n'a pas pu aboutir. "
@@ -162,7 +170,7 @@ public final class DashboardController {
         Task<TableauBordDto> tache = new Task<>() {
             @Override
             protected TableauBordDto call() {
-                return tableauBordService.charger(periodeId);
+                return tableauBordService.charger(periodeId, session);
             }
         };
         tache.setOnSucceeded(evenement -> {
@@ -171,7 +179,12 @@ public final class DashboardController {
         });
         tache.setOnFailed(evenement -> {
             chargementEnCours = false;
-            afficherErreur(tache.getException());
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                surSessionExpiree.run();
+                return;
+            }
+            afficherErreur(erreur);
         });
         demarrer(tache, "tableau-bord-paie237");
     }

@@ -21,7 +21,8 @@ class JdbcEntrepriseRepositoryTest {
     void chargeLEntrepriseInitiale() {
         Database database = new Database(dossier.resolve("entreprise.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
 
         Optional<Entreprise> entreprise = new JdbcEntrepriseRepository(database).charger();
 

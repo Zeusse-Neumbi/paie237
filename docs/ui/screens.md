@@ -18,8 +18,8 @@ donnees, actions, etats et criteres d'acceptation. Les captures sont dans
   FCFA (XAF)" une seule fois. Le marqueur de demonstration est lu en base
   (`DEMO_FIXTURE_VERSION`), pas dans l'environnement.
 - La session et le role viennent de `Session` ; aucun selecteur de role.
-- Suivi #37 : brancher l'expiration et la revalidation de session sur le shell
-  lorsque l'API sera livree. Hors perimetre de #60.
+- Le shell et le tableau de bord revalident la session via `SessionService` et
+  reviennent a la connexion si elle expire ou si le compte est desactive (#37).
 
 ## Etats transverses
 

@@ -3,6 +3,7 @@ package cm.paie237.ui.controller;
 import cm.paie237.application.dto.EntrepriseDto;
 import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.config.AppConfig;
+import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
@@ -127,7 +128,7 @@ public final class ShellController {
      */
     private List<PeriodePaieDto> chargerPeriodes() {
         List<PeriodePaieDto> disponibles =
-                new ArrayList<>(config.periodePaieService().lister());
+                new ArrayList<>(config.periodePaieService().lister(session));
         if (disponibles.isEmpty()) {
             disponibles.add(PeriodePaieDto.depuis(config.periodePaieService().courante(session)));
         }
@@ -270,7 +271,8 @@ public final class ShellController {
                 config.paieService(),
                 this::ouvrirRoute,
                 this::mettreAJourAlertes,
-                this::mettreAJourDate);
+                this::mettreAJourDate,
+                this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
     }
 
@@ -328,14 +330,19 @@ public final class ShellController {
     }
 
     private void rafraichir() {
-        List<PeriodePaieDto> nouvelles = chargerPeriodes();
-        Long selection = periodeCourante == null ? null : periodeCourante.id();
-        periodes = nouvelles;
-        boolean selectionConservee =
-                selection != null && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
-        periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
-        mettreAJourSelecteur();
-        ouvrirRoute(routeCourante);
+        try {
+            List<PeriodePaieDto> nouvelles = chargerPeriodes();
+            Long selection = periodeCourante == null ? null : periodeCourante.id();
+            periodes = nouvelles;
+            boolean selectionConservee = selection != null
+                    && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
+            periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
+            mettreAJourSelecteur();
+            ouvrirRoute(routeCourante);
+        } catch (AccesRefuseException ex) {
+            LOG.warn("Session invalide pendant l'actualisation : retour a la connexion.");
+            retourConnexion();
+        }
     }
 
     private void gererTouche(KeyEvent evenement) {
@@ -361,6 +368,10 @@ public final class ShellController {
 
     private void seDeconnecter() {
         config.authentificationService().deconnecter(session);
+        navigation.afficherConnexion();
+    }
+
+    private void retourConnexion() {
         navigation.afficherConnexion();
     }
 

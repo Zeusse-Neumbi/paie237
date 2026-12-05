@@ -55,6 +55,15 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (CNPS manquant, CDD a moins de 30 jours, employe actif sans contrat) ; `PeriodePaieService`
   expose la liste des periodes. Le tableau de bord affiche chargement, erreur, periode
   non calculee et absence de periode sans montant invente.
+- Politique de mot de passe : 12 caracteres minimum, majuscule, minuscule, chiffre,
+  caractere special et limite BCrypt de 72 octets UTF-8, appliquee a la creation et a
+  la reinitialisation avec `MotDePasseInvalideException` (#37).
+- Sessions expirant apres huit heures et controle central `SessionService` : expiration,
+  compte actif, role courant et hash inchange sont revalides en base avant toute
+  operation sensible, notamment les periodes et la gestion des comptes (#37).
+- Tests de course sur la connexion : echecs concurrents, reinitialisation ou
+  desactivation pendant une verification, reconstruction de session depuis l'etat frais
+  (#37).
 - Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
   (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
   totaux derives des bulletins figes et journal d'audit (#31).
@@ -75,6 +84,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   `jcl-over-slf4j`.
 - PIT couvre aussi `PeriodePaieService`, en plus du moteur de calcul, avec le meme
   seuil de 90 % (#27).
+- Les comptes initiaux ne sont plus crees avec un mot de passe par defaut : le bootstrap
+  exige `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` et la politique de mot
+  de passe (#37).
 
 ### Fixed
 
@@ -88,3 +100,27 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - La paie d'une periode historique retrouve desormais un contrat cloture : la recherche
   par date ne filtre plus sur le drapeau `actif`.
 - Mise a jour et archivage d'un employe inconnu refuses explicitement.
+- Compteur d'echecs de connexion incremente atomiquement, sous condition du hash verifie
+  et d'un compte actif : les tentatives paralleles ne contournent plus le verrouillage et
+  un echec calcule avant une reinitialisation ne reverrouille plus le compte (#37).
+- La connexion reussie relit le compte, son role et son hash dans la transaction finale :
+  une reinitialisation ou une desactivation concurrente ne laisse plus passer une session
+  obsolete (#37).
+- Le calcul d'une periode est atomique : relecture du statut, revalidation de session,
+  remplacement des bulletins, changement de statut et audit partagent une seule
+  transaction `BEGIN IMMEDIATE` ; un refus ne laisse aucun bulletin ni statut modifie.
+- La revalidation de calcul est faite avant la transaction (audit de refus persistant)
+  puis a nouveau dans la transaction ; un refus final est re-audite apres le rollback,
+  sur une connexion independante, avec exactement une entree.
+- Les lectures de periodes, bulletins, etats de paie et listes d'employes exigent une
+  session revalidee ; une session expiree, desactivee ou dont le role a change est
+  refusee.
+- La politique de mot de passe compte les points de code Unicode et refuse espaces,
+  espaces insecables, controles et formats comme caractere special ; la borne des 72
+  octets UTF-8 et la duree de vie maximale de session sont strictes.
+- Les anciens comptes de demonstration `admin`/`comptable` sont neutralises au bootstrap :
+  reinitialisation et reactivation si un nouveau mot de passe est fourni, sinon
+  desactivation avec hash inutilisable et audit idempotent. Un compte inactif redevient
+  actif lors d'une reinitialisation explicite.
+- Un login vide ou inconnu produit une entree d'audit `ECHEC_CONNEXION` generique, sans
+  reveler l'existence du compte.

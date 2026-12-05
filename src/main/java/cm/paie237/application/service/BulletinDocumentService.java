@@ -1,7 +1,6 @@
 package cm.paie237.application.service;
 
 import cm.paie237.domain.document.GenerateurBulletinPdf;
-import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
@@ -33,6 +32,7 @@ public final class BulletinDocumentService {
     private final EntrepriseRepository entrepriseRepository;
     private final GenerateurBulletinPdf generateur;
     private final AuditService auditService;
+    private final SessionService sessionService;
 
     public BulletinDocumentService(
             BulletinRepository bulletinRepository,
@@ -40,13 +40,15 @@ public final class BulletinDocumentService {
             PeriodePaieRepository periodeRepository,
             EntrepriseRepository entrepriseRepository,
             GenerateurBulletinPdf generateur,
-            AuditService auditService) {
+            AuditService auditService,
+            SessionService sessionService) {
         this.bulletinRepository = bulletinRepository;
         this.employeRepository = employeRepository;
         this.periodeRepository = periodeRepository;
         this.entrepriseRepository = entrepriseRepository;
         this.generateur = generateur;
         this.auditService = auditService;
+        this.sessionService = sessionService;
     }
 
     /**
@@ -58,9 +60,7 @@ public final class BulletinDocumentService {
      * @param sortie flux de destination, non ferme par le service
      */
     public void genererPdf(long employeId, long periodeId, Session session, OutputStream sortie) {
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour generer un bulletin.");
-        }
+        sessionService.revalider(session);
         Bulletin bulletin = bulletinRepository
                 .findByEmployeEtPeriode(employeId, periodeId)
                 .orElseThrow(() ->

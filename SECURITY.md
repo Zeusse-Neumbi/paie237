@@ -26,6 +26,13 @@ L'application manipule des donnees de paie. Pour tout test ou reproduction :
 ## Bonnes pratiques du depot
 
 - BCrypt cout 12 pour les mots de passe, jamais de stockage en clair.
-- Journal d'audit en insertion seule.
+- Politique : 12 caracteres minimum, majuscule, minuscule, chiffre et caractere special,
+  72 octets UTF-8 maximum ; appliquee a la creation et a la reinitialisation.
+- Session expiree apres 8 heures et revalidee en base avant toute operation sensible.
+- Verrouillage atomique apres cinq echecs ; une reinitialisation ou une desactivation
+  concurrente ne peut pas etre contournee par une connexion en cours.
+- Aucun compte ni mot de passe par defaut : bootstrap uniquement par
+  `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD`, puis changement obligatoire.
+- Journal d'audit en insertion seule, sans mot de passe ni hash.
 - `PreparedStatement` uniquement.
 - Secrets uniquement par variables d'environnement, jamais dans le depot.

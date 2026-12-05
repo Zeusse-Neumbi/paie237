@@ -2,7 +2,6 @@ package cm.paie237.application.service;
 
 import cm.paie237.application.dto.NouvelUtilisateurDto;
 import cm.paie237.application.dto.UtilisateurDto;
-import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Role;
@@ -10,6 +9,7 @@ import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
+import cm.paie237.domain.security.PolitiqueMotDePasse;
 import cm.paie237.domain.security.Session;
 import java.util.List;
 import java.util.Objects;
@@ -20,39 +20,38 @@ import org.jspecify.annotations.Nullable;
  * Cas d'usage d'administration des comptes : creation, consultation, modification,
  * changement de role, activation et reinitialisation de mot de passe.
  *
- * <p>Chaque operation est reservee a un administrateur actif. Pour les mutations, le
- * compte acteur est relu en base dans la transaction avant l'ecriture, puis la mutation
- * ciblee et son entree d'audit sont validees ensemble : un echec d'audit annule la
- * mutation. Les mises a jour ne touchent que les colonnes visees, jamais une ligne
- * complete chargee avant un hachage BCrypt.</p>
- *
- * <p>Cette revalidation de session est locale a la gestion des comptes. TODO #37 :
- * centraliser la revalidation pour les autres services, notamment les operations de
- * periode.</p>
+ * <p>Chaque operation est reservee a un administrateur actif. Le controle passe par
+ * {@link SessionService}, qui revalide l'expiration, l'activation, le role courant et
+ * l'absence de reinitialisation depuis l'ouverture. Pour les mutations, cette
+ * revalidation, la mutation ciblee et son entree d'audit sont validees ensemble : un echec
+ * d'audit annule la mutation. Les mises a jour ne touchent que les colonnes visees, jamais
+ * une ligne complete chargee avant un hachage BCrypt.</p>
  */
 public final class UtilisateurService {
 
-    private static final String MESSAGE_ADMIN = "Seul un administrateur actif peut gerer les utilisateurs.";
     private static final String ENTITE = "UTILISATEUR";
 
     private final UtilisateurRepository utilisateurRepository;
     private final MotDePasseHasher hasher;
     private final AuditService auditService;
     private final GestionnaireTransaction gestionnaireTransaction;
+    private final SessionService sessionService;
 
     public UtilisateurService(
             UtilisateurRepository utilisateurRepository,
             MotDePasseHasher hasher,
             AuditService auditService,
-            GestionnaireTransaction gestionnaireTransaction) {
+            GestionnaireTransaction gestionnaireTransaction,
+            SessionService sessionService) {
         this.utilisateurRepository = utilisateurRepository;
         this.hasher = hasher;
         this.auditService = auditService;
         this.gestionnaireTransaction = gestionnaireTransaction;
+        this.sessionService = sessionService;
     }
 
     public UtilisateurDto creer(NouvelUtilisateurDto dto, @Nullable Session session) {
-        verifierAdministrateur(session);
+        sessionService.revaliderAdministrateur(session);
         if (dto == null) {
             throw new DonneesInvalidesException("Les donnees de l'utilisateur sont obligatoires.");
         }
@@ -61,12 +60,12 @@ public final class UtilisateurService {
         if (dto.role() == null) {
             throw new DonneesInvalidesException("Le role est obligatoire.");
         }
-        validerMotDePasse(dto.motDePasse());
+        PolitiqueMotDePasse.verifier(dto.motDePasse());
         verifierLoginDisponible(login, null);
         String hash = hasher.hacher(dto.motDePasse());
 
         return gestionnaireTransaction.executer(() -> {
-            verifierAdministrateur(session);
+            sessionService.revaliderAdministrateur(session);
             verifierLoginDisponible(login, null);
             Utilisateur utilisateur = new Utilisateur(null, login, hash, nomComplet, dto.role(), true, 0, null, null);
             Utilisateur enregistre = utilisateurRepository.save(utilisateur);
@@ -84,20 +83,21 @@ public final class UtilisateurService {
     }
 
     public List<UtilisateurDto> lister(@Nullable Session session) {
-        verifierAdministrateur(session);
+        sessionService.revaliderAdministrateur(session);
         return utilisateurRepository.findAll().stream()
                 .map(UtilisateurDto::depuis)
                 .toList();
     }
 
     public UtilisateurDto trouver(long id, @Nullable Session session) {
-        verifierAdministrateur(session);
+        sessionService.revaliderAdministrateur(session);
         return UtilisateurDto.depuis(charger(id));
     }
 
     public UtilisateurDto modifier(long id, String login, String nomComplet, @Nullable Session session) {
+        sessionService.revaliderAdministrateur(session);
         return gestionnaireTransaction.executer(() -> {
-            verifierAdministrateur(session);
+            sessionService.revaliderAdministrateur(session);
             Utilisateur cible = charger(id);
             String loginNormalise = normaliser(login, "Le login est obligatoire.");
             String nomNormalise = normaliser(nomComplet, "Le nom complet est obligatoire.");
@@ -117,8 +117,9 @@ public final class UtilisateurService {
     }
 
     public UtilisateurDto changerRole(long id, Role role, @Nullable Session session) {
+        sessionService.revaliderAdministrateur(session);
         return gestionnaireTransaction.executer(() -> {
-            verifierAdministrateur(session);
+            sessionService.revaliderAdministrateur(session);
             if (role == null) {
                 throw new DonneesInvalidesException("Le role est obligatoire.");
             }
@@ -155,13 +156,13 @@ public final class UtilisateurService {
     }
 
     public void reinitialiserMotDePasse(long id, String nouveauMotDePasse, @Nullable Session session) {
-        verifierAdministrateur(session);
+        sessionService.revaliderAdministrateur(session);
         charger(id);
-        validerMotDePasse(nouveauMotDePasse);
+        PolitiqueMotDePasse.verifier(nouveauMotDePasse);
         String hash = hasher.hacher(nouveauMotDePasse);
 
         gestionnaireTransaction.executer(() -> {
-            verifierAdministrateur(session);
+            sessionService.revaliderAdministrateur(session);
             Utilisateur cible = charger(id);
             utilisateurRepository.reinitialiserMotDePasse(id, hash);
             auditService.journaliser(
@@ -177,8 +178,9 @@ public final class UtilisateurService {
     }
 
     private UtilisateurDto changerActivation(long id, boolean actif, @Nullable Session session) {
+        sessionService.revaliderAdministrateur(session);
         return gestionnaireTransaction.executer(() -> {
-            verifierAdministrateur(session);
+            sessionService.revaliderAdministrateur(session);
             Utilisateur cible = charger(id);
             if (cible.actif() == actif) {
                 return UtilisateurDto.depuis(cible);
@@ -203,25 +205,6 @@ public final class UtilisateurService {
         });
     }
 
-    /**
-     * Relit le compte de la session en base : un compte desactive ou retrograde ne peut
-     * plus administrer les utilisateurs, meme si sa session en memoire est obsolete.
-     */
-    private void verifierAdministrateur(@Nullable Session session) {
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour gerer les utilisateurs.");
-        }
-        Long idSession = session.utilisateurId();
-        if (idSession == null) {
-            throw new AccesRefuseException(MESSAGE_ADMIN);
-        }
-        Utilisateur courant =
-                utilisateurRepository.findById(idSession).orElseThrow(() -> new AccesRefuseException(MESSAGE_ADMIN));
-        if (!courant.actif() || !courant.role().estAdministrateur()) {
-            throw new AccesRefuseException(MESSAGE_ADMIN);
-        }
-    }
-
     private Utilisateur charger(long id) {
         return utilisateurRepository
                 .findById(id)
@@ -244,12 +227,5 @@ public final class UtilisateurService {
             throw new DonneesInvalidesException(message);
         }
         return valeur.trim();
-    }
-
-    /** Seule la presence d'un mot de passe est verifiee ici ; la politique releve de #37. */
-    private static void validerMotDePasse(@Nullable String motDePasse) {
-        if (motDePasse == null || motDePasse.isBlank()) {
-            throw new DonneesInvalidesException("Le mot de passe est obligatoire.");
-        }
     }
 }

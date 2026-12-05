@@ -25,6 +25,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -40,18 +41,20 @@ import org.junit.jupiter.api.io.TempDir;
 class TableauBordServiceTest {
 
     private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-12-04T08:00:00Z"), ZoneOffset.UTC);
+    private static final String ADMIN = "Admin@237!2026";
+    private static final String COMPTABLE = "Comptable@237!2026";
 
     @TempDir
     Path dossier;
 
     @Test
     void agregeLesKpisEtLeCycleDeNovembreDepuisLesBulletins() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord.db"), true);
+        AppConfig config = creer("tableau-bord.db", true);
         try {
             long periodeId = periodeId(config.database(), 2026, 11);
-            EtatPaieDto attendu = config.paieService().etatPeriode(periodeId);
+            EtatPaieDto attendu = config.paieService().etatPeriode(periodeId, session(config));
 
-            TableauBordDto dto = service(config.database()).charger(periodeId);
+            TableauBordDto dto = charger(config, periodeId);
 
             assertThat(dto.effectifActif()).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
             assertThat(dto.effectifSuspendu()).isEqualTo(3);
@@ -81,14 +84,14 @@ class TableauBordServiceTest {
 
     @Test
     void afficheLesSixDerniersMoisReellementCalculesDansLOrdre() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-evolution.db"), true);
+        AppConfig config = creer("tableau-bord-evolution.db", true);
         try {
             JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
             periodes.save(new PeriodePaie(
                     null, 2026, 5, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31), StatutPeriode.CLOTUREE));
             long periodeId = periodeId(config.database(), 2026, 11);
 
-            TableauBordDto dto = service(config.database()).charger(periodeId);
+            TableauBordDto dto = charger(config, periodeId);
 
             assertThat(dto.evolution()).hasSize(TableauBordService.MOIS_GRAPHIQUE);
             assertThat(dto.evolution())
@@ -107,12 +110,13 @@ class TableauBordServiceTest {
             assertThat(dto.evolution().getFirst().courante()).isFalse();
             assertThat(dto.evolution().getLast().courante()).isTrue();
 
+            Session session = session(config);
             for (PointMasseSalarialeDto point : dto.evolution()) {
                 long id = periodeId(config.database(), point.annee(), point.mois());
                 assertThat(point.totalBrut())
                         .as(point.libelle())
                         .isEqualByComparingTo(
-                                config.paieService().etatPeriode(id).totalBrut());
+                                config.paieService().etatPeriode(id, session).totalBrut());
             }
         } finally {
             config.fermer();
@@ -121,14 +125,14 @@ class TableauBordServiceTest {
 
     @Test
     void ancreLaFenetreDuGraphiqueSurLaPeriodeSelectionnee() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-fenetre.db"), true);
+        AppConfig config = creer("tableau-bord-fenetre.db", true);
         try {
             JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
             periodes.save(new PeriodePaie(
                     null, 2026, 5, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31), StatutPeriode.CLOTUREE));
             long octobre = periodeId(config.database(), 2026, 10);
 
-            TableauBordDto dto = service(config.database()).charger(octobre);
+            TableauBordDto dto = charger(config, octobre);
 
             assertThat(dto.evolution())
                     .extracting(PointMasseSalarialeDto::libelle)
@@ -143,7 +147,7 @@ class TableauBordServiceTest {
 
     @Test
     void masqueLePointCourantNonCalculeSansAfficherDeFauxZero() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-a-calculer.db"), true);
+        AppConfig config = creer("tableau-bord-a-calculer.db", true);
         try {
             JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
             long decembre = Objects.requireNonNull(periodes.save(new PeriodePaie(
@@ -155,7 +159,7 @@ class TableauBordServiceTest {
                             StatutPeriode.BROUILLON))
                     .id());
 
-            TableauBordDto dto = service(config.database()).charger(decembre);
+            TableauBordDto dto = charger(config, decembre);
 
             assertThat(dto.estCalculee()).isFalse();
             assertThat(dto.evolution()).hasSize(TableauBordService.MOIS_GRAPHIQUE);
@@ -172,21 +176,27 @@ class TableauBordServiceTest {
 
     @Test
     void ouvreLaPeriodeCouranteQuandAucuneNExisteAvecUneSession() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-periode-courante.db"), false);
+        AppConfig config = creer("tableau-bord-periode-courante.db", false);
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237");
+            Session session = session(config);
+            SessionService sessionService = new SessionService(
+                    new JdbcUtilisateurRepository(config.database()),
+                    new AuditService(new JdbcJournalAuditRepository(config.database())),
+                    HORLOGE);
             PeriodePaieService periodes = new PeriodePaieService(
                     new JdbcPeriodePaieRepository(config.database()),
                     new AuditService(new JdbcJournalAuditRepository(config.database())),
+                    sessionService,
+                    config.database(),
                     HORLOGE);
 
-            assertThat(periodes.lister()).isEmpty();
+            assertThat(periodes.lister(session)).isEmpty();
             PeriodePaie courante = periodes.courante(session);
             assertThat(courante.id()).isNotNull();
             assertThat(courante.annee()).isEqualTo(2026);
             assertThat(courante.mois()).isEqualTo(12);
             assertThat(courante.statut()).isEqualTo(StatutPeriode.BROUILLON);
-            assertThat(periodes.lister()).hasSize(1);
+            assertThat(periodes.lister(session)).hasSize(1);
             assertThatThrownBy(() -> periodes.courante(null))
                     .isInstanceOf(AccesRefuseException.class)
                     .hasMessageContaining("connecte");
@@ -196,12 +206,30 @@ class TableauBordServiceTest {
     }
 
     @Test
-    void calculeLesAlertesReellesAvecUneHorlogeFigee() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-alertes.db"), true);
+    void refuseUneSessionExpireeAvantDeChargerLesDonnees() {
+        AppConfig config = creer("tableau-bord-session-expiree.db", true);
         try {
             long periodeId = periodeId(config.database(), 2026, 11);
+            Session expiree = new Session(
+                    new JdbcUtilisateurRepository(config.database())
+                            .findByLogin("admin")
+                            .orElseThrow(),
+                    Instant.parse("2026-12-04T00:00:00Z"));
 
-            TableauBordDto dto = service(config.database()).charger(periodeId);
+            assertThatThrownBy(() -> service(config.database()).charger(periodeId, expiree))
+                    .isInstanceOf(AccesRefuseException.class)
+                    .hasMessageContaining("expire");
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void calculeLesAlertesReellesAvecUneHorlogeFigee() {
+        AppConfig config = creer("tableau-bord-alertes.db", true);
+        try {
+            long periodeId = periodeId(config.database(), 2026, 11);
+            TableauBordDto dto = charger(config, periodeId);
 
             assertThat(dto.alertes()).hasSize(3);
             assertThat(dto.alertes())
@@ -232,7 +260,7 @@ class TableauBordServiceTest {
 
     @Test
     void signaleUnEmployeActifSansContratEnVigueurEtPrioriseLeDanger() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-contrat.db"), true);
+        AppConfig config = creer("tableau-bord-contrat.db", true);
         try {
             JdbcEmployeRepository employes = new JdbcEmployeRepository(config.database());
             JdbcContratRepository contrats = new JdbcContratRepository(config.database());
@@ -241,7 +269,7 @@ class TableauBordServiceTest {
             Contrat contrat = contrats.findActif(employeId).orElseThrow();
             contrats.cloturer(Objects.requireNonNull(contrat.id()), LocalDate.of(2026, 11, 29));
 
-            TableauBordDto dto = service(config.database()).charger(periodeId(config.database(), 2026, 11));
+            TableauBordDto dto = charger(config, periodeId(config.database(), 2026, 11));
 
             assertThat(dto.alertes().getFirst().type()).isEqualTo(AlerteTableauBordDto.Type.SANS_CONTRAT_ACTIF);
             assertThat(dto.alertes().getFirst().matricule()).isEqualTo("MAT-0001");
@@ -255,14 +283,14 @@ class TableauBordServiceTest {
 
     @Test
     void unePeriodeSansBulletinNeFabriquePasDeMontants() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-vide.db"), false);
+        AppConfig config = creer("tableau-bord-vide.db", false);
         try {
             JdbcPeriodePaieRepository periodes = new JdbcPeriodePaieRepository(config.database());
             PeriodePaie periode = periodes.save(new PeriodePaie(
                     null, 2026, 11, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), StatutPeriode.BROUILLON));
             long periodeId = Objects.requireNonNull(periode.id());
 
-            TableauBordDto dto = service(config.database()).charger(periodeId);
+            TableauBordDto dto = charger(config, periodeId);
 
             assertThat(dto.effectifActif()).isZero();
             assertThat(dto.effectifSuspendu()).isZero();
@@ -285,15 +313,22 @@ class TableauBordServiceTest {
 
     @Test
     void refuseUnePeriodeInconnueEtListeVideSansDemo() {
-        AppConfig config = AppConfig.creer(dossier.resolve("tableau-bord-sans-demo.db"), false);
+        AppConfig config = creer("tableau-bord-sans-demo.db", false);
         try {
-            assertThatThrownBy(() -> service(config.database()).charger(9999))
+            Session session = session(config);
+            assertThatThrownBy(() -> service(config.database()).charger(9999, session))
                     .isInstanceOf(DonneesInvalidesException.class)
                     .hasMessageContaining("introuvable");
             PeriodePaieService periodes = new PeriodePaieService(
                     new JdbcPeriodePaieRepository(config.database()),
-                    new AuditService(new JdbcJournalAuditRepository(config.database())));
-            assertThat(periodes.lister()).isEmpty();
+                    new AuditService(new JdbcJournalAuditRepository(config.database())),
+                    new SessionService(
+                            new JdbcUtilisateurRepository(config.database()),
+                            new AuditService(new JdbcJournalAuditRepository(config.database())),
+                            HORLOGE),
+                    config.database(),
+                    HORLOGE);
+            assertThat(periodes.lister(session)).isEmpty();
         } finally {
             config.fermer();
         }
@@ -319,6 +354,18 @@ class TableauBordServiceTest {
                 .hasMessageContaining("Mois invalide");
     }
 
+    private AppConfig creer(String nom, boolean demo) {
+        return AppConfig.creer(dossier.resolve(nom), demo, ADMIN, COMPTABLE);
+    }
+
+    private static Session session(AppConfig config) {
+        return config.authentificationService().connecter("admin", ADMIN);
+    }
+
+    private static TableauBordDto charger(AppConfig config, long periodeId) {
+        return service(config.database()).charger(periodeId, session(config));
+    }
+
     private static void assertEtapes(StatutPeriode statut, boolean calculable, EtapeCyclePaieDto.Etat etatSaisie) {
         PeriodePaieDto periode = new PeriodePaieDto(
                 1L, 2026, 11, "novembre 2026", LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), statut);
@@ -335,11 +382,15 @@ class TableauBordServiceTest {
     }
 
     private static TableauBordService service(Database database) {
+        AuditService auditService = new AuditService(new JdbcJournalAuditRepository(database));
+        SessionService sessionService =
+                new SessionService(new JdbcUtilisateurRepository(database), auditService, HORLOGE);
         return new TableauBordService(
                 new JdbcEmployeRepository(database),
                 new JdbcContratRepository(database),
                 new JdbcBulletinRepository(database),
                 new JdbcPeriodePaieRepository(database),
+                sessionService,
                 HORLOGE);
     }
 

@@ -17,6 +17,7 @@ import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
+import cm.paie237.domain.security.Session;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -54,18 +55,21 @@ public final class TableauBordService {
     private final ContratRepository contratRepository;
     private final BulletinRepository bulletinRepository;
     private final PeriodePaieRepository periodeRepository;
+    private final SessionService sessionService;
     private final Clock clock;
 
     public TableauBordService(
             EmployeRepository employeRepository,
             ContratRepository contratRepository,
             BulletinRepository bulletinRepository,
-            PeriodePaieRepository periodeRepository) {
+            PeriodePaieRepository periodeRepository,
+            SessionService sessionService) {
         this(
                 employeRepository,
                 contratRepository,
                 bulletinRepository,
                 periodeRepository,
+                sessionService,
                 Clock.system(ZoneId.systemDefault()));
     }
 
@@ -74,22 +78,28 @@ public final class TableauBordService {
             ContratRepository contratRepository,
             BulletinRepository bulletinRepository,
             PeriodePaieRepository periodeRepository,
+            SessionService sessionService,
             Clock clock) {
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
         this.bulletinRepository = bulletinRepository;
         this.periodeRepository = periodeRepository;
+        this.sessionService = sessionService;
         this.clock = clock;
     }
 
     /**
-     * Charge le tableau de bord d'une periode.
+     * Charge le tableau de bord d'une periode apres revalidation de la session.
      *
      * @param periodeId identifiant de la periode selectionnee
+     * @param session session ouverte
      * @return donnees agregees, jamais nulles
      * @throws DonneesInvalidesException si la periode n'existe pas
+     * @throws cm.paie237.domain.exception.AccesRefuseException si la session est absente,
+     *     expiree ou si le compte n'est plus autorise
      */
-    public TableauBordDto charger(long periodeId) {
+    public TableauBordDto charger(long periodeId, @Nullable Session session) {
+        sessionService.revalider(session);
         PeriodePaie periode = periodeRepository
                 .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));

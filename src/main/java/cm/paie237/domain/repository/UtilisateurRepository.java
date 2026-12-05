@@ -2,10 +2,10 @@ package cm.paie237.domain.repository;
 
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
 /** Port de persistance des comptes applicatifs. */
 public interface UtilisateurRepository {
@@ -51,17 +51,27 @@ public interface UtilisateurRepository {
     void reinitialiserMotDePasse(long id, String motDePasseHash);
 
     /**
-     * Met a jour uniquement les tentatives et le verrouillage d'un compte encore actif.
-     * Aucune autre colonne n'est reecrite.
+     * Incremente atomiquement le compteur d'echecs d'un compte encore actif et pose le
+     * verrouillage lorsque le seuil est atteint. L'ecriture n'est acceptee que si le hash
+     * verifie est toujours celui du compte : un echec calcule avant une reinitialisation
+     * ne peut donc pas reverrouiller le compte apres coup.
+     *
+     * @param maintenant instant de reference pour l'expiration d'un verrouillage anterior
+     * @param maxTentatives seuil de verrouillage
+     * @param dureeVerrouillage duree du verrouillage pose au seuil
+     * @param hashVerifie hash utilise pour la verification du mot de passe
+     * @return {@code true} si le compteur a ete mis a jour
      */
-    void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua);
+    boolean enregistrerTentativeEchouee(
+            long id, LocalDateTime maintenant, int maxTentatives, Duration dureeVerrouillage, String hashVerifie);
 
     /**
-     * Met a jour uniquement la date de connexion, les tentatives et le verrouillage d'un
-     * compte encore actif.
+     * Reinitialise atomiquement les tentatives et enregistre la connexion, uniquement si
+     * le compte est encore actif, non verrouille et si le hash verifie est toujours celui
+     * du compte.
      *
-     * @return {@code false} si le compte a ete desactive entre la verification du mot de
-     *     passe et l'ecriture
+     * @return {@code false} si le compte a ete desactive, verrouille ou si son mot de passe
+     *     a ete reinitialise entre la verification et l'ecriture
      */
-    boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion);
+    boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion, String hashVerifie);
 }

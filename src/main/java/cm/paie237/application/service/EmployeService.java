@@ -18,21 +18,28 @@ public final class EmployeService {
     private final EmployeRepository employeRepository;
     private final ContratRepository contratRepository;
     private final AuditService auditService;
+    private final SessionService sessionService;
 
     public EmployeService(
-            EmployeRepository employeRepository, ContratRepository contratRepository, AuditService auditService) {
+            EmployeRepository employeRepository,
+            ContratRepository contratRepository,
+            AuditService auditService,
+            SessionService sessionService) {
         this.employeRepository = employeRepository;
         this.contratRepository = contratRepository;
         this.auditService = auditService;
+        this.sessionService = sessionService;
     }
 
-    public List<EmployeDto> listerActifs() {
+    public List<EmployeDto> listerActifs(Session session) {
+        sessionService.revalider(session);
         return employeRepository.findActifs().stream().map(EmployeDto::depuis).toList();
     }
 
-    public List<EmployeDto> rechercher(String terme) {
+    public List<EmployeDto> rechercher(String terme, Session session) {
+        sessionService.revalider(session);
         if (terme == null || terme.isBlank()) {
-            return listerActifs();
+            return listerActifs(session);
         }
         return employeRepository.rechercher(terme.trim()).stream()
                 .map(EmployeDto::depuis)
@@ -40,9 +47,7 @@ public final class EmployeService {
     }
 
     public EmployeDto creer(NouvelEmployeDto dto, Session session) {
-        if (session == null) {
-            throw new DonneesInvalidesException("Vous devez etre connecte pour creer un employe.");
-        }
+        sessionService.revalider(session);
         if (dto == null) {
             throw new DonneesInvalidesException("Les donnees de l'employe sont obligatoires.");
         }
@@ -103,9 +108,7 @@ public final class EmployeService {
     }
 
     public void archiver(long employeId, Session session) {
-        if (session == null) {
-            throw new DonneesInvalidesException("Vous devez etre connecte pour archiver un employe.");
-        }
+        sessionService.revalider(session);
         Employe employe = employeRepository
                 .findById(employeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Employe introuvable."));

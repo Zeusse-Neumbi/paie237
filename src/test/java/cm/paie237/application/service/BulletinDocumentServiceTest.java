@@ -27,6 +27,7 @@ import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.repository.EntrepriseRepository;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
+import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -44,6 +45,7 @@ import java.util.Optional;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,10 +59,18 @@ class BulletinDocumentServiceTest {
     private final EmployeRepository employes = mock(EmployeRepository.class);
     private final PeriodePaieRepository periodes = mock(PeriodePaieRepository.class);
     private final EntrepriseRepository entreprises = mock(EntrepriseRepository.class);
+    private final UtilisateurRepository utilisateurs = mock(UtilisateurRepository.class);
     private final AuditEnMemoire audit = new AuditEnMemoire();
+    private final AuditService auditService = new AuditService(audit);
+    private final SessionService sessionService = new SessionService(utilisateurs, auditService);
     private final GenerateurEspion generateur = new GenerateurEspion(false);
     private final BulletinDocumentService service = new BulletinDocumentService(
-            bulletins, employes, periodes, entreprises, generateur, new AuditService(audit));
+            bulletins, employes, periodes, entreprises, generateur, auditService, sessionService);
+
+    @BeforeEach
+    void preparerLaSession() {
+        when(utilisateurs.findById(1L)).thenReturn(Optional.of(utilisateurSession()));
+    }
 
     @Test
     void genereLePdfEtJournaliseLOperation() {
@@ -125,7 +135,7 @@ class BulletinDocumentServiceTest {
         preparerDonneesCompletes();
         GenerateurEspion enEchec = new GenerateurEspion(true);
         BulletinDocumentService serviceEnEchec = new BulletinDocumentService(
-                bulletins, employes, periodes, entreprises, enEchec, new AuditService(audit));
+                bulletins, employes, periodes, entreprises, enEchec, auditService, sessionService);
 
         assertThatThrownBy(() -> serviceEnEchec.genererPdf(1L, 2L, session(), new ByteArrayOutputStream()))
                 .isInstanceOf(RegleMetierException.class)
@@ -135,10 +145,11 @@ class BulletinDocumentServiceTest {
 
     @Test
     void genereUnPdfDepuisLaBaseDeDemonstration() throws IOException {
-        AppConfig config = AppConfig.creer(dossier.resolve("documents.db"), true);
+        AppConfig config =
+                AppConfig.creer(dossier.resolve("documents.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237");
-            PeriodePaie periode = config.periodePaieService().courante();
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
+            PeriodePaie periode = config.periodePaieService().courante(session);
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
             ResultatCalculDto resultat = config.paieService().calculerPeriode(periodeId, session);
             BulletinDto bulletin = resultat.bulletins().getFirst();
@@ -220,9 +231,11 @@ class BulletinDocumentServiceTest {
     }
 
     private static Session session() {
-        return new Session(
-                new Utilisateur(1L, "admin", "hash", "Administrateur", Role.ADMIN, true, 0, null, null),
-                Instant.parse("2026-11-30T10:00:00Z"));
+        return new Session(utilisateurSession(), Instant.now());
+    }
+
+    private static Utilisateur utilisateurSession() {
+        return new Utilisateur(1L, "admin", "hash", "Administrateur", Role.ADMIN, true, 0, null, null);
     }
 
     private static final class GenerateurEspion implements GenerateurBulletinPdf {

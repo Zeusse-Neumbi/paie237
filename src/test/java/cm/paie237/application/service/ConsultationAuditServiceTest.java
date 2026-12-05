@@ -50,10 +50,12 @@ class ConsultationAuditServiceTest {
     void preparerLaBase() {
         Database database = new Database(dossier.resolve("consultation-audit.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
         journal = new JdbcJournalAuditRepository(database);
         utilisateurs = new JdbcUtilisateurRepository(database);
-        service = new ConsultationAuditService(journal, utilisateurs);
+        SessionService sessionService = new SessionService(utilisateurs, new AuditService(journal));
+        service = new ConsultationAuditService(journal, utilisateurs, sessionService);
 
         Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
         Utilisateur comptable = utilisateurs.findByLogin("comptable").orElseThrow();
@@ -139,10 +141,10 @@ class ConsultationAuditServiceTest {
 
         assertThatThrownBy(() -> service.consulter(FiltreJournalAudit.tous(), new Session(sansId, Instant.now())))
                 .isInstanceOf(AccesRefuseException.class)
-                .hasMessageContaining("administrateur");
+                .hasMessageContaining("connecte");
         assertThatThrownBy(() -> service.consulter(FiltreJournalAudit.tous(), new Session(inconnu, Instant.now())))
                 .isInstanceOf(AccesRefuseException.class)
-                .hasMessageContaining("administrateur");
+                .hasMessageContaining("plus valide");
     }
 
     @Test
@@ -151,7 +153,7 @@ class ConsultationAuditServiceTest {
 
         assertThatThrownBy(() -> service.consulter(FiltreJournalAudit.tous(), sessionAdmin))
                 .isInstanceOf(AccesRefuseException.class)
-                .hasMessageContaining("administrateur");
+                .hasMessageContaining("desactive");
     }
 
     @Test

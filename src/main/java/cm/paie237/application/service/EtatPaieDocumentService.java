@@ -2,7 +2,6 @@ package cm.paie237.application.service;
 
 import cm.paie237.domain.document.GenerateurEtatPaieExcel;
 import cm.paie237.domain.document.LigneEtatPaie;
-import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
@@ -43,6 +42,7 @@ public final class EtatPaieDocumentService {
     private final EntrepriseRepository entrepriseRepository;
     private final GenerateurEtatPaieExcel generateur;
     private final AuditService auditService;
+    private final SessionService sessionService;
 
     public EtatPaieDocumentService(
             PeriodePaieRepository periodeRepository,
@@ -50,13 +50,15 @@ public final class EtatPaieDocumentService {
             EmployeRepository employeRepository,
             EntrepriseRepository entrepriseRepository,
             GenerateurEtatPaieExcel generateur,
-            AuditService auditService) {
+            AuditService auditService,
+            SessionService sessionService) {
         this.periodeRepository = periodeRepository;
         this.bulletinRepository = bulletinRepository;
         this.employeRepository = employeRepository;
         this.entrepriseRepository = entrepriseRepository;
         this.generateur = generateur;
         this.auditService = auditService;
+        this.sessionService = sessionService;
     }
 
     /**
@@ -68,9 +70,7 @@ public final class EtatPaieDocumentService {
      */
     public void exporterExcel(long periodeId, @Nullable Session session, OutputStream sortie) {
         Objects.requireNonNull(sortie, "Le flux de sortie est obligatoire.");
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour exporter l'etat des paies.");
-        }
+        sessionService.revalider(session);
         PeriodePaie periode = periodeRepository
                 .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
