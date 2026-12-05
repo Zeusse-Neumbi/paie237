@@ -149,8 +149,9 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
 - Aucun compte ni mot de passe par defaut : les comptes initiaux ne sont crees que par
   `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` au premier demarrage. Les
   anciens mots de passe `Admin@237` / `Comptable@237` sont detectes au bootstrap : le
-  compte est reinitialise si un nouveau mot de passe est fourni, sinon desactive et
-  audite.
+  compte est reinitialise et reactive si un nouveau mot de passe est fourni, sinon
+  desactive, neutralise et audite. Si cette migration laisse zero administrateur actif,
+  definir `PAIE237_ADMIN_PASSWORD` puis redemarrer.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
   session, les calculs et les operations sensibles, sans mot de passe ni hash. Sa
   consultation est reservee a un administrateur actif, relu en base, avec des filtres

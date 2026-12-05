@@ -87,7 +87,9 @@ Les comptes ne sont crees que s'ils n'existent pas. Retirer les variables apres 
 bootstrap et changer les mots de passe avant toute utilisation reelle. Une base
 existante qui contient encore les anciens mots de passe de demonstration `Admin@237` ou
 `Comptable@237` est migree au demarrage : le compte est reinitialise si la variable
-correspondante est fournie, sinon il est desactive et l'operation est auditee. La
+correspondante est fournie, sinon il est desactive et l'operation est auditee. Si cette
+migration desactive tous les administrateurs, definir `PAIE237_ADMIN_PASSWORD` puis
+redemarrer pour reactiver et reinitialiser le compte `admin` avant toute utilisation. La
 politique exige au moins 12 points de code, une majuscule, une minuscule, un chiffre et
 un caractere special, dans la limite de 72 octets UTF-8. Un mot de passe trop faible fait
 echouer le demarrage avec `MotDePasseInvalideException`. Les mots de passe sont stockes

@@ -68,6 +68,14 @@ public final class AuthentificationService {
 
     public Session connecter(String login, String motDePasse) {
         if (login == null || login.isBlank() || motDePasse == null || motDePasse.isEmpty()) {
+            auditService.journaliser(
+                    (Long) null,
+                    "ECHEC_CONNEXION",
+                    "UTILISATEUR",
+                    null,
+                    null,
+                    null,
+                    "Tentative de connexion invalide.");
             throw new AuthentificationException(MESSAGE_GENERIQUE);
         }
 

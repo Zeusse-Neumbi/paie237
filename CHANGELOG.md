@@ -103,14 +103,18 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Le calcul d'une periode est atomique : relecture du statut, revalidation de session,
   remplacement des bulletins, changement de statut et audit partagent une seule
   transaction `BEGIN IMMEDIATE` ; un refus ne laisse aucun bulletin ni statut modifie.
+- La revalidation de calcul est faite avant la transaction (audit de refus persistant)
+  puis a nouveau dans la transaction ; un refus final est re-audite apres le rollback,
+  sur une connexion independante, avec exactement une entree.
 - Les lectures de periodes, bulletins, etats de paie et listes d'employes exigent une
   session revalidee ; une session expiree, desactivee ou dont le role a change est
   refusee.
 - La politique de mot de passe compte les points de code Unicode et refuse espaces,
   espaces insecables, controles et formats comme caractere special ; la borne des 72
   octets UTF-8 et la duree de vie maximale de session sont strictes.
-- Les anciens comptes de demonstration `admin`/`comptable` sont reinitialises ou
-  desactives au bootstrap, avec une entree d'audit, pour qu'aucun mot de passe par defaut
-  ne reste valide.
-- Un login inconnu produit une entree d'audit `ECHEC_CONNEXION` generique, sans reveler
-  l'existence du compte.
+- Les anciens comptes de demonstration `admin`/`comptable` sont neutralises au bootstrap :
+  reinitialisation et reactivation si un nouveau mot de passe est fourni, sinon
+  desactivation avec hash inutilisable et audit idempotent. Un compte inactif redevient
+  actif lors d'une reinitialisation explicite.
+- Un login vide ou inconnu produit une entree d'audit `ECHEC_CONNEXION` generique, sans
+  reveler l'existence du compte.

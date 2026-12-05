@@ -6,27 +6,38 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import cm.paie237.application.dto.BulletinDto;
 import cm.paie237.application.dto.ResultatCalculDto;
 import cm.paie237.config.AppConfig;
-import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.exception.AccesRefuseException;
+import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.Employe;
+import cm.paie237.domain.model.FiltreJournalAudit;
+import cm.paie237.domain.model.JournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.security.Session;
+import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -96,30 +107,36 @@ class PaieServiceTest {
     }
 
     @Test
-    void uneRevocationPendantLeCalculAnnuleLesBulletinsEtLeStatut() {
+    void uneRevocationExternePendantLeCalculAnnuleLesBulletinsEtLeStatut() throws Exception {
         AppConfig config =
                 AppConfig.creer(dossier.resolve("paie-revocation.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
+            JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(config.database());
+            Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+            long adminId = Objects.requireNonNull(admin.id(), "Identifiant admin");
+            Session session = new Session(admin, Instant.now());
             PeriodePaie periode = new JdbcPeriodePaieRepository(config.database())
                     .findByAnneeMois(2026, 11)
                     .orElseThrow();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
-            JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(config.database());
-            Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
-            long adminId = Objects.requireNonNull(admin.id(), "Identifiant admin");
-            List<Long> bulletinsAvant = config.paieService().bulletinsPeriode(periodeId, session).stream()
-                    .map(BulletinDto::id)
+            JdbcBulletinRepository bulletins = new JdbcBulletinRepository(config.database());
+            List<Long> bulletinsAvant = bulletins.findByPeriode(periodeId).stream()
+                    .map(Bulletin::id)
                     .toList();
-            StatutPeriode statutAvant =
-                    config.periodePaieService().trouver(periodeId, session).statut();
+            StatutPeriode statutAvant = new JdbcPeriodePaieRepository(config.database())
+                    .findById(periodeId)
+                    .orElseThrow()
+                    .statut();
 
-            AtomicBoolean revoque = new AtomicBoolean();
-            MoteurPaie moteurQuiRevoque = contexte -> {
-                if (revoque.compareAndSet(false, true)) {
-                    utilisateurs.changerActivation(adminId, false);
+            CountDownLatch avantTransaction = new CountDownLatch(1);
+            CountDownLatch revocationTerminee = new CountDownLatch(1);
+            GestionnaireTransaction transactions = new GestionnaireTransaction() {
+                @Override
+                public <T> T executer(Supplier<T> action) {
+                    avantTransaction.countDown();
+                    attendre(revocationTerminee);
+                    return config.database().executer(action);
                 }
-                return new MoteurPaieStandard().calculer(contexte);
             };
             PaieService paieService = new PaieService(
                     new JdbcPeriodePaieRepository(config.database()),
@@ -127,24 +144,59 @@ class PaieServiceTest {
                     new JdbcEmployeRepository(config.database()),
                     new JdbcContratRepository(config.database()),
                     new JdbcElementPaieRepository(config.database()),
-                    new JdbcBulletinRepository(config.database()),
+                    bulletins,
                     new JdbcReferentielRepository(config.database()),
-                    moteurQuiRevoque,
-                    config.database());
+                    new MoteurPaieStandard(),
+                    transactions);
 
-            assertThatThrownBy(() -> paieService.calculerPeriode(periodeId, session))
-                    .isInstanceOf(AccesRefuseException.class)
-                    .hasMessageContaining("desactive");
+            ExecutorService executeur = Executors.newSingleThreadExecutor();
+            try (executeur) {
+                Future<?> revocation = executeur.submit(() -> {
+                    try {
+                        attendre(avantTransaction);
+                        new JdbcUtilisateurRepository(
+                                        new Database(config.database().fichier()))
+                                .changerActivation(adminId, false);
+                    } finally {
+                        revocationTerminee.countDown();
+                    }
+                });
 
-            assertThat(paieService.bulletinsPeriode(periodeId, session).stream()
-                            .map(BulletinDto::id)
+                assertThatThrownBy(() -> paieService.calculerPeriode(periodeId, session))
+                        .isInstanceOf(AccesRefuseException.class)
+                        .hasMessageContaining("desactive");
+                revocation.get(10, TimeUnit.SECONDS);
+            }
+
+            assertThat(bulletins.findByPeriode(periodeId).stream()
+                            .map(Bulletin::id)
                             .toList())
                     .containsExactlyElementsOf(bulletinsAvant);
-            assertThat(config.periodePaieService().trouver(periodeId, session).statut())
+            assertThat(new JdbcPeriodePaieRepository(config.database())
+                            .findById(periodeId)
+                            .orElseThrow()
+                            .statut())
                     .isEqualTo(statutAvant);
-            assertThat(utilisateurs.findById(adminId).orElseThrow().actif()).isTrue();
+            assertThat(utilisateurs.findById(adminId).orElseThrow().actif()).isFalse();
+            assertThat(new JdbcJournalAuditRepository(config.database())
+                            .rechercher(FiltreJournalAudit.tous()).stream()
+                                    .map(JournalAudit::action)
+                                    .filter(action -> action.equals(SessionService.ACTION_SESSION_REFUSEE))
+                                    .toList())
+                    .hasSize(1);
         } finally {
             config.fermer();
+        }
+    }
+
+    private static void attendre(CountDownLatch verrou) {
+        try {
+            if (!verrou.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Delai d'attente depasse.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Attente interrompue.", ex);
         }
     }
 

@@ -313,6 +313,7 @@ class PeriodePaieServiceTest {
 
         assertThat(paieService.bulletinsPeriode(periodeId, admin)).isEmpty();
         assertThat(service.trouver(periodeId, admin).statut()).isEqualTo(StatutPeriode.BROUILLON);
+        assertThat(journal()).extracting(JournalAudit::action).containsExactly(SessionService.ACTION_SESSION_EXPIREE);
     }
 
     private void verifierTransition(StatutPeriode avant, StatutPeriode cible, Session session) {

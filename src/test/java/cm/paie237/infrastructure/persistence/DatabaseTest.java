@@ -127,29 +127,32 @@ class DatabaseTest {
                 null));
 
         new DatabaseSeeder(database, hasher, null, null).initialiser();
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
 
         Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
         Utilisateur comptable = utilisateurs.findByLogin("comptable").orElseThrow();
         assertThat(admin.actif()).isFalse();
         assertThat(comptable.actif()).isFalse();
-        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isTrue();
-        assertThat(hasher.verifier("Comptable@237", comptable.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(hasher.verifier("Comptable@237", comptable.motDePasseHash())).isFalse();
         assertThat(new JdbcJournalAuditRepository(database)
                         .rechercher(FiltreJournalAudit.tous()).stream()
                                 .map(entree -> entree.action())
+                                .filter(action -> action.equals("DESACTIVATION_COMPTE_PAR_DEFAUT"))
                                 .toList())
-                .contains("DESACTIVATION_COMPTE_PAR_DEFAUT");
+                .hasSize(2);
     }
 
     @Test
-    void reinitialiseUnAncienCompteDeDemonstrationAvecLeNouveauMotDePasse() {
+    void reinitialiseUnAncienCompteDeDemonstrationInactifAvecLeNouveauMotDePasse() {
         Database database = new Database(dossier.resolve("ancien-admin-reset.db"));
         database.initialiser();
         BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
         JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
         utilisateurs.save(new Utilisateur(
-                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, false, 0, null, null));
 
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
         new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
 
         Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
@@ -159,8 +162,9 @@ class DatabaseTest {
         assertThat(new JdbcJournalAuditRepository(database)
                         .rechercher(FiltreJournalAudit.tous()).stream()
                                 .map(entree -> entree.action())
+                                .filter(action -> action.equals("REINITIALISATION_COMPTE_PAR_DEFAUT"))
                                 .toList())
-                .contains("REINITIALISATION_COMPTE_PAR_DEFAUT");
+                .hasSize(1);
     }
 
     @Test

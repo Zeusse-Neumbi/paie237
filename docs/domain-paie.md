@@ -267,7 +267,9 @@ Regles associees :
   respecter la politique et etre remplacees avant toute production. Une base existante
   qui contient encore les anciens mots de passe `Admin@237` ou `Comptable@237` est
   migree : le compte est reinitialise si un nouveau mot de passe est fourni, sinon il est
-  desactive et l'operation est auditee.
+  desactive et l'operation est auditee. Si aucun administrateur actif ne reste apres
+  migration, definir `PAIE237_ADMIN_PASSWORD` puis redemarrer pour reactiver et
+  reinitialiser `admin`.
 - Le journal d'audit enregistre les connexions, les echecs, les expirations et refus de
   session, les calculs et toutes les mutations sensibles, sans secret.
 - Le journal d'audit est consultable en lecture seule par un administrateur actif. Les

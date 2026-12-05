@@ -29,6 +29,7 @@ public final class DatabaseSeeder {
     public static final String VARIABLE_COMPTABLE = "PAIE237_COMPTABLE_PASSWORD";
     private static final String ANCIEN_MOT_DE_PASSE_ADMIN = "Admin@237";
     private static final String ANCIEN_MOT_DE_PASSE_COMPTABLE = "Comptable@237";
+    private static final String HASH_COMPTE_DESACTIVE = "COMPTE_DESACTIVE_MIGRATION";
     private static final String DATE_EFFET = "2026-01-01";
     private static final Logger LOG = LoggerFactory.getLogger(DatabaseSeeder.class);
 
@@ -312,7 +313,8 @@ public final class DatabaseSeeder {
 
         if (nouveauMotDePasse != null) {
             String sql = """
-                    UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0, verrouille_jusqua = NULL
+                    UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0,
+                        verrouille_jusqua = NULL, actif = 1
                     WHERE id = ?
                     """;
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -325,9 +327,14 @@ public final class DatabaseSeeder {
             return;
         }
 
-        try (PreparedStatement statement =
-                connection.prepareStatement("UPDATE utilisateur SET actif = 0 WHERE id = ?")) {
-            statement.setLong(1, id);
+        String sql = """
+                UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0,
+                    verrouille_jusqua = NULL, actif = 0
+                WHERE id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, HASH_COMPTE_DESACTIVE);
+            statement.setLong(2, id);
             verifierUneLigne(statement.executeUpdate(), id);
         }
         journaliserCorrection(connection, id, "DESACTIVATION_COMPTE_PAR_DEFAUT", "DESACTIVE");

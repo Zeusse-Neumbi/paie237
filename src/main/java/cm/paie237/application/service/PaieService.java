@@ -8,6 +8,7 @@ import cm.paie237.domain.calculation.ContextePaie;
 import cm.paie237.domain.calculation.LigneCalculee;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.ReferentielPaie;
+import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
@@ -74,7 +75,15 @@ public final class PaieService {
     }
 
     public ResultatCalculDto calculerPeriode(long periodeId, Session session) {
-        return gestionnaireTransaction.executer(() -> calculerPeriodeDansTransaction(periodeId, session));
+        periodePaieService.verifierSession(session);
+        try {
+            return gestionnaireTransaction.executer(() -> calculerPeriodeDansTransaction(periodeId, session));
+        } catch (AccesRefuseException ex) {
+            // La transaction a ete annulee : l'audit de refus est rejoue sur une connexion
+            // independante pour ne pas disparaitre avec le rollback.
+            periodePaieService.verifierSession(session);
+            throw ex;
+        }
     }
 
     private ResultatCalculDto calculerPeriodeDansTransaction(long periodeId, Session session) {
