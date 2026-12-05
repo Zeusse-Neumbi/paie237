@@ -168,6 +168,33 @@ class DatabaseTest {
     }
 
     @Test
+    void reactiveLeCompteNeutraliseQuandLeMotDePasseEstFourniPlusTard() {
+        Database database = new Database(dossier.resolve("ancien-admin-reactive.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
+        assertThat(utilisateurs.findByLogin("admin").orElseThrow().actif()).isFalse();
+
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        assertThat(admin.actif()).isTrue();
+        assertThat(hasher.verifier("Nouveau@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .filter(action -> action.equals("REINITIALISATION_COMPTE_PAR_DEFAUT"))
+                                .toList())
+                .hasSize(1);
+    }
+
+    @Test
     void leJournalAuditEstImmuable() {
         Database database = new Database(dossier.resolve("audit.db"));
         database.initialiser();

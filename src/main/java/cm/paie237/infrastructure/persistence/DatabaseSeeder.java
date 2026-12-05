@@ -307,7 +307,9 @@ public final class DatabaseSeeder {
                 hash = resultSet.getString("mot_de_passe_hash");
             }
         }
-        if (!hasher.verifier(ancienMotDePasse, hash)) {
+        boolean ancienHash = hasher.verifier(ancienMotDePasse, hash);
+        boolean dejaNeutralise = HASH_COMPTE_DESACTIVE.equals(hash);
+        if (!ancienHash && !dejaNeutralise) {
             return;
         }
 
@@ -324,6 +326,10 @@ public final class DatabaseSeeder {
             }
             journaliserCorrection(connection, id, "REINITIALISATION_COMPTE_PAR_DEFAUT", "REINITIALISE");
             LOG.warn("Le compte {} utilisait un mot de passe par defaut obsolete : mot de passe reinitialise.", login);
+            return;
+        }
+
+        if (dejaNeutralise) {
             return;
         }
 
