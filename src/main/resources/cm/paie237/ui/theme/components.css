@@ -86,6 +86,15 @@
     -fx-background-color: -cp-orange-hover;
 }
 
+.btn-primary:default {
+    -fx-background-color: -cp-orange;
+    -fx-text-fill: -cp-navy;
+}
+
+.btn-primary:default:hover {
+    -fx-background-color: -cp-orange-hover;
+}
+
 .btn-primary:pressed {
     -fx-background-color: derive(-cp-orange-hover, -8%);
 }
@@ -517,10 +526,20 @@
     -fx-background-color: -cp-orange;
     -fx-background-radius: 10px;
     -fx-text-fill: -cp-navy;
-    -fx-font-size: 16px;
+    -fx-font-size: 11px;
     -fx-font-weight: 700;
-    -fx-padding: 8px 10px;
+    -fx-min-width: 40px;
+    -fx-pref-width: 40px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
     -fx-alignment: CENTER;
+}
+
+.nav-section-label {
+    -fx-font-size: 9px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-sidebar-muted;
+    -fx-padding: 0 0 0 10px;
 }
 
 .app-brand-title {
@@ -556,6 +575,29 @@
 .sidebar-note {
     -fx-font-size: 11px;
     -fx-text-fill: -cp-sidebar-muted;
+}
+
+.sidebar-note-strong {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-surface;
+}
+
+.logout-item {
+    -fx-text-fill: -cp-sidebar-muted;
+}
+
+.logout-item:hover {
+    -fx-background-color: -cp-navy-soft;
+    -fx-text-fill: -cp-surface;
+}
+
+.logout-item .icon-path {
+    -fx-stroke: -cp-sidebar-muted;
+}
+
+.logout-item:hover .icon-path {
+    -fx-stroke: -cp-surface;
 }
 
 /* Barre haute et selecteur de periode ----------------------------------- */
@@ -648,6 +690,11 @@
     -fx-text-fill: -cp-success;
 }
 
+.period-status-cloture {
+    -fx-background-color: -cp-neutral-bg;
+    -fx-text-fill: -cp-muted;
+}
+
 .period-dot-brouillon {
     -fx-background-color: -cp-muted-light;
 }
@@ -662,6 +709,31 @@
 
 .period-dot-valide {
     -fx-background-color: -cp-success;
+}
+
+.period-dot-cloture {
+    -fx-background-color: -cp-navy;
+}
+
+.notification-badge {
+    -fx-background-color: -cp-orange;
+    -fx-background-radius: 9px;
+    -fx-text-fill: -cp-navy;
+    -fx-font-size: 9px;
+    -fx-font-weight: 700;
+    -fx-min-width: 18px;
+    -fx-min-height: 18px;
+    -fx-padding: 1px 4px;
+    -fx-alignment: CENTER;
+}
+
+.topbar-separator {
+    -fx-background-color: -cp-border;
+    -fx-min-width: 1px;
+    -fx-pref-width: 1px;
+    -fx-max-width: 1px;
+    -fx-min-height: 32px;
+    -fx-pref-height: 32px;
 }
 
 .user-block {
@@ -980,4 +1052,57 @@
 .money-cell {
     -fx-alignment: CENTER_RIGHT;
     -fx-font-weight: 500;
+}
+
+/* Lignes d'alerte -------------------------------------------------------- */
+
+.alert-row {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 10px 4px;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.alert-row:hover {
+    -fx-background-color: -cp-surface-alt;
+}
+
+.alert-row:focused {
+    -fx-border-color: -cp-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: 2px;
+    -fx-border-radius: 8px;
+}
+
+.alert-row-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-text;
+}
+
+.alert-row-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+}
+
+.alert-icon {
+    -fx-background-radius: 16px;
+}
+
+.alert-icon-danger {
+    -fx-background-color: -cp-danger-bg;
+}
+
+.alert-icon-danger .icon-path {
+    -fx-stroke: -cp-danger;
+}
+
+.alert-icon-warning {
+    -fx-background-color: -cp-warning-bg;
+}
+
+.alert-icon-warning .icon-path {
+    -fx-stroke: -cp-warning;
 }

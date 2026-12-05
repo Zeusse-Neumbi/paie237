@@ -1,5 +1,6 @@
 package cm.paie237.application.service;
 
+import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
@@ -10,6 +11,8 @@ import cm.paie237.domain.security.Session;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -75,6 +78,23 @@ public final class PeriodePaieService {
         return periodeRepository
                 .findById(id)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
+    }
+
+    /**
+     * Liste toutes les periodes, de la plus recente a la plus ancienne, apres revalidation
+     * de la session.
+     *
+     * @param session session ouverte
+     * @return periodes disponibles, vide si aucune n'existe
+     */
+    public List<PeriodePaieDto> lister(@Nullable Session session) {
+        sessionService.revalider(session);
+        return periodeRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(PeriodePaie::annee)
+                        .thenComparingInt(PeriodePaie::mois)
+                        .reversed())
+                .map(PeriodePaieDto::depuis)
+                .toList();
     }
 
     /**

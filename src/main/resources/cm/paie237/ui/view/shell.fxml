@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:id="racine" styleClass="shell-root">
+    <left>
+        <VBox styleClass="app-sidebar" prefWidth="236" minWidth="236" maxWidth="236">
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="P237" styleClass="app-brand-mark"/>
+                <VBox spacing="1">
+                    <Label text="PAIE 237" styleClass="app-brand-title"/>
+                    <Label text="GESTION DE LA PAIE" styleClass="app-brand-sub"/>
+                </VBox>
+            </HBox>
+
+            <VBox fx:id="companyCard" styleClass="company-card" spacing="2">
+                <Label fx:id="companyName" styleClass="company-name"/>
+                <Label fx:id="companyPlace" styleClass="company-place"/>
+            </VBox>
+
+            <Label text="NAVIGATION" styleClass="nav-section-label"/>
+            <VBox fx:id="navBox" spacing="4"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <VBox styleClass="sidebar-footer" spacing="4">
+                <Label text="Un mois de paie serein." styleClass="sidebar-note-strong"/>
+                <Label text="Vos données, en toute confiance." styleClass="sidebar-note"/>
+                <Button fx:id="deconnexionButton" text="Déconnexion" maxWidth="Infinity">
+                    <styleClass>
+                        <String fx:value="nav-item"/>
+                        <String fx:value="logout-item"/>
+                    </styleClass>
+                </Button>
+            </VBox>
+        </VBox>
+    </left>
+
+    <center>
+        <BorderPane styleClass="shell-main">
+            <top>
+                <VBox fx:id="topbarSlot"/>
+            </top>
+            <center>
+                <ScrollPane fx:id="defilement" fitToWidth="true" hbarPolicy="NEVER"
+                            styleClass="shell-scroll">
+                    <StackPane fx:id="contenuHote" styleClass="shell-content"/>
+                </ScrollPane>
+            </center>
+            <bottom>
+                <HBox styleClass="app-footer" alignment="CENTER_LEFT" spacing="12">
+                    <Label fx:id="majLabel" text="Dernière mise à jour : en cours…" styleClass="app-footer-text"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="deviseLabel" text="FCFA (XAF)" styleClass="app-footer-text"/>
+                </HBox>
+            </bottom>
+        </BorderPane>
+    </center>
+</BorderPane>

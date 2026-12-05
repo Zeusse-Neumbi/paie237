@@ -1,5 +1,6 @@
 package cm.paie237.application.dto;
 
+import cm.paie237.domain.model.Bulletin;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -22,6 +23,21 @@ public record EtatPaieDto(
                     .add(bulletin.irpp())
                     .add(bulletin.cac())
                     .add(bulletin.autresRetenues());
+            net = net.add(bulletin.net());
+            cout = cout.add(bulletin.coutEmployeur());
+        }
+        return new EtatPaieDto(bulletins.size(), brut, retenues, net, cout);
+    }
+
+    /** Agrege des bulletins du domaine sans passer par les vues employe. */
+    public static EtatPaieDto depuisBulletins(List<Bulletin> bulletins) {
+        BigDecimal brut = BigDecimal.ZERO;
+        BigDecimal retenues = BigDecimal.ZERO;
+        BigDecimal net = BigDecimal.ZERO;
+        BigDecimal cout = BigDecimal.ZERO;
+        for (Bulletin bulletin : bulletins) {
+            brut = brut.add(bulletin.brut());
+            retenues = retenues.add(bulletin.totalRetenues());
             net = net.add(bulletin.net());
             cout = cout.add(bulletin.coutEmployeur());
         }
