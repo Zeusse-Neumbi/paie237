@@ -7,11 +7,13 @@ import static org.mockito.Mockito.mock;
 import cm.paie237.domain.exception.AuthentificationException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -30,17 +33,26 @@ class AuthentificationServiceTest {
     private final Clock horloge = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"), ZoneOffset.UTC);
     private final JournalAuditRepository auditRepository = mock(JournalAuditRepository.class);
     private final EnMemoire utilisateurs = new EnMemoire();
-    private final AuthentificationService service =
-            new AuthentificationService(utilisateurs, hasher, new AuditService(auditRepository, horloge), horloge);
+    private final GestionnaireTransaction transactions = new GestionnaireTransaction() {
+        @Override
+        public <T> T executer(Supplier<T> action) {
+            return action.get();
+        }
+    };
+    private final AuthentificationService service = new AuthentificationService(
+            utilisateurs, hasher, new AuditService(auditRepository, horloge), transactions, horloge);
 
     @Test
     void connecteAvecUnMotDePasseValide() {
         utilisateurs.enregistrer(utilisateur(true, 0, null));
 
-        Session session = service.connecter("admin", "Secret@237");
+        Session session = service.connecter("admin", "Secret@237!2026");
 
         assertThat(session.role()).isEqualTo(Role.ADMIN);
         assertThat(session.ouverteLe()).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
+        assertThat(session.expireLe()).isEqualTo(session.ouverteLe().plus(Session.DUREE_VIE));
+        assertThat(session.estExpiree(session.expireLe().minusNanos(1))).isFalse();
+        assertThat(session.estExpiree(session.expireLe())).isTrue();
         assertThat(utilisateurs.courant().derniereConnexion()).isNotNull();
     }
 
@@ -60,7 +72,7 @@ class AuthentificationServiceTest {
                 .hasMessage("Identifiants invalides.");
 
         assertThat(utilisateurs.courant().verrouilleJusqua()).isNotNull();
-        assertThatThrownBy(() -> service.connecter("admin", "Secret@237"))
+        assertThatThrownBy(() -> service.connecter("admin", "Secret@237!2026"))
                 .isInstanceOf(AuthentificationException.class)
                 .hasMessageContaining("verrouille");
     }
@@ -69,14 +81,14 @@ class AuthentificationServiceTest {
     void refuseUnCompteInactif() {
         utilisateurs.enregistrer(utilisateur(false, 0, null));
 
-        assertThatThrownBy(() -> service.connecter("admin", "Secret@237"))
+        assertThatThrownBy(() -> service.connecter("admin", "Secret@237!2026"))
                 .isInstanceOf(AuthentificationException.class)
                 .hasMessage("Identifiants invalides.");
     }
 
     @Test
     void refuseUnLoginInconnu() {
-        assertThatThrownBy(() -> service.connecter("inconnu", "Secret@237"))
+        assertThatThrownBy(() -> service.connecter("inconnu", "Secret@237!2026"))
                 .isInstanceOf(AuthentificationException.class)
                 .hasMessage("Identifiants invalides.");
     }
@@ -85,7 +97,7 @@ class AuthentificationServiceTest {
         return new Utilisateur(
                 1L,
                 "admin",
-                hasher.hacher("Secret@237"),
+                hasher.hacher("Secret@237!2026"),
                 "Administrateur",
                 Role.ADMIN,
                 actif,
@@ -165,28 +177,41 @@ class AuthentificationServiceTest {
         }
 
         @Override
-        public void enregistrerTentativeEchouee(long id, int tentatives, @Nullable LocalDateTime verrouilleJusqua) {
+        public boolean enregistrerTentativeEchouee(
+                long id, LocalDateTime maintenant, int maxTentatives, Duration dureeVerrouillage, String hashVerifie) {
             Utilisateur utilisateur = utilisateurs.get(id);
-            if (utilisateur != null && utilisateur.actif()) {
-                utilisateurs.put(
-                        id,
-                        new Utilisateur(
-                                utilisateur.id(),
-                                utilisateur.login(),
-                                utilisateur.motDePasseHash(),
-                                utilisateur.nomComplet(),
-                                utilisateur.role(),
-                                utilisateur.actif(),
-                                tentatives,
-                                verrouilleJusqua,
-                                utilisateur.derniereConnexion()));
+            if (utilisateur == null
+                    || !utilisateur.actif()
+                    || !utilisateur.motDePasseHash().equals(hashVerifie)
+                    || (utilisateur.verrouilleJusqua() != null
+                            && utilisateur.verrouilleJusqua().isAfter(maintenant))) {
+                return false;
             }
+            int tentatives = utilisateur.verrouilleJusqua() == null ? utilisateur.tentatives() + 1 : 1;
+            LocalDateTime verrouillage = tentatives >= maxTentatives ? maintenant.plus(dureeVerrouillage) : null;
+            utilisateurs.put(
+                    id,
+                    new Utilisateur(
+                            utilisateur.id(),
+                            utilisateur.login(),
+                            utilisateur.motDePasseHash(),
+                            utilisateur.nomComplet(),
+                            utilisateur.role(),
+                            utilisateur.actif(),
+                            tentatives,
+                            verrouillage,
+                            utilisateur.derniereConnexion()));
+            return true;
         }
 
         @Override
-        public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion) {
+        public boolean enregistrerConnexionReussie(long id, LocalDateTime derniereConnexion, String hashVerifie) {
             Utilisateur utilisateur = utilisateurs.get(id);
-            if (utilisateur == null || !utilisateur.actif()) {
+            if (utilisateur == null
+                    || !utilisateur.actif()
+                    || !utilisateur.motDePasseHash().equals(hashVerifie)
+                    || (utilisateur.verrouilleJusqua() != null
+                            && utilisateur.verrouilleJusqua().isAfter(derniereConnexion))) {
                 return false;
             }
             utilisateurs.put(

@@ -28,7 +28,9 @@ import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.repository.EntrepriseRepository;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
+import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -47,6 +49,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -60,10 +63,18 @@ class EtatPaieDocumentServiceTest {
     private final BulletinRepository bulletins = mock(BulletinRepository.class);
     private final EmployeRepository employes = mock(EmployeRepository.class);
     private final EntrepriseRepository entreprises = mock(EntrepriseRepository.class);
+    private final UtilisateurRepository utilisateurs = mock(UtilisateurRepository.class);
     private final AuditEnMemoire audit = new AuditEnMemoire();
+    private final AuditService auditService = new AuditService(audit);
+    private final SessionService sessionService = new SessionService(utilisateurs, auditService);
     private final GenerateurEspion generateur = new GenerateurEspion(false);
     private final EtatPaieDocumentService service = new EtatPaieDocumentService(
-            periodes, bulletins, employes, entreprises, generateur, new AuditService(audit));
+            periodes, bulletins, employes, entreprises, generateur, auditService, sessionService);
+
+    @BeforeEach
+    void preparerLaSession() {
+        when(utilisateurs.findById(1L)).thenReturn(Optional.of(utilisateurSession()));
+    }
 
     @Test
     void exporteEtJournaliseLOperation() {
@@ -145,7 +156,7 @@ class EtatPaieDocumentServiceTest {
         preparerDonneesCompletes();
         GenerateurEspion enEchec = new GenerateurEspion(true);
         EtatPaieDocumentService serviceEnEchec = new EtatPaieDocumentService(
-                periodes, bulletins, employes, entreprises, enEchec, new AuditService(audit));
+                periodes, bulletins, employes, entreprises, enEchec, auditService, sessionService);
 
         assertThatThrownBy(() -> serviceEnEchec.exporterExcel(2L, session(), new ByteArrayOutputStream()))
                 .isInstanceOf(RegleMetierException.class)
@@ -156,13 +167,16 @@ class EtatPaieDocumentServiceTest {
 
     @Test
     void exporteUnEtatReelDepuisLaBaseDeDemonstration() throws IOException {
-        AppConfig config = AppConfig.creer(dossier.resolve("etat-des-paies.db"), true);
+        AppConfig config =
+                AppConfig.creer(dossier.resolve("etat-des-paies.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
-            Session session = config.authentificationService().connecter("admin", "Admin@237");
-            PeriodePaie periode = config.periodePaieService().courante();
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
+            PeriodePaie periode = new JdbcPeriodePaieRepository(config.database())
+                    .findByAnneeMois(2026, 11)
+                    .orElseThrow();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
             config.paieService().calculerPeriode(periodeId, session);
-            List<BulletinDto> resultats = config.paieService().bulletinsPeriode(periodeId);
+            List<BulletinDto> resultats = config.paieService().bulletinsPeriode(periodeId, session);
 
             Path fichier = dossier.resolve("etat-des-paies-demo.xlsx");
             try (OutputStream sortie = Files.newOutputStream(fichier)) {
@@ -251,9 +265,11 @@ class EtatPaieDocumentServiceTest {
     }
 
     private static Session session() {
-        return new Session(
-                new Utilisateur(1L, "admin", "hash", "Administrateur", Role.ADMIN, true, 0, null, null),
-                Instant.parse("2026-11-30T10:00:00Z"));
+        return new Session(utilisateurSession(), Instant.now());
+    }
+
+    private static Utilisateur utilisateurSession() {
+        return new Utilisateur(1L, "admin", "hash", "Administrateur", Role.ADMIN, true, 0, null, null);
     }
 
     private static final class GenerateurEspion implements GenerateurEtatPaieExcel {

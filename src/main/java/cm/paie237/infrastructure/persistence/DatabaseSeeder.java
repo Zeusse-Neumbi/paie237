@@ -2,6 +2,7 @@ package cm.paie237.infrastructure.persistence;
 
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.security.MotDePasseHasher;
+import cm.paie237.domain.security.PolitiqueMotDePasse;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,34 +15,78 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Donnees de reference initiales : entreprise, parametres versionnes, bareme IRPP et
- * comptes de demonstration. Le seeder est idempotent et ne remplace jamais un compte
- * existant.
+ * comptes initiaux optionnels.
+ *
+ * <p>Aucun mot de passe par defaut n'est embarque. Les comptes ne sont crees que si
+ * {@code PAIE237_ADMIN_PASSWORD} et/ou {@code PAIE237_COMPTABLE_PASSWORD} sont fournis au
+ * premier demarrage. Les valeurs doivent respecter {@link PolitiqueMotDePasse} et ne sont
+ * jamais journalisees. Le seeder est idempotent et ne remplace jamais un compte
+ * existant.</p>
  */
 public final class DatabaseSeeder {
 
-    public static final String ADMIN_PAR_DEFAUT = "Admin@237";
-    public static final String COMPTABLE_PAR_DEFAUT = "Comptable@237";
+    public static final String VARIABLE_ADMIN = "PAIE237_ADMIN_PASSWORD";
+    public static final String VARIABLE_COMPTABLE = "PAIE237_COMPTABLE_PASSWORD";
+    private static final String ANCIEN_MOT_DE_PASSE_ADMIN = "Admin@237";
+    private static final String ANCIEN_MOT_DE_PASSE_COMPTABLE = "Comptable@237";
+    private static final String HASH_COMPTE_DESACTIVE = "COMPTE_DESACTIVE_MIGRATION";
     private static final String DATE_EFFET = "2026-01-01";
     private static final Logger LOG = LoggerFactory.getLogger(DatabaseSeeder.class);
 
     private final Database database;
     private final MotDePasseHasher hasher;
+    private final @Nullable String motDePasseAdmin;
+    private final @Nullable String motDePasseComptable;
 
+    /** Provisionne les comptes depuis l'environnement, sans valeur par defaut. */
     public DatabaseSeeder(Database database, MotDePasseHasher hasher) {
+        this(database, hasher, System.getenv(VARIABLE_ADMIN), System.getenv(VARIABLE_COMPTABLE));
+    }
+
+    /**
+     * Constructor explicite, reserve au bootstrap et aux tests.
+     *
+     * <p>Un mot de passe nul ou vide ne cree pas le compte correspondant. Les mots de
+     * passe fournis ne sont jamais journalises.</p>
+     */
+    public DatabaseSeeder(
+            Database database,
+            MotDePasseHasher hasher,
+            @Nullable String motDePasseAdmin,
+            @Nullable String motDePasseComptable) {
         this.database = database;
         this.hasher = hasher;
+        this.motDePasseAdmin = valider(motDePasseAdmin);
+        this.motDePasseComptable = valider(motDePasseComptable);
+    }
+
+    private static @Nullable String valider(@Nullable String motDePasse) {
+        if (motDePasse == null || motDePasse.isBlank()) {
+            return null;
+        }
+        PolitiqueMotDePasse.verifier(motDePasse);
+        return motDePasse;
     }
 
     public void initialiser() {
-        String motDePasseAdmin = System.getenv().getOrDefault("PAIE237_ADMIN_PASSWORD", ADMIN_PAR_DEFAUT);
-        String motDePasseComptable = System.getenv().getOrDefault("PAIE237_COMPTABLE_PASSWORD", COMPTABLE_PAR_DEFAUT);
         database.enTransaction(connection -> {
             assurerEntreprise(connection);
             assurerParametresPaie(connection);
             assurerParametresApp(connection);
             assurerBaremeIrpp(connection);
-            assurerUtilisateur(connection, "admin", motDePasseAdmin, "Administrateur PAIE 237", Role.ADMIN);
-            assurerUtilisateur(connection, "comptable", motDePasseComptable, "Comptable PAIE 237", Role.COMPTABLE);
+            if (motDePasseAdmin != null) {
+                assurerUtilisateur(connection, "admin", motDePasseAdmin, "Administrateur PAIE 237", Role.ADMIN);
+            }
+            if (motDePasseComptable != null) {
+                assurerUtilisateur(connection, "comptable", motDePasseComptable, "Comptable PAIE 237", Role.COMPTABLE);
+            }
+            corrigerComptesParDefaut(connection);
+            if (compter(connection, "utilisateur") == 0) {
+                LOG.warn(
+                        "Aucun compte initial cree. Definissez {} et/ou {} pour provisionner les comptes.",
+                        VARIABLE_ADMIN,
+                        VARIABLE_COMPTABLE);
+            }
             return Boolean.TRUE;
         });
         LOG.info("Donnees de reference initialisees.");
@@ -233,10 +278,96 @@ public final class DatabaseSeeder {
             statement.setString(4, role.name());
             statement.executeUpdate();
         }
-        LOG.warn(
-                "Compte de demonstration cree : {} (mot de passe par defaut ou variable "
-                        + "d'environnement, a changer avant toute mise en production).",
-                login);
+        LOG.warn("Compte initial cree : {}. Changez son mot de passe avant toute mise en production.", login);
+    }
+
+    /**
+     * Detecte les anciens mots de passe de demonstration embarques avant #37. Si un
+     * nouveau mot de passe a ete fourni pour le compte, il est applique ; sinon le compte
+     * est desactive pour qu'aucun identifiant par defaut ne reste utilisable.
+     */
+    private void corrigerComptesParDefaut(Connection connection) throws SQLException {
+        corrigerCompteParDefaut(connection, "admin", ANCIEN_MOT_DE_PASSE_ADMIN, motDePasseAdmin);
+        corrigerCompteParDefaut(connection, "comptable", ANCIEN_MOT_DE_PASSE_COMPTABLE, motDePasseComptable);
+    }
+
+    private void corrigerCompteParDefaut(
+            Connection connection, String login, String ancienMotDePasse, @Nullable String nouveauMotDePasse)
+            throws SQLException {
+        long id;
+        String hash;
+        String select = "SELECT id, mot_de_passe_hash FROM utilisateur WHERE login = ?";
+        try (PreparedStatement statement = connection.prepareStatement(select)) {
+            statement.setString(1, login);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return;
+                }
+                id = resultSet.getLong("id");
+                hash = resultSet.getString("mot_de_passe_hash");
+            }
+        }
+        boolean ancienHash = hasher.verifier(ancienMotDePasse, hash);
+        boolean dejaNeutralise = HASH_COMPTE_DESACTIVE.equals(hash);
+        if (!ancienHash && !dejaNeutralise) {
+            return;
+        }
+
+        if (nouveauMotDePasse != null) {
+            String sql = """
+                    UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0,
+                        verrouille_jusqua = NULL, actif = 1
+                    WHERE id = ?
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, hasher.hacher(nouveauMotDePasse));
+                statement.setLong(2, id);
+                verifierUneLigne(statement.executeUpdate(), id);
+            }
+            journaliserCorrection(connection, id, "REINITIALISATION_COMPTE_PAR_DEFAUT", "REINITIALISE");
+            LOG.warn("Le compte {} utilisait un mot de passe par defaut obsolete : mot de passe reinitialise.", login);
+            return;
+        }
+
+        if (dejaNeutralise) {
+            return;
+        }
+
+        String sql = """
+                UPDATE utilisateur SET mot_de_passe_hash = ?, tentatives = 0,
+                    verrouille_jusqua = NULL, actif = 0
+                WHERE id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, HASH_COMPTE_DESACTIVE);
+            statement.setLong(2, id);
+            verifierUneLigne(statement.executeUpdate(), id);
+        }
+        journaliserCorrection(connection, id, "DESACTIVATION_COMPTE_PAR_DEFAUT", "DESACTIVE");
+        LOG.warn("Le compte {} utilisait un mot de passe par defaut obsolete : compte desactive.", login);
+    }
+
+    private static void journaliserCorrection(Connection connection, long utilisateurId, String action, String apres)
+            throws SQLException {
+        String sql = """
+                INSERT INTO journal_audit (utilisateur_id, action, entite, entite_id,
+                    valeur_avant, valeur_apres, horodatage, machine, description)
+                VALUES (?, ?, 'UTILISATEUR', ?, 'MOT_DE_PASSE_PAR_DEFAUT', ?, datetime('now'), 'bootstrap',
+                    'Ancien mot de passe de demonstration neutralise.')
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, utilisateurId);
+            statement.setString(2, action);
+            statement.setLong(3, utilisateurId);
+            statement.setString(4, apres);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void verifierUneLigne(int lignes, long id) {
+        if (lignes != 1) {
+            throw new DataAccessException("Aucun utilisateur mis a jour pour l'identifiant " + id + ".");
+        }
     }
 
     private static int compter(Connection connection, String table) throws SQLException {

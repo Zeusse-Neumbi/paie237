@@ -1,7 +1,6 @@
 package cm.paie237.application.service;
 
 import cm.paie237.application.dto.JournalAuditDto;
-import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
@@ -18,9 +17,10 @@ import org.jspecify.annotations.Nullable;
 /**
  * Consultation en lecture seule du journal d'audit.
  *
- * <p>L'acces est reserve a un administrateur actif. Comme pour la gestion des comptes
- * (#34), le compte de la session est relu en base avant chaque consultation : une
- * session obsolete dont le compte a ete desactive ou retrograde est refusee.</p>
+ * <p>L'acces est reserve a un administrateur actif. Le controle passe par
+ * {@link SessionService}, qui revalide l'expiration, l'activation, le role courant et
+ * l'absence de reinitialisation depuis l'ouverture : une session obsolete dont le compte
+ * a ete desactive ou retrograde est refusee.</p>
  *
  * <p>Le service ne propose aucune operation de mise a jour ou de suppression. Les
  * entrees sont filtrees, triees du plus recent au plus ancien et paginees par
@@ -28,15 +28,17 @@ import org.jspecify.annotations.Nullable;
  */
 public final class ConsultationAuditService {
 
-    private static final String MESSAGE_ADMIN = "Seul un administrateur actif peut consulter le journal d'audit.";
-
     private final JournalAuditRepository journalAuditRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final SessionService sessionService;
 
     public ConsultationAuditService(
-            JournalAuditRepository journalAuditRepository, UtilisateurRepository utilisateurRepository) {
+            JournalAuditRepository journalAuditRepository,
+            UtilisateurRepository utilisateurRepository,
+            SessionService sessionService) {
         this.journalAuditRepository = journalAuditRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.sessionService = sessionService;
     }
 
     /**
@@ -49,7 +51,7 @@ public final class ConsultationAuditService {
      * @throws DonneesInvalidesException si le filtre est absent
      */
     public List<JournalAuditDto> consulter(@Nullable FiltreJournalAudit filtre, @Nullable Session session) {
-        verifierAdministrateur(session);
+        sessionService.revaliderAdministrateur(session);
         if (filtre == null) {
             throw new DonneesInvalidesException("Le filtre de consultation du journal est obligatoire.");
         }
@@ -70,20 +72,5 @@ public final class ConsultationAuditService {
 
     private static @Nullable String login(JournalAudit entree, Map<Long, String> logins) {
         return entree.utilisateurId() == null ? null : logins.get(entree.utilisateurId());
-    }
-
-    private void verifierAdministrateur(@Nullable Session session) {
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour consulter le journal d'audit.");
-        }
-        Long idSession = session.utilisateurId();
-        if (idSession == null) {
-            throw new AccesRefuseException(MESSAGE_ADMIN);
-        }
-        Utilisateur courant =
-                utilisateurRepository.findById(idSession).orElseThrow(() -> new AccesRefuseException(MESSAGE_ADMIN));
-        if (!courant.actif() || !courant.role().estAdministrateur()) {
-            throw new AccesRefuseException(MESSAGE_ADMIN);
-        }
     }
 }

@@ -8,6 +8,7 @@ import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.application.service.SessionService;
 import cm.paie237.application.service.UtilisateurService;
 import cm.paie237.domain.calculation.MoteurPaie;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
@@ -76,11 +77,15 @@ public final class AppConfig {
         JournalAuditRepository auditRepository = new JdbcJournalAuditRepository(database);
 
         this.auditService = new AuditService(auditRepository);
-        this.authentificationService = new AuthentificationService(utilisateurRepository, hasher, auditService);
-        this.employeService = new EmployeService(employeRepository, contratRepository, auditService);
-        this.periodePaieService = new PeriodePaieService(periodeRepository, auditService);
-        this.utilisateurService = new UtilisateurService(utilisateurRepository, hasher, auditService, database);
-        this.consultationAuditService = new ConsultationAuditService(auditRepository, utilisateurRepository);
+        SessionService sessionService = new SessionService(utilisateurRepository, auditService);
+        this.authentificationService =
+                new AuthentificationService(utilisateurRepository, hasher, auditService, database);
+        this.employeService = new EmployeService(employeRepository, contratRepository, auditService, sessionService);
+        this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
+        this.utilisateurService =
+                new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);
+        this.consultationAuditService =
+                new ConsultationAuditService(auditRepository, utilisateurRepository, sessionService);
         MoteurPaie moteurPaie = new MoteurPaieStandard();
         this.paieService = new PaieService(
                 periodeRepository,
@@ -90,7 +95,8 @@ public final class AppConfig {
                 elementRepository,
                 bulletinRepository,
                 referentielRepository,
-                moteurPaie);
+                moteurPaie,
+                database);
         GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
         this.bulletinDocumentService = new BulletinDocumentService(
                 bulletinRepository,
@@ -98,7 +104,8 @@ public final class AppConfig {
                 periodeRepository,
                 entrepriseRepository,
                 generateurBulletinPdf,
-                auditService);
+                auditService,
+                sessionService);
         GenerateurEtatPaieExcel generateurEtatPaieExcel = new GenerateurEtatPaieExcelPoi();
         this.etatPaieDocumentService = new EtatPaieDocumentService(
                 periodeRepository,
@@ -106,7 +113,8 @@ public final class AppConfig {
                 employeRepository,
                 entrepriseRepository,
                 generateurEtatPaieExcel,
-                auditService);
+                auditService,
+                sessionService);
     }
 
     public static AppConfig creer() {
@@ -114,10 +122,31 @@ public final class AppConfig {
     }
 
     public static AppConfig creer(Path baseDeDonnees, boolean demo) {
+        return creer(baseDeDonnees, demo, null, null, false);
+    }
+
+    /**
+     * Variante explicite pour le bootstrap et les tests : les mots de passe fournis ne
+     * sont jamais journalises et doivent respecter la politique applicative.
+     */
+    public static AppConfig creer(
+            Path baseDeDonnees, boolean demo, @Nullable String motDePasseAdmin, @Nullable String motDePasseComptable) {
+        return creer(baseDeDonnees, demo, motDePasseAdmin, motDePasseComptable, true);
+    }
+
+    private static AppConfig creer(
+            Path baseDeDonnees,
+            boolean demo,
+            @Nullable String motDePasseAdmin,
+            @Nullable String motDePasseComptable,
+            boolean explicite) {
         Database database = new Database(baseDeDonnees);
         database.initialiser();
         MotDePasseHasher hasher = new BcryptMotDePasseHasher(BcryptMotDePasseHasher.COUT_PAR_DEFAUT);
-        new DatabaseSeeder(database, hasher).initialiser();
+        DatabaseSeeder seeder = explicite
+                ? new DatabaseSeeder(database, hasher, motDePasseAdmin, motDePasseComptable)
+                : new DatabaseSeeder(database, hasher);
+        seeder.initialiser();
         if (demo) {
             new DemoDataSeeder(database).initialiser();
         }

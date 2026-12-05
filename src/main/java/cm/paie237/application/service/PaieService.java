@@ -24,6 +24,7 @@ import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.ElementPaieRepository;
 import cm.paie237.domain.repository.EmployeRepository;
+import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.security.Session;
@@ -50,6 +51,7 @@ public final class PaieService {
     private final BulletinRepository bulletinRepository;
     private final ReferentielRepository referentielRepository;
     private final MoteurPaie moteurPaie;
+    private final GestionnaireTransaction gestionnaireTransaction;
 
     public PaieService(
             PeriodePaieRepository periodeRepository,
@@ -59,7 +61,8 @@ public final class PaieService {
             ElementPaieRepository elementRepository,
             BulletinRepository bulletinRepository,
             ReferentielRepository referentielRepository,
-            MoteurPaie moteurPaie) {
+            MoteurPaie moteurPaie,
+            GestionnaireTransaction gestionnaireTransaction) {
         this.periodeRepository = periodeRepository;
         this.periodePaieService = periodePaieService;
         this.employeRepository = employeRepository;
@@ -68,12 +71,23 @@ public final class PaieService {
         this.bulletinRepository = bulletinRepository;
         this.referentielRepository = referentielRepository;
         this.moteurPaie = moteurPaie;
+        this.gestionnaireTransaction = gestionnaireTransaction;
     }
 
     public ResultatCalculDto calculerPeriode(long periodeId, Session session) {
-        if (session == null) {
-            throw new AccesRefuseException("Vous devez etre connecte pour calculer la paie.");
+        periodePaieService.verifierSession(session);
+        try {
+            return gestionnaireTransaction.executer(() -> calculerPeriodeDansTransaction(periodeId, session));
+        } catch (AccesRefuseException ex) {
+            // La transaction a ete annulee : l'audit de refus est rejoue sur une connexion
+            // independante pour ne pas disparaitre avec le rollback.
+            periodePaieService.verifierSession(session);
+            throw ex;
         }
+    }
+
+    private ResultatCalculDto calculerPeriodeDansTransaction(long periodeId, Session session) {
+        periodePaieService.verifierSession(session);
         PeriodePaie periode = periodeRepository
                 .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
@@ -153,15 +167,16 @@ public final class PaieService {
         return new ResultatCalculDto(dtos, avertissements);
     }
 
-    public List<BulletinDto> bulletinsPeriode(long periodeId) {
+    public List<BulletinDto> bulletinsPeriode(long periodeId, Session session) {
+        periodePaieService.verifierSession(session);
         PeriodePaie periode = periodeRepository
                 .findById(periodeId)
                 .orElseThrow(() -> new DonneesInvalidesException("Periode de paie introuvable."));
         return construireDtos(bulletinRepository.findByPeriode(periodeId), periode);
     }
 
-    public EtatPaieDto etatPeriode(long periodeId) {
-        return EtatPaieDto.depuis(bulletinsPeriode(periodeId));
+    public EtatPaieDto etatPeriode(long periodeId, Session session) {
+        return EtatPaieDto.depuis(bulletinsPeriode(periodeId, session));
     }
 
     private List<BulletinDto> construireDtos(List<Bulletin> bulletins, PeriodePaie periode) {

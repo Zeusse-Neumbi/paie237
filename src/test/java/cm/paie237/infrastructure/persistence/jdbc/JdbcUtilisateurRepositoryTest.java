@@ -8,6 +8,7 @@ import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -191,6 +192,84 @@ class JdbcUtilisateurRepositoryTest {
         assertThat(repository.findById(404L)).isEmpty();
         assertThat(repository.findByLogin("absent")).isEmpty();
         assertThat(repository.findAll()).isEmpty();
+    }
+
+    @Test
+    void incrementeAtomiquementLesEchecsEtVerrouilleAuSeuil() {
+        Utilisateur cree =
+                repository.save(new Utilisateur(null, "alice", "hash", "Alice", Role.COMPTABLE, true, 0, null, null));
+        long id = identifiant(cree);
+        LocalDateTime maintenant = LocalDateTime.of(2026, 12, 4, 9, 0);
+
+        for (int tentative = 1; tentative <= 4; tentative++) {
+            assertThat(repository.enregistrerTentativeEchouee(id, maintenant, 5, Duration.ofMinutes(15), "hash"))
+                    .isTrue();
+            assertThat(repository.findById(id).orElseThrow().tentatives()).isEqualTo(tentative);
+            assertThat(repository.findById(id).orElseThrow().verrouilleJusqua()).isNull();
+        }
+
+        assertThat(repository.enregistrerTentativeEchouee(id, maintenant, 5, Duration.ofMinutes(15), "hash"))
+                .isTrue();
+        Utilisateur verrouille = repository.findById(id).orElseThrow();
+        assertThat(verrouille.tentatives()).isEqualTo(5);
+        assertThat(verrouille.verrouilleJusqua()).isEqualTo(maintenant.plusMinutes(15));
+
+        assertThat(repository.enregistrerTentativeEchouee(
+                        id, maintenant.plusMinutes(1), 5, Duration.ofMinutes(15), "hash"))
+                .isFalse();
+        assertThat(repository.findById(id).orElseThrow().tentatives()).isEqualTo(5);
+    }
+
+    @Test
+    void ignoreUnEchecCalculeAvantUneReinitialisation() {
+        Utilisateur cree = repository.save(
+                new Utilisateur(null, "alice", "ancien-hash", "Alice", Role.COMPTABLE, true, 0, null, null));
+        long id = identifiant(cree);
+        LocalDateTime maintenant = LocalDateTime.of(2026, 12, 4, 9, 0);
+
+        repository.reinitialiserMotDePasse(id, "nouveau-hash");
+
+        assertThat(repository.enregistrerTentativeEchouee(id, maintenant, 5, Duration.ofMinutes(15), "ancien-hash"))
+                .isFalse();
+        Utilisateur apres = repository.findById(id).orElseThrow();
+        assertThat(apres.tentatives()).isZero();
+        assertThat(apres.verrouilleJusqua()).isNull();
+    }
+
+    @Test
+    void reinitialiseUnVerrouillageExpireALaPremiereNouvelleTentative() {
+        Utilisateur cree =
+                repository.save(new Utilisateur(null, "alice", "hash", "Alice", Role.COMPTABLE, true, 0, null, null));
+        long id = identifiant(cree);
+        LocalDateTime maintenant = LocalDateTime.of(2026, 12, 4, 9, 0);
+        for (int tentative = 0; tentative < 5; tentative++) {
+            repository.enregistrerTentativeEchouee(id, maintenant, 5, Duration.ofMinutes(15), "hash");
+        }
+
+        assertThat(repository.enregistrerTentativeEchouee(
+                        id, maintenant.plusMinutes(16), 5, Duration.ofMinutes(15), "hash"))
+                .isTrue();
+        Utilisateur apres = repository.findById(id).orElseThrow();
+        assertThat(apres.tentatives()).isEqualTo(1);
+        assertThat(apres.verrouilleJusqua()).isNull();
+    }
+
+    @Test
+    void refuseUneConnexionReussieAvecUnHashObsoleteOuUnCompteInactif() {
+        Utilisateur cree =
+                repository.save(new Utilisateur(null, "alice", "hash", "Alice", Role.COMPTABLE, true, 0, null, null));
+        long id = identifiant(cree);
+        LocalDateTime maintenant = LocalDateTime.of(2026, 12, 4, 9, 0);
+
+        assertThat(repository.enregistrerConnexionReussie(id, maintenant, "autre-hash"))
+                .isFalse();
+        assertThat(repository.enregistrerConnexionReussie(id, maintenant, "hash"))
+                .isTrue();
+        assertThat(repository.findById(id).orElseThrow().derniereConnexion()).isEqualTo(maintenant);
+
+        repository.changerActivation(id, false);
+        assertThat(repository.enregistrerConnexionReussie(id, maintenant.plusMinutes(1), "hash"))
+                .isFalse();
     }
 
     private long compterAdministrateursActifs() {

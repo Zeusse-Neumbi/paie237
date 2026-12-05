@@ -4,7 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.calculation.ReferentielPaie;
+import cm.paie237.domain.exception.MotDePasseInvalideException;
+import cm.paie237.domain.model.FiltreJournalAudit;
+import cm.paie237.domain.model.Role;
+import cm.paie237.domain.model.Utilisateur;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.nio.file.Path;
 import java.sql.ResultSet;
@@ -24,7 +30,8 @@ class DatabaseTest {
     void appliqueLeSchemaEtLesDonneesInitiales() {
         Database database = new Database(dossier.resolve("paie.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
         new DemoDataSeeder(database).initialiser();
 
         assertThat(compter(database, "employe")).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES);
@@ -45,8 +52,8 @@ class DatabaseTest {
         Database database = new Database(dossier.resolve("idempotent.db"));
         database.initialiser();
         BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
-        new DatabaseSeeder(database, hasher).initialiser();
-        new DatabaseSeeder(database, hasher).initialiser();
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
         new DemoDataSeeder(database).initialiser();
         new DemoDataSeeder(database).initialiser();
 
@@ -58,6 +65,133 @@ class DatabaseTest {
         assertThat(compter(database, "element_paie")).isEqualTo(10);
         assertThat(compter(database, "parametre_paie")).isEqualTo(5);
         assertThat(compter(database, "parametre_app")).isEqualTo(6);
+    }
+
+    @Test
+    void neCreeAucunCompteSansMotDePasseExplicite() {
+        Database database = new Database(dossier.resolve("sans-comptes.db"));
+        database.initialiser();
+
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), null, null).initialiser();
+
+        assertThat(compter(database, "utilisateur")).isZero();
+        assertThat(compter(database, "entreprise")).isEqualTo(1);
+    }
+
+    @Test
+    void creeLesComptesAvecDesMotsDePasseExplicitesEtHaches() {
+        Database database = new Database(dossier.resolve("comptes-explicites.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+
+        new DatabaseSeeder(database, hasher, "Admin@237!2026", "Comptable@237!2026").initialiser();
+
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        var admin = utilisateurs.findByLogin("admin").orElseThrow();
+        var comptable = utilisateurs.findByLogin("comptable").orElseThrow();
+        assertThat(hasher.verifier("Admin@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Comptable@237!2026", comptable.motDePasseHash()))
+                .isTrue();
+        assertThat(admin.motDePasseHash()).doesNotContain("Admin@237!2026");
+    }
+
+    @Test
+    void refuseUnMotDePasseInitialHorsPolitique() {
+        Database database = new Database(dossier.resolve("politique.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+
+        assertThatThrownBy(() -> new DatabaseSeeder(database, hasher, "faible", null))
+                .isInstanceOf(MotDePasseInvalideException.class)
+                .hasMessageContaining("12");
+        assertThat(compter(database, "utilisateur")).isZero();
+    }
+
+    @Test
+    void desactiveLesAnciensComptesDeDemonstrationSansNouveauMotDePasse() {
+        Database database = new Database(dossier.resolve("anciens-comptes.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+        utilisateurs.save(new Utilisateur(
+                null,
+                "comptable",
+                hasher.hacher("Comptable@237"),
+                "Ancien comptable",
+                Role.COMPTABLE,
+                true,
+                0,
+                null,
+                null));
+
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        Utilisateur comptable = utilisateurs.findByLogin("comptable").orElseThrow();
+        assertThat(admin.actif()).isFalse();
+        assertThat(comptable.actif()).isFalse();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(hasher.verifier("Comptable@237", comptable.motDePasseHash())).isFalse();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .filter(action -> action.equals("DESACTIVATION_COMPTE_PAR_DEFAUT"))
+                                .toList())
+                .hasSize(2);
+    }
+
+    @Test
+    void reinitialiseUnAncienCompteDeDemonstrationInactifAvecLeNouveauMotDePasse() {
+        Database database = new Database(dossier.resolve("ancien-admin-reset.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, false, 0, null, null));
+
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        assertThat(admin.actif()).isTrue();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(hasher.verifier("Nouveau@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .filter(action -> action.equals("REINITIALISATION_COMPTE_PAR_DEFAUT"))
+                                .toList())
+                .hasSize(1);
+    }
+
+    @Test
+    void reactiveLeCompteNeutraliseQuandLeMotDePasseEstFourniPlusTard() {
+        Database database = new Database(dossier.resolve("ancien-admin-reactive.db"));
+        database.initialiser();
+        BcryptMotDePasseHasher hasher = new BcryptMotDePasseHasher(4);
+        JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
+        utilisateurs.save(new Utilisateur(
+                null, "admin", hasher.hacher("Admin@237"), "Ancien admin", Role.ADMIN, true, 0, null, null));
+
+        new DatabaseSeeder(database, hasher, null, null).initialiser();
+        assertThat(utilisateurs.findByLogin("admin").orElseThrow().actif()).isFalse();
+
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+        new DatabaseSeeder(database, hasher, "Nouveau@237!2026", null).initialiser();
+
+        Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
+        assertThat(admin.actif()).isTrue();
+        assertThat(hasher.verifier("Nouveau@237!2026", admin.motDePasseHash())).isTrue();
+        assertThat(hasher.verifier("Admin@237", admin.motDePasseHash())).isFalse();
+        assertThat(new JdbcJournalAuditRepository(database)
+                        .rechercher(FiltreJournalAudit.tous()).stream()
+                                .map(entree -> entree.action())
+                                .filter(action -> action.equals("REINITIALISATION_COMPTE_PAR_DEFAUT"))
+                                .toList())
+                .hasSize(1);
     }
 
     @Test
@@ -84,7 +218,8 @@ class DatabaseTest {
     void chargeLeReferentielVersionneDepuisSqlite() {
         Database database = new Database(dossier.resolve("referentiel.db"));
         database.initialiser();
-        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4)).initialiser();
+        new DatabaseSeeder(database, new BcryptMotDePasseHasher(4), "Admin@237!2026", "Comptable@237!2026")
+                .initialiser();
 
         ReferentielPaie referentiel = new JdbcReferentielRepository(database).charger(LocalDate.of(2026, 11, 30));
 
