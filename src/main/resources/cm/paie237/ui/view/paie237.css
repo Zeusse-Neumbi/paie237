@@ -156,19 +156,3 @@
     -fx-font-size: 12px;
     -fx-text-fill: -cp-muted;
 }
-
-/* Dialogues natifs ------------------------------------------------------- */
-
-.employe-dialog,
-.dialog-pane {
-    -fx-background-color: -cp-surface;
-}
-
-.dialog-pane .header-panel {
-    -fx-background-color: -cp-navy;
-}
-
-.dialog-pane .header-panel .label {
-    -fx-text-fill: -cp-surface;
-    -fx-font-weight: 700;
-}
