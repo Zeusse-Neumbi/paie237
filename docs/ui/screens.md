@@ -135,6 +135,16 @@ archiver (admin, confirmation), changer la densite.
 
 **Etats** : aucun resultat, vide, chargement, erreur.
 
+**Implementation #22** : liste branchee sur `EmployeService.rechercher(terme, statut,
+service, session)` et sur les bulletins figes de la periode pour la colonne Brut. La
+recherche est temporisee (250 ms), les filtres Service et Statut sont alimentes par les
+contrats reels, le compteur et la reinitialisation sont visibles. La table virtualise
+42 lignes de 48 px, garde son en-tete fixe, expose les libelles accessibles et remplace
+le corps par des squelettes, un etat vide, un etat sans resultat ou une erreur avec
+« Reessayer ». La hauteur utile s'adapte a 1440x1024 et 1280x800. Le dossier s'ouvre
+dans un panneau lateral de 480 px ; la creation et la modification passent par
+`ModalOverlay` et `FormulaireEmploye`, sans `Dialog` natif.
+
 **Acceptation**
 
 - [ ] Premiere colonne = nom lisible, pas un ID.
@@ -173,6 +183,14 @@ calcule et en lecture seule ; le **salaire de base** est contractuel et editable
 **Actions** : enregistrer, annuler, voir la fiche, fermer.
 
 **Etats** : creation, modification, aucune fiche, chargement, erreur, dirty.
+
+**Implementation #22** : le dossier est livre en lecture seule dans le panneau lateral
+(identite, contact, CNPS, situation familiale, adresse, banque et compte). Le contrat
+courant est resume en lecture seule ; la creation, la modification et l'historique des
+contrats restent dans #23, signale explicitement dans le panneau. L'edition de la fiche
+ouvre `ModalOverlay` avec validation inline et messages metier, afin de conserver un
+seul modele d'edition. L'archivage est reserve a un administrateur actif et demande une
+confirmation nommant la consequence.
 
 **Acceptation**
 

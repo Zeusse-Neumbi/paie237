@@ -51,6 +51,7 @@ public final class ShellController {
 
     private static final Logger LOG = LoggerFactory.getLogger(ShellController.class);
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
+    private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -78,6 +79,9 @@ public final class ShellController {
 
     @FXML
     private StackPane contenuHote;
+
+    @FXML
+    private StackPane overlayHost;
 
     @FXML
     private ScrollPane defilement;
@@ -246,11 +250,14 @@ public final class ShellController {
         routeCourante = route;
         topbar.setTitre(route.libelle());
         navigationItems.forEach((cle, item) -> item.setActif(cle == route));
+        overlayHost.getChildren().clear();
         try {
             Node vue;
             PeriodePaieDto courante = periodeCourante;
             if (route == Route.TABLEAU_DE_BORD) {
                 vue = courante == null ? construireSansPeriode() : chargerTableauDeBord(courante);
+            } else if (route == Route.EMPLOYES) {
+                vue = chargerEmployes(courante);
             } else {
                 vue = construireEcranAVenir(route);
             }
@@ -261,6 +268,12 @@ public final class ShellController {
             LOG.error("Chargement de l'ecran {} impossible", route, ex);
             contenuHote.getChildren().setAll(construireErreur(ex));
         }
+    }
+
+    private Node chargerEmployes(@Nullable PeriodePaieDto periode) {
+        EmployesController controleur = new EmployesController(
+                session, periode, config.employeService(), config.paieService(), overlayHost, this::retourConnexion);
+        return navigation.chargerVue(EMPLOYES_FXML, controleur);
     }
 
     private Node chargerTableauDeBord(PeriodePaieDto periode) {

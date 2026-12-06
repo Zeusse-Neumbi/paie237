@@ -67,6 +67,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
   (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
   totaux derives des bulletins figes et journal d'audit (#31).
+- Ecran Employes et dossier (#22) : liste virtualisee avec recherche temporisee,
+  filtres service/statut, compteur et etats vide, chargement, erreur et aucun
+  resultat ; brut du mois lu dans les bulletins figes de la periode. Le dossier
+  s'ouvre dans un panneau lateral en lecture seule, la creation et la modification
+  passent par `ModalOverlay`, l'archivage est confirme, reserve aux administrateurs
+  actifs et audite. `EmployeService` expose `lister`, `rechercher`, `trouver`,
+  `modifier` et `archiver` ; `EmployeDto` et `NouvelEmployeDto` transportent tous
+  les champs administratifs et le resume du contrat courant.
 - Sauvegarde et restauration SQLite : copie coherente par `VACUUM INTO`, verification
   de l'entete, de l'integrite, de la version de schema, des tables de paie, des
   declencheurs d'audit et de l'index unique des contrats, sauvegarde de securite avant

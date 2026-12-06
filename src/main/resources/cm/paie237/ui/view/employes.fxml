@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" styleClass="page" spacing="20" minHeight="-Infinity">
+    <padding>
+        <Insets top="32" right="32" bottom="32" left="32"/>
+    </padding>
+
+    <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="VOS EMPLOYÉS" styleClass="eyebrow"/>
+            <Label text="Vos employés" styleClass="page-title"/>
+            <Label text="Centralisez les dossiers et préparez chaque paie en toute confiance."
+                   styleClass="page-subtitle" wrapText="true"/>
+        </VBox>
+        <Button fx:id="ajouterButton" text="Ajouter un employé" onAction="#onAjouter"
+                accessibleText="Ajouter un employé">
+            <styleClass>
+                <String fx:value="btn"/>
+                <String fx:value="btn-primary"/>
+            </styleClass>
+        </Button>
+    </HBox>
+
+    <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+        <StackPane fx:id="rechercheBox" minWidth="260" prefWidth="320" maxWidth="320">
+            <TextField fx:id="rechercheField" promptText="Rechercher un nom, un matricule…"
+                       accessibleText="Rechercher un employé par nom, prénom ou matricule">
+                <styleClass>
+                    <String fx:value="field"/>
+                    <String fx:value="field-search"/>
+                </styleClass>
+            </TextField>
+        </StackPane>
+        <ComboBox fx:id="filtreService" prefWidth="190" minWidth="150"
+                  accessibleText="Filtrer les employés par service">
+            <styleClass>
+                <String fx:value="field"/>
+            </styleClass>
+        </ComboBox>
+        <ComboBox fx:id="filtreStatut" prefWidth="170" minWidth="140"
+                  accessibleText="Filtrer les employés par statut">
+            <styleClass>
+                <String fx:value="field"/>
+            </styleClass>
+        </ComboBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="reinitialiserButton" text="Réinitialiser" onAction="#onReinitialiser"
+                accessibleText="Réinitialiser la recherche et les filtres">
+            <styleClass>
+                <String fx:value="btn"/>
+                <String fx:value="btn-ghost"/>
+            </styleClass>
+        </Button>
+        <Label fx:id="compteurLabel" styleClass="table-count"/>
+    </HBox>
+
+    <VBox fx:id="messageHost" spacing="8"/>
+
+    <VBox fx:id="etatHost" minHeight="-Infinity" spacing="16">
+        <VBox fx:id="chargementBox">
+            <styleClass>
+                <String fx:value="table-card"/>
+                <String fx:value="table-loading"/>
+            </styleClass>
+        </VBox>
+
+        <VBox fx:id="contenuBox" spacing="16" visible="false" managed="false" minHeight="-Infinity">
+            <VBox fx:id="carteTable" styleClass="table-card">
+                <TableView fx:id="table" styleClass="data-table" prefHeight="520" minHeight="300"
+                           focusTraversable="true" accessibleText="Liste des employés"/>
+                <HBox styleClass="table-footer" spacing="12" alignment="CENTER_LEFT">
+                    <Label fx:id="piedLabel" styleClass="table-count"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Défilement vertical" styleClass="text-small"/>
+                </HBox>
+            </VBox>
+            <VBox fx:id="aucunResultatHost" styleClass="table-card"/>
+        </VBox>
+
+        <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>
+    </VBox>
+</VBox>

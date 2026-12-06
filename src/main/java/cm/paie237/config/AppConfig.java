@@ -93,7 +93,8 @@ public final class AppConfig {
         SessionService sessionService = new SessionService(utilisateurRepository, auditService);
         this.authentificationService =
                 new AuthentificationService(utilisateurRepository, hasher, auditService, database);
-        this.employeService = new EmployeService(employeRepository, contratRepository, auditService, sessionService);
+        this.employeService =
+                new EmployeService(employeRepository, contratRepository, auditService, sessionService, database);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
         this.utilisateurService =
                 new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);

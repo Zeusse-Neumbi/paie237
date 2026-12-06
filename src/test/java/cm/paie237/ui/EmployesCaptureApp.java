@@ -1,0 +1,232 @@
+package cm.paie237.ui;
+
+import cm.paie237.config.AppConfig;
+import cm.paie237.domain.security.Session;
+import cm.paie237.ui.controller.ShellController;
+import cm.paie237.ui.theme.Theme;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
+import javafx.animation.PauseTransition;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.WritableImage;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import javax.imageio.ImageIO;
+
+/**
+ * Capture de revue de l'ecran Employes, en dehors des tests automatises.
+ *
+ * <p>Ouvre le vrai shell sur une base de demonstration temporaire, navigue vers
+ * Employes, puis ecrit les captures 1440x1024 et 1280x800, le dossier et la modale.
+ * Ne jamais lancer en production : la base est creee sous le dossier temporaire.</p>
+ */
+public final class EmployesCaptureApp extends Application {
+
+    private static final String SHELL_FXML = "/cm/paie237/ui/view/shell.fxml";
+    private static final String ADMIN = "Admin@237!2026";
+    private static final String COMPTABLE = "Comptable@237!2026";
+
+    @SuppressWarnings("NullAway.Init")
+    private AppConfig config;
+
+    @SuppressWarnings("NullAway.Init")
+    private Session session;
+
+    @SuppressWarnings("NullAway.Init")
+    private Stage stage;
+
+    @SuppressWarnings("NullAway.Init")
+    private Navigation navigation;
+
+    @SuppressWarnings("NullAway.Init")
+    private File dossierSortie;
+
+    private int indexCapture;
+    private List<Capture> captures = List.of();
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    @Override
+    public void start(Stage stage) {
+        this.stage = stage;
+        Path base = Path.of(System.getProperty("java.io.tmpdir"), "paie237-capture", "employes.db");
+        try {
+            Path parent = Objects.requireNonNull(base.getParent(), "dossier de capture");
+            Files.createDirectories(parent);
+            Files.deleteIfExists(base);
+            Files.deleteIfExists(Path.of(base + "-wal"));
+            Files.deleteIfExists(Path.of(base + "-shm"));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Preparation de la base de capture impossible.", ex);
+        }
+
+        config = AppConfig.creer(base, true, ADMIN, COMPTABLE);
+        session = Objects.requireNonNull(
+                config.authentificationService().connecter("admin", ADMIN), "session de capture");
+        navigation = new Navigation(stage, config);
+
+        String sortie = "target/ui-snapshots";
+        for (String argument : getParameters().getRaw()) {
+            if (argument.startsWith("--sortie=")) {
+                sortie = argument.substring("--sortie=".length());
+            }
+        }
+        dossierSortie = new File(sortie);
+        if (!dossierSortie.isDirectory() && !dossierSortie.mkdirs()) {
+            throw new IllegalStateException("Dossier de captures impossible : " + dossierSortie);
+        }
+
+        captures = List.of(
+                new Capture(1440, 1024, "employes-1440x1024.png", Action.LISTE),
+                new Capture(1280, 800, "employes-1280x800.png", Action.LISTE),
+                new Capture(1440, 1024, "employes-dossier-1440x1024.png", Action.DOSSIER),
+                new Capture(1440, 1024, "employes-modale-1440x1024.png", Action.MODALE),
+                new Capture(1440, 1024, "employes-archivage-1440x1024.png", Action.ARCHIVAGE));
+        capturerSuivante();
+    }
+
+    private void capturerSuivante() {
+        if (indexCapture >= captures.size()) {
+            stage.close();
+            config.fermer();
+            Platform.exit();
+            return;
+        }
+        Capture capture = captures.get(indexCapture);
+        Parent racine = chargerShell();
+        Scene scene = new Scene(racine, capture.largeur(), capture.hauteur());
+        Theme.appliquer(scene);
+        racine.applyCss();
+        racine.layout();
+
+        Platform.runLater(() -> {
+            activerNavigation(racine);
+            PauseTransition chargement = new PauseTransition(Duration.millis(1400));
+            chargement.setOnFinished(evenement -> {
+                racine.applyCss();
+                racine.layout();
+                switch (capture.action()) {
+                    case DOSSIER -> ouvrirDossier(racine);
+                    case MODALE -> ouvrirModale(racine);
+                    case ARCHIVAGE -> {
+                        ouvrirDossier(racine);
+                        PauseTransition ouvertureDossier = new PauseTransition(Duration.millis(300));
+                        ouvertureDossier.setOnFinished(evenementDossier -> {
+                            racine.applyCss();
+                            racine.layout();
+                            trouverBoutonTexte(racine, "Archiver").ifPresent(Button::fire);
+                        });
+                        ouvertureDossier.play();
+                    }
+                    case LISTE -> {
+                        // La liste est deja chargee par la tache applicative.
+                    }
+                }
+                PauseTransition avantCapture =
+                        new PauseTransition(Duration.millis(capture.action() == Action.ARCHIVAGE ? 900 : 450));
+                avantCapture.setOnFinished(evenement2 -> {
+                    racine.applyCss();
+                    racine.layout();
+                    WritableImage image = scene.snapshot(null);
+                    ecrirePng(image, new File(dossierSortie, capture.nom()));
+                    indexCapture++;
+                    capturerSuivante();
+                });
+                avantCapture.play();
+            });
+            chargement.play();
+        });
+    }
+
+    private Parent chargerShell() {
+        ShellController controleur = new ShellController(navigation, session, config);
+        return navigation.chargerVue(SHELL_FXML, controleur);
+    }
+
+    private static void activerNavigation(Parent racine) {
+        trouverBouton(racine, bouton -> "Employés".equals(bouton.getAccessibleText()))
+                .ifPresent(bouton -> {
+                    bouton.fire();
+                    bouton.requestFocus();
+                });
+    }
+
+    private static void ouvrirDossier(Parent racine) {
+        trouverBouton(racine, bouton -> {
+                    String texte = bouton.getAccessibleText();
+                    return texte != null && texte.startsWith("Ouvrir le dossier de");
+                })
+                .ifPresent(Button::fire);
+    }
+
+    private static void ouvrirModale(Parent racine) {
+        trouverBouton(racine, bouton -> "Ajouter un employé".equals(bouton.getAccessibleText()))
+                .ifPresent(Button::fire);
+    }
+
+    private static Optional<Button> trouverBoutonTexte(Node racine, String texte) {
+        return trouverBouton(racine, bouton -> texte.equals(bouton.getText()));
+    }
+
+    private static Optional<Button> trouverBouton(Node racine, Predicate<Button> filtre) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof Button bouton && filtre.test(bouton)) {
+                return Optional.of(bouton);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static void collecter(Node racine, List<Node> resultat) {
+        resultat.add(racine);
+        if (racine instanceof Parent parent) {
+            for (Node enfant : parent.getChildrenUnmodifiable()) {
+                collecter(enfant, resultat);
+            }
+        }
+    }
+
+    private static void ecrirePng(WritableImage image, File fichier) {
+        int largeur = (int) Math.round(image.getWidth());
+        int hauteur = (int) Math.round(image.getHeight());
+        PixelReader lecteur = Objects.requireNonNull(image.getPixelReader(), "pixelReader");
+        BufferedImage tampon = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < hauteur; y++) {
+            for (int x = 0; x < largeur; x++) {
+                tampon.setRGB(x, y, lecteur.getArgb(x, y));
+            }
+        }
+        try {
+            ImageIO.write(tampon, "png", fichier);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Ecriture de la capture impossible : " + fichier, ex);
+        }
+    }
+
+    private record Capture(int largeur, int hauteur, String nom, Action action) {}
+
+    private enum Action {
+        LISTE,
+        DOSSIER,
+        MODALE,
+        ARCHIVAGE
+    }
+}
