@@ -46,8 +46,8 @@ ResultatRestauration resultat = config.sauvegardeService().restaurer(session, so
   atomique avec remplacement. Si `ATOMIC_MOVE` n'est pas disponible, un marqueur
   `<base>.restauration-en-cours` et une copie `<base>.restauration-bak` permettent une
   reprise automatique au demarrage.
-- `Database.initialiser()` rejoue les migrations et l'integrite est reverifiee. En cas
-  d'echec apres la bascule, la sauvegarde de securite est remontee par renommage
+- `Database.initialiserSansReprise()` rejoue les migrations et l'integrite est reverifiee.
+  En cas d'echec apres la bascule, la sauvegarde de securite est remontee par renommage
   atomique. Si ce retour arriere echoue, la sauvegarde de securite reste disponible.
 - `ResultatRestauration` contient la version source et le chemin de la sauvegarde de
   securite. Les actions `RESTAURATION_BASE` et `RESTAURATION_BASE_ECHEC` sont auditees.
@@ -57,6 +57,10 @@ ResultatRestauration resultat = config.sauvegardeService().restaurer(session, so
 - Aucune connexion applicative persistante : `Database` ouvre une connexion par
   operation. Un `ReentrantReadWriteLock` bloque les operations concurrentes de
   l'instance pendant la bascule et `VerrouInstance` bloque les autres processus.
+- Le verrou inter-processus est couvert par un test qui lance un second processus
+  detenant `<base>.lock` : l'acquisition dans la JVM de test echoue alors avec un
+  message explicite. Les verrous de fichiers etant partages par processus, un test
+  dans la meme JVM ne verifierait que le compteur de references.
 - Une restauration invalidee (fichier absent, vide, corrompu, hors schema, journal
   chaud ou identique a la base vive) laisse la base en place.
 - Aucun secret n'est journalise ; seuls les chemins et les versions de schema

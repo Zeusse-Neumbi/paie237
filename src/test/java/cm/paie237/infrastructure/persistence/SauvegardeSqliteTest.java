@@ -21,6 +21,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -447,6 +448,122 @@ class SauvegardeSqliteTest {
         assertThat(compter("employe")).isEqualTo(2);
         assertThat(matricules()).containsExactly("E001", "E002");
         assertThat(dossier.resolve("securite")).doesNotExist();
+    }
+
+    @Test
+    void unEchecDeNettoyageApresUneBasculeNonAtomiqueRemetLaBaseDOrigine() throws Exception {
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/nettoyage-non-atomique.db");
+        sauvegarde.sauvegarder(candidate);
+        ajouterEmploye("E002");
+        SauvegardeSqlite avecPanne = new SauvegardeSqlite(database, () -> {}, true, base -> {
+            throw new IOException("echec de nettoyage injecte");
+        });
+
+        assertThatThrownBy(() -> avecPanne.restaurer(candidate, dossier.resolve("sauvegardes")))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("Restauration de la base impossible")
+                .hasRootCauseMessage("echec de nettoyage injecte");
+
+        assertThat(matricules()).containsExactly("E001", "E002");
+        assertThat(RestaurationInterrompue.marqueur(base)).doesNotExist();
+        assertThat(RestaurationInterrompue.sauvegarde(base)).doesNotExist();
+        try (Stream<Path> fichiers = Files.list(dossier.resolve("sauvegardes"))) {
+            assertThat(fichiers.map(chemin -> chemin.getFileName().toString())
+                            .filter(nom -> nom.startsWith("sauvegarde-avant-restauration-"))
+                            .toList())
+                    .hasSize(1);
+        }
+    }
+
+    @Test
+    void restaureAvecUneBasculeNonAtomiqueEtUnMarqueurResiduel() throws Exception {
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/non-atomique.db");
+        sauvegarde.sauvegarder(candidate);
+        ajouterEmploye("E002");
+        Files.writeString(RestaurationInterrompue.marqueur(base), "marqueur stale", StandardCharsets.US_ASCII);
+        SauvegardeSqlite nonAtomique =
+                new SauvegardeSqlite(database, () -> {}, true, RestaurationInterrompue::nettoyer);
+
+        ResultatRestauration resultat = nonAtomique.restaurer(candidate, dossier.resolve("sauvegardes"));
+
+        assertThat(matricules()).containsExactly("E001");
+        assertThat(RestaurationInterrompue.marqueur(base)).doesNotExist();
+        assertThat(RestaurationInterrompue.sauvegarde(base)).doesNotExist();
+        assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+        assertThat(compter(resultat.sauvegardeSecurite(), "employe")).isEqualTo(2);
+    }
+
+    @Test
+    void remplaceUnMarqueurResiduelAvantLaBasculeNonAtomique() throws Exception {
+        Path marqueur = dossier.resolve("paie.db.restauration-en-cours");
+        Files.writeString(marqueur, "contenu perime plus long que le marqueur attendu", StandardCharsets.US_ASCII);
+
+        SauvegardeSqlite.ecrireMarqueur(marqueur);
+
+        assertThat(Files.readString(marqueur, StandardCharsets.US_ASCII)).isEqualTo("restauration SQLite en cours");
+    }
+
+    @Test
+    @SuppressWarnings("try")
+    void refuseUnVerrouDetenuParUnAutreProcessus() throws Exception {
+        Path baseVerrou = dossier.resolve("inter-processus/paie.db");
+        Files.createDirectories(baseVerrou.getParent());
+        Path pret = dossier.resolve("verrou-pret.txt");
+        String java = ProcessHandle.current()
+                .info()
+                .command()
+                .orElseGet(() ->
+                        Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        String classpath = Objects.requireNonNull(
+                System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                "Classpath de test introuvable.");
+        Process processus = new ProcessBuilder(
+                        java,
+                        "-cp",
+                        classpath,
+                        VerrouInstanceProcessus.class.getName(),
+                        baseVerrou.toString(),
+                        pret.toString())
+                .redirectErrorStream(true)
+                .start();
+        try {
+            attendreLeVerrou(pret, processus);
+            assertThatThrownBy(() -> {
+                        try (VerrouInstance ignore = VerrouInstance.acquerir(baseVerrou)) {
+                            // Une seconde acquisition dans un autre processus doit echouer.
+                        }
+                    })
+                    .isInstanceOf(DataAccessException.class)
+                    .hasMessageContaining("autre instance");
+        } finally {
+            processus.getOutputStream().close();
+            if (!processus.waitFor(10, TimeUnit.SECONDS)) {
+                processus.destroyForcibly();
+                processus.waitFor();
+            }
+        }
+    }
+
+    private static void attendreLeVerrou(Path pret, Process processus) throws Exception {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < limite) {
+            if (Files.exists(pret)) {
+                return;
+            }
+            if (!processus.isAlive()) {
+                throw new AssertionError("Processus de verrou termine prematurement : " + sortie(processus));
+            }
+            Thread.sleep(50);
+        }
+        processus.destroyForcibly();
+        processus.waitFor();
+        throw new AssertionError("Processus de verrou non demarre : " + sortie(processus));
+    }
+
+    private static String sortie(Process processus) throws IOException {
+        return new String(processus.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     }
 
     private void creerWalAvecDonnees(String matricule) throws IOException, SQLException {

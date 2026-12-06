@@ -89,15 +89,34 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
 
     private final Database database;
     private final Runnable controlePostBascule;
+    private final boolean forcerBasculeNonAtomique;
+    private final Nettoyage nettoyage;
 
     public SauvegardeSqlite(Database database) {
-        this(database, () -> {});
+        this(database, () -> {}, false, RestaurationInterrompue::nettoyer);
     }
 
     /** Variante de test permettant d'injecter un echec controle apres la bascule. */
     SauvegardeSqlite(Database database, Runnable controlePostBascule) {
+        this(database, controlePostBascule, false, RestaurationInterrompue::nettoyer);
+    }
+
+    /**
+     * Variante de test forcant la bascule non atomique et permettant d'injecter un
+     * echec de nettoyage apres la bascule.
+     */
+    SauvegardeSqlite(
+            Database database, Runnable controlePostBascule, boolean forcerBasculeNonAtomique, Nettoyage nettoyage) {
         this.database = database;
         this.controlePostBascule = controlePostBascule;
+        this.forcerBasculeNonAtomique = forcerBasculeNonAtomique;
+        this.nettoyage = nettoyage;
+    }
+
+    /** Etape de nettoyage post-bascule, injectable pour verifier la fenetre de retour arriere. */
+    @FunctionalInterface
+    interface Nettoyage {
+        void executer(Path base) throws IOException;
     }
 
     @Override
@@ -202,6 +221,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         String identifiant = UUID.randomUUID().toString();
         Path copie = parent.resolve("." + nom + ".restauration-" + identifiant + ".tmp");
         try {
+            RestaurationInterrompue.reparer(base);
             int versionSource = verifier(source);
             refuserJournalNonVide(base);
             Files.copy(source, copie, StandardCopyOption.REPLACE_EXISTING);
@@ -212,9 +232,9 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
                     + LocalDateTime.now(ZoneOffset.UTC).format(HORODATAGE) + "-" + identifiant + ".db");
             sauvegarder(securite);
             preparerFichiersTravail(base);
-            basculer(copie, base, base);
             try {
-                RestaurationInterrompue.nettoyer(base);
+                basculer(copie, base, base, forcerBasculeNonAtomique);
+                nettoyage.executer(base);
                 RestaurationInterrompue.exigerAucunMarqueur(base);
                 database.initialiserSansReprise();
                 controlePostBascule.run();
@@ -266,14 +286,18 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
      * Remplace la base par {@code nouveau}. Le chemin nominal est un renommage atomique
      * unique ; si le systeme de fichiers ne le supporte pas, le protocole marqueur de
      * {@link RestaurationInterrompue} permet de restaurer {@code etatARestaurer} au
-     * prochain demarrage.
+     * prochain demarrage. Le nettoyage du marqueur reste a la charge de l'appelant afin
+     * qu'un echec de suppression soit couvert par la fenetre de retour arriere.
      */
-    private static void basculer(Path nouveau, Path base, Path etatARestaurer) throws IOException {
-        try {
-            Files.move(nouveau, base, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            return;
-        } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException ex) {
-            LOG.warn("ATOMIC_MOVE indisponible pour {} : bascule avec marqueur de recuperation.", base);
+    private static void basculer(Path nouveau, Path base, Path etatARestaurer, boolean forcerNonAtomique)
+            throws IOException {
+        if (!forcerNonAtomique) {
+            try {
+                Files.move(nouveau, base, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                return;
+            } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException ex) {
+                LOG.warn("ATOMIC_MOVE indisponible pour {} : bascule avec marqueur de recuperation.", base);
+            }
         }
 
         Path sauvegarde = RestaurationInterrompue.sauvegarde(base);
@@ -283,8 +307,6 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         forcer(sauvegarde);
         ecrireMarqueur(marqueur);
         Files.move(nouveau, base, StandardCopyOption.REPLACE_EXISTING);
-        Files.deleteIfExists(marqueur);
-        RestaurationInterrompue.nettoyer(base);
     }
 
     private void remonterDepuisSauvegarde(Path base, Path securite, Exception cause) {
@@ -294,7 +316,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             rendreInscriptible(temporaire);
             verifier(temporaire);
             RestaurationInterrompue.supprimerFichiersTravail(base);
-            basculer(temporaire, base, securite);
+            basculer(temporaire, base, securite, forcerBasculeNonAtomique);
             RestaurationInterrompue.nettoyer(base);
             RestaurationInterrompue.exigerAucunMarqueur(base);
             database.initialiserSansReprise();
@@ -310,8 +332,14 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         }
     }
 
-    private static void ecrireMarqueur(Path marqueur) throws IOException {
-        try (FileChannel canal = FileChannel.open(marqueur, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+    /**
+     * Ecrit le marqueur de bascule non atomique. Un marqueur residuel est tronque et
+     * remplace : la section critique est deja couverte par le verrou d'instance, et un
+     * marqueur perime ne doit pas faire echouer la bascule avant le retour arriere.
+     */
+    static void ecrireMarqueur(Path marqueur) throws IOException {
+        try (FileChannel canal = FileChannel.open(
+                marqueur, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             canal.write(ByteBuffer.wrap("restauration SQLite en cours".getBytes(StandardCharsets.US_ASCII)));
             canal.force(true);
         }
