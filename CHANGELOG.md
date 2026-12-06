@@ -83,6 +83,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   actifs et audite. `EmployeService` expose `lister`, `rechercher`, `trouver`,
   `modifier` et `archiver` ; `EmployeDto` et `NouvelEmployeDto` transportent tous
   les champs administratifs et le resume du contrat courant.
+- Sauvegarde et restauration SQLite : copie coherente par `VACUUM INTO`, verification
+  de l'entete, de l'integrite, de la version de schema, des tables de paie, des
+  declencheurs d'audit et de l'index unique des contrats, sauvegarde de securite avant
+  restauration, remplacement atomique avec marqueur de reprise si `ATOMIC_MOVE` est
+  indisponible, verrou d'instance des le demarrage, repris pendant la restauration,
+  et verrou exclusif pendant la bascule, operations reservees aux administrateurs
+  actifs et journalisees. Les actions UI restent a livrer (#39).
 - Contrats du dossier employe (#23) : resume du contrat actif et historique complet
   (type, dates, salaire, badge Actif/Cloture). « Nouveau contrat » ouvre
   `FormulaireContrat` dans `ModalOverlay`, valide le CDD, les dates et le salaire en
@@ -95,6 +102,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   de cloture futures sont refusees (horloge injectee dans le service) ; la date de
   fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
   gerees sans `Dialog` natif.
+- Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
+  fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
+  deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,
+  cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
+  verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
+  passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
 
 ### Changed
 
