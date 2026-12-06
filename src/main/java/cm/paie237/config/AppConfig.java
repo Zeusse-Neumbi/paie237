@@ -10,6 +10,7 @@ import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.ParametreApplicationService;
 import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.application.service.SauvegardeService;
 import cm.paie237.application.service.SessionService;
 import cm.paie237.application.service.TableauBordService;
 import cm.paie237.application.service.UtilisateurService;
@@ -33,6 +34,7 @@ import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
+import cm.paie237.infrastructure.persistence.SauvegardeSqlite;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
@@ -69,6 +71,7 @@ public final class AppConfig {
     private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
     private final EtatPaieDocumentService etatPaieDocumentService;
+    private final SauvegardeService sauvegardeService;
     private final AuditService auditService;
 
     private AppConfig(Database database, MotDePasseHasher hasher) {
@@ -129,6 +132,8 @@ public final class AppConfig {
                 generateurEtatPaieExcel,
                 auditService,
                 sessionService);
+        this.sauvegardeService = new SauvegardeService(
+                new SauvegardeSqlite(database), utilisateurRepository, auditService, sessionService);
     }
 
     public static AppConfig creer() {
@@ -225,6 +230,10 @@ public final class AppConfig {
 
     public EtatPaieDocumentService etatPaieDocumentService() {
         return etatPaieDocumentService;
+    }
+
+    public SauvegardeService sauvegardeService() {
+        return sauvegardeService;
     }
 
     public AuditService auditService() {

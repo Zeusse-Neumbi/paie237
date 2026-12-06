@@ -67,6 +67,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
   (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
   totaux derives des bulletins figes et journal d'audit (#31).
+- Sauvegarde et restauration SQLite : copie coherente par `VACUUM INTO`, verification
+  de l'entete, de l'integrite, de la version de schema et des tables de paie,
+  sauvegarde de securite avant restauration, remplacement atomique avec retour arriere,
+  verrou exclusif pendant la bascule, operations reservees aux administrateurs actifs
+  et journalisees. Aucune interface graphique dans cet increment (#39).
 
 ### Changed
 

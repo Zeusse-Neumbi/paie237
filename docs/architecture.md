@@ -112,6 +112,32 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
   supplementaire ;
 - parametres et bareme versionnes par `date_debut` / `date_fin`.
 
+### Sauvegarde et restauration
+
+Le port `domain.repository.GestionnaireSauvegarde` isole le domaine de SQLite ; il ne
+manipule que des chemins et un `ResultatRestauration` (version source et sauvegarde de
+securite). L'adaptateur `infrastructure.persistence.SauvegardeSqlite` :
+
+1. cree la sauvegarde avec `VACUUM INTO ?` dans un fichier temporaire du dossier de
+   destination, verifie l'entete SQLite, `PRAGMA integrity_check`, `PRAGMA
+   user_version` et la presence des tables de paie, puis renomme atomiquement ;
+2. restaure en verifiant deux fois le candidat (avant et apres copie), en vidant le
+   journal WAL (`PRAGMA wal_checkpoint(TRUNCATE)`), en ecrivant une sauvegarde de
+   securite dans `sauvegardes/`, puis en remplacant le fichier par renommage atomique ;
+3. rejoue `Database.initialiser()` (migrations versionnees) puis revalide l'integrite et
+   la version courante. Un echec apres la bascule remet le fichier d'origine en place ;
+   la sauvegarde de securite reste disponible si ce retour arriere echoue.
+
+`Database` serialise les operations avec un `ReentrantReadWriteLock` : les lectures et
+ecritures normales partagent le verrou, la restauration le prend en exclusivite, ce qui
+interdit qu'une connexion continue d'ecrire dans l'ancien fichier pendant la bascule.
+
+Le cas d'usage `application.service.SauvegardeService` revalide un administrateur actif
+via `SessionService`, refuse les chemins inutilisables (dossier, fichier existant pour
+une sauvegarde, base vive, fichiers `-wal`/`-shm`), et journalise succes et echec sans
+exposer de secret. Aucune interface graphique n'est livree dans cet increment : un futur
+ecran de maintenance appellera ce service.
+
 ## Securite
 
 - Mots de passe haches avec BCrypt (cout 12), jamais journalises. La politique exige
@@ -157,12 +183,20 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
   consultation est reservee a un administrateur actif, relu en base, avec des filtres
   optionnels (utilisateur, login, action, entite, identifiant d'entite, dates inclusives)
   et une pagination bornee. Le DTO retourne ne contient ni mot de passe ni hash.
+- La sauvegarde et la restauration de la base sont reservees a un administrateur actif
+  revalide en base. Chaque tentative reussie ou refusee est auditee. Un fichier de
+  sauvegarde n'est jamais journalise : seul son chemin l'est. La restauration est
+  serialisee avec les autres operations et laisse la base intacte si le candidat est
+  invalide.
 
 ## Tests
 
 - Tests unitaires du moteur : cas de reference du rapport (T7 a T12) et cas limites.
 - Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
+- Tests de sauvegarde et restauration sur base temporaire : cycle complet avec mutation
+  puis restauration, fichiers vide/corrompu/version future/Base hors schema refuses,
+  sauvegarde de securite et audit des succes et echecs.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
 - Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
