@@ -5,6 +5,7 @@ import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.application.dto.NouveauContratDto;
 import cm.paie237.domain.model.TypeContrat;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -42,10 +43,19 @@ public final class FormulaireContrat extends VBox {
         CHANGEMENT
     }
 
+    /** Champ auquel un message metier est rattache. */
+    enum ChampContrat {
+        TYPE,
+        DATE_DEBUT,
+        DATE_FIN,
+        SALAIRE
+    }
+
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);
 
     private final Mode mode;
     private final @Nullable ContratEmployeDto contratActif;
+    private final Clock clock;
     private final VBox messageHost;
     private final List<FormField> champs = new ArrayList<>();
 
@@ -69,8 +79,13 @@ public final class FormulaireContrat extends VBox {
      * @param employe employe dont le contrat actif sert de reference
      */
     public FormulaireContrat(Mode mode, EmployeDto employe) {
+        this(mode, employe, Clock.system(ZoneId.systemDefault()));
+    }
+
+    private FormulaireContrat(Mode mode, EmployeDto employe, Clock clock) {
         this.mode = mode;
         this.contratActif = employe.contrat();
+        this.clock = clock;
         getStyleClass().add("contrat-form");
         setSpacing(12);
 
@@ -142,6 +157,9 @@ public final class FormulaireContrat extends VBox {
             champDateDebut.setErreur("Le nouveau contrat doit commencer après le "
                     + LibellesEmploye.date(contratActif.dateDebut()) + ".");
             premierEnErreur = premierEnErreur == null ? champDateDebut : premierEnErreur;
+        } else if (debut.isAfter(LocalDate.now(clock))) {
+            champDateDebut.setErreur("La date de début ne peut pas être postérieure à aujourd'hui.");
+            premierEnErreur = premierEnErreur == null ? champDateDebut : premierEnErreur;
         }
 
         LocalDate fin = dateFin.getValue();
@@ -188,14 +206,45 @@ public final class FormulaireContrat extends VBox {
         messageHost.getChildren().setAll(banniere);
         messageHost.setVisible(true);
         messageHost.setManaged(true);
+        ChampContrat champ = champPourMessage(message);
+        if (champ != null) {
+            champDe(champ).setErreur(message);
+        }
+    }
+
+    /**
+     * Rattache un message metier au champ concerne.
+     *
+     * @param message message affiche
+     * @return champ cible, ou {@code null} si le message est global
+     */
+    static @Nullable ChampContrat champPourMessage(String message) {
         String normalisee = message.toLowerCase(Locale.FRANCE);
         if (normalisee.contains("fin")) {
-            champDateFin.setErreur(message);
-        } else if (normalisee.contains("date") || normalisee.contains("commence") || normalisee.contains("chevauche")) {
-            champDateDebut.setErreur(message);
-        } else if (normalisee.contains("salaire")) {
-            champSalaireBase.setErreur(message);
+            return ChampContrat.DATE_FIN;
         }
+        if (normalisee.contains("salaire")) {
+            return ChampContrat.SALAIRE;
+        }
+        if (normalisee.contains("date")
+                || normalisee.contains("commence")
+                || normalisee.contains("chevauche")
+                || normalisee.contains("posterieure")) {
+            return ChampContrat.DATE_DEBUT;
+        }
+        if (normalisee.contains("type")) {
+            return ChampContrat.TYPE;
+        }
+        return null;
+    }
+
+    private FormField champDe(ChampContrat champ) {
+        return switch (champ) {
+            case TYPE -> champType;
+            case DATE_DEBUT -> champDateDebut;
+            case DATE_FIN -> champDateFin;
+            case SALAIRE -> champSalaireBase;
+        };
     }
 
     /** Efface le bandeau d'erreur global. */
@@ -211,7 +260,7 @@ public final class FormulaireContrat extends VBox {
     }
 
     private void remplir() {
-        LocalDate aujourdhui = LocalDate.now(ZoneId.systemDefault());
+        LocalDate aujourdhui = LocalDate.now(clock);
         if (contratActif != null) {
             type.setValue(contratActif.type());
             dateDebut.setValue(

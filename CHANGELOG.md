@@ -82,8 +82,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   creation, historique conserve et index unique actif respecte. « Cloturer le
   contrat » demande confirmation, valide la date de fin et audite l'operation.
   `ContratService`, `ContratDto` et `NouveauContratDto` portent le cas d'usage ;
-  les deux profils authentifies peuvent gerer les contrats. Les erreurs metier et
-  l'expiration de session sont gerees sans `Dialog` natif.
+  les deux profils authentifies peuvent gerer les contrats. Un echec de chargement
+  de l'historique propose « Reessayer » sur le meme dossier. Les dates de debut et
+  de cloture futures sont refusees (horloge injectee dans le service) ; la date de
+  fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
+  gerees sans `Dialog` natif.
 
 ### Changed
 

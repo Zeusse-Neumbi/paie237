@@ -1,5 +1,7 @@
 package cm.paie237.ui;
 
+import cm.paie237.application.dto.ContratEmployeDto;
+import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.config.AppConfig;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.controller.ShellController;
@@ -9,6 +11,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,6 +25,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
@@ -104,6 +109,7 @@ public final class EmployesCaptureApp extends Application {
                 new Capture(1440, 1024, "employes-contrat-cloture-1440x1024.png", Action.CONTRAT_CLOTURE),
                 new Capture(1440, 1024, "employes-contrat-enregistre-1440x1024.png", Action.CONTRAT_ENREGISTRE),
                 new Capture(1440, 1024, "employes-contrat-cloture-faite-1440x1024.png", Action.CONTRAT_CLOTURE_FAITE),
+                new Capture(1440, 1024, "employes-contrat-creation-1440x1024.png", Action.CONTRAT_CREATION),
                 new Capture(1440, 1024, "employes-modale-1440x1024.png", Action.MODALE),
                 new Capture(1440, 1024, "employes-archivage-1440x1024.png", Action.ARCHIVAGE));
         capturerSuivante();
@@ -136,6 +142,7 @@ public final class EmployesCaptureApp extends Application {
                     case CONTRAT_CLOTURE -> ouvrirContrat(racine, "Clôturer le contrat");
                     case CONTRAT_ENREGISTRE -> enregistrerContrat(racine);
                     case CONTRAT_CLOTURE_FAITE -> cloturerContrat(racine);
+                    case CONTRAT_CREATION -> creerContratSansActif(racine);
                     case MODALE -> ouvrirModale(racine);
                     case ARCHIVAGE -> {
                         ouvrirDossier(racine);
@@ -156,6 +163,7 @@ public final class EmployesCaptureApp extends Application {
                             case ARCHIVAGE -> 900;
                             case CONTRATS, CONTRAT_MODALE, CONTRAT_CLOTURE -> 1200;
                             case CONTRAT_ENREGISTRE, CONTRAT_CLOTURE_FAITE -> 1800;
+                            case CONTRAT_CREATION -> 3000;
                             default -> 450;
                         }));
                 avantCapture.setOnFinished(evenement2 -> {
@@ -193,6 +201,24 @@ public final class EmployesCaptureApp extends Application {
                 .ifPresent(Button::fire);
     }
 
+    private void preparerEmployeSansContrat() {
+        List<EmployeDto> candidats = config.employeService().rechercher("MAT-0008", session);
+        if (candidats.isEmpty()) {
+            return;
+        }
+        EmployeDto cible = candidats.getFirst();
+        Long employeId = cible.id();
+        ContratEmployeDto actif = cible.contrat();
+        if (employeId == null || actif == null) {
+            return;
+        }
+        LocalDate fin = LocalDate.now(ZoneId.systemDefault()).minusDays(1);
+        if (fin.isBefore(actif.dateDebut())) {
+            fin = actif.dateDebut();
+        }
+        config.contratService().cloturer(employeId, fin, session);
+    }
+
     private static void ouvrirModale(Parent racine) {
         trouverBouton(racine, bouton -> "Ajouter un employé".equals(bouton.getAccessibleText()))
                 .ifPresent(Button::fire);
@@ -207,6 +233,40 @@ public final class EmployesCaptureApp extends Application {
             trouverBoutonTexte(racine, libelle).ifPresent(Button::fire);
         });
         attente.play();
+    }
+
+    private void creerContratSansActif(Parent racine) {
+        preparerEmployeSansContrat();
+        rechercher(racine, "MAT-0008");
+        PauseTransition apresRecherche = new PauseTransition(Duration.millis(700));
+        apresRecherche.setOnFinished(evenement -> {
+            ouvrirDossier(racine);
+            PauseTransition apresDossier = new PauseTransition(Duration.millis(1000));
+            apresDossier.setOnFinished(evenementDossier -> {
+                racine.applyCss();
+                racine.layout();
+                trouverBoutonTexte(racine, "Nouveau contrat").ifPresent(Button::fire);
+                PauseTransition apresModale = new PauseTransition(Duration.millis(500));
+                apresModale.setOnFinished(evenementModale -> {
+                    racine.applyCss();
+                    racine.layout();
+                    trouverChamp(racine, champ -> "350 000".equals(champ.getPromptText()))
+                            .ifPresent(champ -> champ.setText("350 000"));
+                    trouverBoutonTexte(racine, "Créer le contrat").ifPresent(Button::fire);
+                });
+                apresModale.play();
+            });
+            apresDossier.play();
+        });
+        apresRecherche.play();
+    }
+
+    private static void rechercher(Parent racine, String terme) {
+        trouverChamp(racine, champ -> {
+                    String prompt = champ.getPromptText();
+                    return prompt != null && prompt.startsWith("Rechercher");
+                })
+                .ifPresent(champ -> champ.setText(terme));
     }
 
     private static void enregistrerContrat(Parent racine) {
@@ -258,6 +318,17 @@ public final class EmployesCaptureApp extends Application {
         return Optional.empty();
     }
 
+    private static Optional<TextField> trouverChamp(Node racine, Predicate<TextField> filtre) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof TextField champ && filtre.test(champ)) {
+                return Optional.of(champ);
+            }
+        }
+        return Optional.empty();
+    }
+
     private static void collecter(Node racine, List<Node> resultat) {
         resultat.add(racine);
         if (racine instanceof Parent parent) {
@@ -294,6 +365,7 @@ public final class EmployesCaptureApp extends Application {
         CONTRAT_CLOTURE,
         CONTRAT_ENREGISTRE,
         CONTRAT_CLOTURE_FAITE,
+        CONTRAT_CREATION,
         MODALE,
         ARCHIVAGE
     }

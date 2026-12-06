@@ -38,6 +38,7 @@ public final class DossierEmploye extends VBox {
      * @param administrateur indique si l'archivage est propose
      * @param surNouveauContrat action de creation, ou {@code null}
      * @param surCloture action de cloture, ou {@code null}
+     * @param surReessayer action de reessai du chargement de l'historique, ou {@code null}
      */
     public DossierEmploye(
             EmployeDto employe,
@@ -46,7 +47,8 @@ public final class DossierEmploye extends VBox {
             @Nullable String erreurHistorique,
             boolean administrateur,
             @Nullable Runnable surNouveauContrat,
-            @Nullable Runnable surCloture) {
+            @Nullable Runnable surCloture,
+            @Nullable Runnable surReessayer) {
         this.administrateur = administrateur;
         getStyleClass().add("dossier");
         setSpacing(4);
@@ -62,7 +64,8 @@ public final class DossierEmploye extends VBox {
                                         historiqueEnChargement,
                                         erreurHistorique,
                                         surNouveauContrat,
-                                        surCloture)),
+                                        surCloture,
+                                        surReessayer)),
                         separateur(),
                         section("Coordonnées de paie", coordonneesPaie(employe)),
                         separateur(),
@@ -90,8 +93,22 @@ public final class DossierEmploye extends VBox {
             boolean chargement,
             @Nullable String erreur,
             @Nullable Runnable surNouveauContrat,
-            @Nullable Runnable surCloture) {
+            @Nullable Runnable surCloture,
+            @Nullable Runnable surReessayer) {
         VBox contenu = new VBox(12);
+
+        HBox actions = new HBox(8);
+        actions.getStyleClass().add("contract-actions");
+        actions.setAlignment(Pos.CENTER_LEFT);
+        if (surNouveauContrat != null) {
+            actions.getChildren().add(bouton("Nouveau contrat", "btn-secondary", surNouveauContrat));
+        }
+        if (contrat != null && surCloture != null) {
+            actions.getChildren().add(bouton("Clôturer le contrat", "btn-danger", surCloture));
+        }
+        if (!actions.getChildren().isEmpty()) {
+            contenu.getChildren().add(actions);
+        }
 
         if (contrat == null) {
             Banner avertissement = new Banner(
@@ -116,30 +133,23 @@ public final class DossierEmploye extends VBox {
             contenu.getChildren().add(grille);
         }
 
-        HBox actions = new HBox(8);
-        actions.getStyleClass().add("contract-actions");
-        actions.setAlignment(Pos.CENTER_LEFT);
-        if (surNouveauContrat != null) {
-            actions.getChildren().add(bouton("Nouveau contrat", "btn-secondary", surNouveauContrat));
-        }
-        if (contrat != null && surCloture != null) {
-            actions.getChildren().add(bouton("Clôturer le contrat", "btn-danger", surCloture));
-        }
-        if (!actions.getChildren().isEmpty()) {
-            contenu.getChildren().add(actions);
-        }
-
-        contenu.getChildren().add(historique(historique, chargement, erreur));
+        contenu.getChildren().add(historique(historique, chargement, erreur, surReessayer));
         return contenu;
     }
 
-    private static Node historique(List<ContratDto> contrats, boolean chargement, @Nullable String erreur) {
+    private static Node historique(
+            List<ContratDto> contrats, boolean chargement, @Nullable String erreur, @Nullable Runnable surReessayer) {
         VBox zone = new VBox(8);
         zone.getStyleClass().add("contract-history");
         Label titre = new Label("HISTORIQUE DES CONTRATS");
         titre.getStyleClass().add("form-section-title");
         if (erreur != null) {
-            zone.getChildren().addAll(titre, new Banner(Banner.Variante.DANGER, erreur));
+            Banner banniere = new Banner(Banner.Variante.DANGER, erreur);
+            banniere.setFermable(false);
+            if (surReessayer != null) {
+                banniere.setAction("Réessayer", surReessayer);
+            }
+            zone.getChildren().addAll(titre, banniere);
         } else if (chargement) {
             Label attente = new Label("Chargement de l'historique…");
             attente.getStyleClass().add("contract-history-empty");

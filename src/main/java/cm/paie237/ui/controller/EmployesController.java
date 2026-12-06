@@ -111,9 +111,7 @@ public final class EmployesController {
     private Button boutonEffacer;
     private @Nullable Drawer drawer;
     private @Nullable EmployeDto employeDossier;
-    private List<ContratDto> historiqueContrats = List.of();
-    private boolean historiqueEnChargement;
-    private @Nullable String erreurHistorique;
+    private final HistoriqueContrats historique;
 
     @FXML
     private Button ajouterButton;
@@ -169,6 +167,7 @@ public final class EmployesController {
         this.periode = periode;
         this.employeService = employeService;
         this.contratService = contratService;
+        this.historique = new HistoriqueContrats(id -> contratService.historique(id, session));
         this.paieService = paieService;
         this.overlayHost = overlayHost;
         this.surSessionExpiree = surSessionExpiree;
@@ -628,9 +627,12 @@ public final class EmployesController {
     private void ouvrirDossier(LigneEmploye selection) {
         fermerDossier();
         EmployeDto employe = selection.employe();
-        historiqueContrats = List.of();
-        historiqueEnChargement = true;
-        erreurHistorique = null;
+        Long employeId = employe.id();
+        if (employeId == null) {
+            historique.reinitialiser();
+        } else {
+            historique.demarrer(employeId);
+        }
         Drawer panneau = new Drawer("Dossier employé", employe.nomComplet() + " · " + employe.matricule());
         panneau.setContenu(construireDossier(employe));
 
@@ -653,18 +655,21 @@ public final class EmployesController {
         employeDossier = employe;
         table.getSelectionModel().select(selection);
         panneau.ouvrir(overlayHost);
-        chargerHistorique(employe, ++generationDossier);
+        if (employeId != null) {
+            lancerChargementHistorique(++generationDossier, () -> historique.charger(employeId));
+        }
     }
 
     private DossierEmploye construireDossier(EmployeDto employe) {
         return new DossierEmploye(
                 employe,
-                historiqueContrats,
-                historiqueEnChargement,
-                erreurHistorique,
+                historique.contrats(),
+                historique.chargementEnCours(),
+                historique.erreur(),
                 session.estAdministrateur(),
                 () -> ouvrirNouveauContrat(employeCourant(employe)),
-                () -> ouvrirCloture(employeCourant(employe)));
+                () -> ouvrirCloture(employeCourant(employe)),
+                this::reessayerHistorique);
     }
 
     private EmployeDto employeCourant(EmployeDto secours) {
@@ -672,26 +677,27 @@ public final class EmployesController {
         return courant == null ? secours : courant;
     }
 
-    private void chargerHistorique(EmployeDto employe, long generation) {
-        Long employeId = employe.id();
-        if (employeId == null) {
-            historiqueEnChargement = false;
+    private void reessayerHistorique() {
+        EmployeDto employe = employeDossier;
+        if (employe == null || employe.id() == null) {
             return;
         }
-        historiqueEnChargement = true;
-        Task<List<ContratDto>> tache = new Task<>() {
+        chargerHistorique(employe, ++generationDossier);
+    }
+
+    private void lancerChargementHistorique(long generation, Runnable chargement) {
+        rafraichirContenuDossier();
+        Task<Void> tache = new Task<>() {
             @Override
-            protected List<ContratDto> call() {
-                return contratService.historique(employeId, session);
+            protected Void call() {
+                chargement.run();
+                return null;
             }
         };
         tache.setOnSucceeded(evenement -> {
             if (generation != generationDossier) {
                 return;
             }
-            historiqueContrats = tache.getValue();
-            historiqueEnChargement = false;
-            erreurHistorique = null;
             rafraichirContenuDossier();
         });
         tache.setOnFailed(evenement -> {
@@ -704,8 +710,6 @@ public final class EmployesController {
             if (generation != generationDossier) {
                 return;
             }
-            historiqueEnChargement = false;
-            erreurHistorique = messageErreur(erreur, "L'historique des contrats n'a pas pu être chargé.");
             rafraichirContenuDossier();
         });
         demarrer(tache, "historique-contrats-paie237");
@@ -851,6 +855,11 @@ public final class EmployesController {
                 champDateFin.demanderFocus();
                 return;
             }
+            if (date.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
+                champDateFin.setErreur("La date de fin ne peut pas être postérieure à aujourd'hui.");
+                champDateFin.demanderFocus();
+                return;
+            }
             cloturer.setDisable(true);
             cloturer.setText("Clôture…");
             Task<ContratDto> tache = new Task<>() {
@@ -920,9 +929,7 @@ public final class EmployesController {
             }
             DossierCharge charge = tache.getValue();
             employeDossier = charge.employe();
-            historiqueContrats = charge.historique();
-            historiqueEnChargement = false;
-            erreurHistorique = null;
+            historique.remplacer(employeId, charge.historique());
             Drawer panneau = drawer;
             if (panneau != null && panneau.estOuvert()) {
                 panneau.setSousTitre(
@@ -1020,11 +1027,10 @@ public final class EmployesController {
         if (panneau == null) {
             return;
         }
-        boolean memeEmploye = employeDossier != null && Objects.equals(employeDossier.id(), employe.id());
+        Long employeId = employe.id();
+        boolean memeEmploye = employeId != null && historique.correspondA(employeId);
         if (!memeEmploye) {
-            historiqueContrats = List.of();
-            historiqueEnChargement = true;
-            erreurHistorique = null;
+            historique.reinitialiser();
         }
         employeDossier = employe;
         panneau.setSousTitre(employe.nomComplet() + " · " + employe.matricule());
@@ -1032,6 +1038,16 @@ public final class EmployesController {
         if (!memeEmploye) {
             chargerHistorique(employe, ++generationDossier);
         }
+    }
+
+    private void chargerHistorique(EmployeDto employe, long generation) {
+        Long employeId = employe.id();
+        if (employeId == null) {
+            historique.reinitialiser();
+            return;
+        }
+        historique.demarrer(employeId);
+        lancerChargementHistorique(generation, () -> historique.charger(employeId));
     }
 
     private void fermerDossier() {
@@ -1042,9 +1058,7 @@ public final class EmployesController {
             drawer = null;
         }
         employeDossier = null;
-        historiqueContrats = List.of();
-        historiqueEnChargement = false;
-        erreurHistorique = null;
+        historique.reinitialiser();
     }
 
     private void mettreAJourServicesConnus(EmployeDto employe) {

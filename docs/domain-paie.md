@@ -184,13 +184,16 @@ jamais compter sur une couche superieure pour rattraper une saisie invalide.
 - Toute lecture ou mutation revalide la session : un compte expire, desactive, dont le
   role a change ou dont le mot de passe a ete reinitialise est refuse et audite.
 - `creer` n'accepte un contrat que si aucun contrat n'est actif. Il refuse tout
-  chevauchement de dates avec l'historique, CDD sans date de fin, salaire nul ou negatif.
+  chevauchement de dates avec l'historique, un CDD sans date de fin, un salaire nul ou
+  negatif et une date de debut posterieure a aujourd'hui. La date de fin d'un CDD peut
+  etre future : c'est le terme prevu du contrat, pas une cloture.
 - `changer` remplace le contrat actif sans l'ecraser : il cloture l'ancien la veille du
   nouveau depart, puis cree le suivant dans la meme transaction `BEGIN IMMEDIATE`. Un
   echec annule la cloture et laisse le contrat actif inchange. La date de debut du
-  nouveau contrat doit etre strictement posterieure a celle du contrat actif.
-- `cloturer` exige une date de fin posterieure ou egale au debut, refuse une double
-  cloture et conserve la ligne dans l'historique.
+  nouveau contrat doit etre strictement posterieure a celle du contrat actif et ne peut
+  pas depasser aujourd'hui.
+- `cloturer` exige une date de fin posterieure ou egale au debut, non posterieure a
+  aujourd'hui, refuse une double cloture et conserve la ligne dans l'historique.
 - La gestion des contrats est ouverte aux profils `ADMIN` et `COMPTABLE` authentifies ;
   l'archivage de la fiche employe reste reserve a un administrateur actif.
 - Chaque mutation ecrit exactement une entree `CREATION_CONTRAT`, `CHANGEMENT_CONTRAT`

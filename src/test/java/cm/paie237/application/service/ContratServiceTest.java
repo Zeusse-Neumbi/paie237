@@ -27,8 +27,10 @@ import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -42,6 +44,9 @@ class ContratServiceTest {
     private static final LocalDate DEBUT = LocalDate.of(2024, 1, 1);
     private static final LocalDate FIN_PREMIER = LocalDate.of(2024, 6, 30);
     private static final LocalDate DEBUT_SECOND = LocalDate.of(2024, 7, 1);
+    private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 12, 6);
+    private static final LocalDate DEMAIN = AUJOURDHUI.plusDays(1);
+    private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-12-06T10:00:00Z"), ZoneOffset.UTC);
 
     @TempDir
     Path dossier;
@@ -71,7 +76,7 @@ class ContratServiceTest {
         JdbcEmployeRepository employes = new JdbcEmployeRepository(database);
         contrats = new JdbcContratRepository(database);
         employeService = new EmployeService(employes, contrats, auditService, sessionService, database);
-        service = new ContratService(contrats, employes, auditService, sessionService, database);
+        service = new ContratService(contrats, employes, auditService, sessionService, database, HORLOGE);
 
         Utilisateur admin = utilisateurs.findByLogin("admin").orElseThrow();
         Utilisateur comptable = utilisateurs.findByLogin("comptable").orElseThrow();
@@ -196,6 +201,49 @@ class ContratServiceTest {
 
         assertThat(contrats.findActif(employeId)).isPresent();
         assertThat(contrats.findByEmployeId(employeId)).hasSize(1);
+    }
+
+    @Test
+    void accepteUnCddAvecUneDateDeFinFuture() {
+        long employeId = identifiant(creerEmploye("MAT-239"));
+
+        ContratDto cdd = service.changer(
+                employeId, dto(TypeContrat.CDD, DEBUT_SECOND, LocalDate.of(2027, 6, 30), "350000"), sessionAdmin);
+
+        assertThat(cdd.type()).isEqualTo(TypeContrat.CDD);
+        assertThat(cdd.dateFin()).isEqualTo(LocalDate.of(2027, 6, 30));
+        assertThat(cdd.actif()).isTrue();
+        assertThat(service.historique(employeId, sessionAdmin))
+                .extracting(ContratDto::type)
+                .containsExactly(TypeContrat.CDD, TypeContrat.CDI);
+    }
+
+    @Test
+    void refuseUnDebutOuUneClotureDansLeFuturEtConserveLeContratActif() {
+        long employeId = identifiant(creerEmploye("MAT-240"));
+
+        assertThatThrownBy(() -> service.changer(employeId, dto(TypeContrat.CDI, DEMAIN, null, "350000"), sessionAdmin))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining("posterieure");
+
+        assertThatThrownBy(() -> service.creer(employeId, dto(TypeContrat.CDI, DEMAIN, null, "350000"), sessionAdmin))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining("posterieure");
+
+        assertThatThrownBy(() -> service.cloturer(employeId, DEMAIN, sessionAdmin))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining("posterieure");
+
+        assertThat(contrats.findActif(employeId)).hasValueSatisfying(actif -> {
+            assertThat(actif.actif()).isTrue();
+            assertThat(actif.dateDebut()).isEqualTo(DEBUT);
+            assertThat(actif.dateFin()).isNull();
+        });
+        assertThat(contrats.findByEmployeId(employeId)).hasSize(1);
+        assertThat(service.historique(employeId, sessionAdmin)).singleElement().satisfies(contrat -> {
+            assertThat(contrat.actif()).isTrue();
+            assertThat(contrat.dateDebut()).isEqualTo(DEBUT);
+        });
     }
 
     @Test

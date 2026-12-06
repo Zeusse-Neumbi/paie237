@@ -10,7 +10,9 @@ import cm.paie237.domain.repository.EmployeRepository;
 import cm.paie237.domain.repository.GestionnaireTransaction;
 import cm.paie237.domain.security.Session;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -42,6 +44,7 @@ public final class ContratService {
     private final AuditService auditService;
     private final SessionService sessionService;
     private final GestionnaireTransaction gestionnaireTransaction;
+    private final Clock clock;
 
     public ContratService(
             ContratRepository contratRepository,
@@ -49,11 +52,32 @@ public final class ContratService {
             AuditService auditService,
             SessionService sessionService,
             GestionnaireTransaction gestionnaireTransaction) {
+        this(
+                contratRepository,
+                employeRepository,
+                auditService,
+                sessionService,
+                gestionnaireTransaction,
+                Clock.system(ZoneId.systemDefault()));
+    }
+
+    /**
+     * Variante testable avec une horloge injectee : les dates futures sont refusees par
+     * rapport a la date courante de cette horloge.
+     */
+    public ContratService(
+            ContratRepository contratRepository,
+            EmployeRepository employeRepository,
+            AuditService auditService,
+            SessionService sessionService,
+            GestionnaireTransaction gestionnaireTransaction,
+            Clock clock) {
         this.contratRepository = contratRepository;
         this.employeRepository = employeRepository;
         this.auditService = auditService;
         this.sessionService = sessionService;
         this.gestionnaireTransaction = gestionnaireTransaction;
+        this.clock = clock;
     }
 
     /**
@@ -166,6 +190,10 @@ public final class ContratService {
         if (dateFin == null) {
             throw new DonneesInvalidesException("La date de fin du contrat est obligatoire.");
         }
+        if (dateFin.isAfter(LocalDate.now(clock))) {
+            throw new DonneesInvalidesException(
+                    "La date de fin de cloture ne peut pas etre posterieure a aujourd'hui.");
+        }
         return gestionnaireTransaction.executer(() -> {
             sessionService.revalider(session);
             Employe employe = chargerEmploye(employeId);
@@ -192,7 +220,7 @@ public final class ContratService {
         });
     }
 
-    private static NouveauContratDto valider(@Nullable NouveauContratDto dto) {
+    private NouveauContratDto valider(@Nullable NouveauContratDto dto) {
         if (dto == null) {
             throw new DonneesInvalidesException("Les donnees du contrat sont obligatoires.");
         }
@@ -204,6 +232,9 @@ public final class ContratService {
         }
         if (dto.salaireBase() == null) {
             throw new DonneesInvalidesException("Le salaire de base est obligatoire.");
+        }
+        if (dto.dateDebut().isAfter(LocalDate.now(clock))) {
+            throw new DonneesInvalidesException("La date de debut ne peut pas etre posterieure a aujourd'hui.");
         }
         if (dto.type().exigeDateFin() && dto.dateFin() == null) {
             throw new DonneesInvalidesException("Un contrat CDD doit avoir une date de fin.");

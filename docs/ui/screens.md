@@ -195,11 +195,15 @@ confirmation nommant la consequence.
 **Implementation #23** : le dossier affiche le contrat actif (type, service, poste,
 salaire de base, dates, categorie) puis l'historique complet des contrats avec, pour
 chaque ligne, le type, la periode, le salaire et le badge Actif/Clôturé. L'historique
-est charge par `ContratService` avec un etat de chargement et une erreur reessayable.
-Le bouton « Nouveau contrat » ouvre `ModalOverlay` et `FormulaireContrat` : type
-CDI/CDD/Stage, date de debut, date de fin obligatoire pour un CDD et sans terme sinon,
-salaire en FCFA, poste et service. Les erreurs de date, de salaire et de chevauchement
-sont affichees dans le champ ou le bandeau, sans effacer la saisie. En presence d'un
+est charge par `ContratService` avec un etat de chargement ; une erreur affiche un
+bandeau muni de l'action « Réessayer », qui recharge le meme dossier. Les actions de
+contrat sont placees en tete de section pour rester visibles des l'ouverture a
+1280x800. Le bouton « Nouveau contrat » ouvre `ModalOverlay` et `FormulaireContrat` :
+type CDI/CDD/Stage, date de debut, date de fin obligatoire pour un CDD et sans terme
+sinon, salaire en FCFA, poste et service. Les erreurs de date, de salaire et de
+chevauchement sont affichees dans le champ ou le bandeau, sans effacer la saisie. Une
+date de debut posterieure a aujourd'hui est refusee ; une date de fin de CDD peut etre
+future, mais une cloture ne peut pas etre posterieure a aujourd'hui. En presence d'un
 contrat actif, le formulaire annonce la date de clôture de l'ancien contrat et le
 changement est atomique : l'ancien reste dans l'historique. « Clôturer le contrat »
 ouvre une confirmation destructive avec date de fin, consequence nommee et audit ;
