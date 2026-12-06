@@ -4,6 +4,7 @@ import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.ConsultationAuditService;
+import cm.paie237.application.service.ContratService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EntrepriseService;
 import cm.paie237.application.service.EtatPaieDocumentService;
@@ -60,6 +61,7 @@ public final class AppConfig {
     private final Database database;
     private final AuthentificationService authentificationService;
     private final EmployeService employeService;
+    private final ContratService contratService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
     private final TableauBordService tableauBordService;
@@ -92,6 +94,8 @@ public final class AppConfig {
                 new AuthentificationService(utilisateurRepository, hasher, auditService, database);
         this.employeService =
                 new EmployeService(employeRepository, contratRepository, auditService, sessionService, database);
+        this.contratService =
+                new ContratService(contratRepository, employeRepository, auditService, sessionService, database);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
         this.utilisateurService =
                 new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);
@@ -190,6 +194,10 @@ public final class AppConfig {
 
     public EmployeService employeService() {
         return employeService;
+    }
+
+    public ContratService contratService() {
+        return contratService;
     }
 
     public PeriodePaieService periodePaieService() {

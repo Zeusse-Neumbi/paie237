@@ -272,7 +272,13 @@ public final class ShellController {
 
     private Node chargerEmployes(@Nullable PeriodePaieDto periode) {
         EmployesController controleur = new EmployesController(
-                session, periode, config.employeService(), config.paieService(), overlayHost, this::retourConnexion);
+                session,
+                periode,
+                config.employeService(),
+                config.contratService(),
+                config.paieService(),
+                overlayHost,
+                this::retourConnexion);
         return navigation.chargerVue(EMPLOYES_FXML, controleur);
     }
 

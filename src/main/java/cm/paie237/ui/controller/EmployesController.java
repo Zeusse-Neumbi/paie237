@@ -1,10 +1,14 @@
 package cm.paie237.ui.controller;
 
 import cm.paie237.application.dto.BulletinDto;
+import cm.paie237.application.dto.ContratDto;
+import cm.paie237.application.dto.ContratEmployeDto;
 import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.application.dto.ModifierEmployeDto;
+import cm.paie237.application.dto.NouveauContratDto;
 import cm.paie237.application.dto.NouvelEmployeDto;
 import cm.paie237.application.dto.PeriodePaieDto;
+import cm.paie237.application.service.ContratService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.domain.exception.AccesRefuseException;
@@ -17,6 +21,8 @@ import cm.paie237.ui.component.Banner;
 import cm.paie237.ui.component.DossierEmploye;
 import cm.paie237.ui.component.Drawer;
 import cm.paie237.ui.component.EmptyState;
+import cm.paie237.ui.component.FormField;
+import cm.paie237.ui.component.FormulaireContrat;
 import cm.paie237.ui.component.FormulaireEmploye;
 import cm.paie237.ui.component.Icon;
 import cm.paie237.ui.component.IconName;
@@ -24,6 +30,9 @@ import cm.paie237.ui.component.LibellesEmploye;
 import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.MoneyCell;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -48,6 +57,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -60,6 +70,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,10 +90,12 @@ public final class EmployesController {
     private static final String TOUS_SERVICES = "Tous les services";
     private static final String TOUS_STATUTS = "Tous les statuts";
     private static final String VALEUR_ABSENTE = "—";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);
 
     private final Session session;
     private final @Nullable PeriodePaieDto periode;
     private final EmployeService employeService;
+    private final ContratService contratService;
     private final PaieService paieService;
     private final StackPane overlayHost;
     private final Runnable surSessionExpiree;
@@ -91,12 +104,14 @@ public final class EmployesController {
     private final PauseTransition attenteRecherche = new PauseTransition(Duration.millis(250));
 
     private long generationListe;
+    private long generationDossier;
     private boolean initialise;
     private boolean reinitialisation;
     private boolean miseAJourServices;
     private Button boutonEffacer;
     private @Nullable Drawer drawer;
     private @Nullable EmployeDto employeDossier;
+    private final HistoriqueContrats historique;
 
     @FXML
     private Button ajouterButton;
@@ -144,12 +159,15 @@ public final class EmployesController {
             Session session,
             @Nullable PeriodePaieDto periode,
             EmployeService employeService,
+            ContratService contratService,
             PaieService paieService,
             StackPane overlayHost,
             Runnable surSessionExpiree) {
         this.session = session;
         this.periode = periode;
         this.employeService = employeService;
+        this.contratService = contratService;
+        this.historique = new HistoriqueContrats(id -> contratService.historique(id, session));
         this.paieService = paieService;
         this.overlayHost = overlayHost;
         this.surSessionExpiree = surSessionExpiree;
@@ -609,11 +627,17 @@ public final class EmployesController {
     private void ouvrirDossier(LigneEmploye selection) {
         fermerDossier();
         EmployeDto employe = selection.employe();
+        Long employeId = employe.id();
+        if (employeId == null) {
+            historique.reinitialiser();
+        } else {
+            historique.demarrer(employeId);
+        }
         Drawer panneau = new Drawer("Dossier employé", employe.nomComplet() + " · " + employe.matricule());
-        panneau.setContenu(new DossierEmploye(employe, session.estAdministrateur()));
+        panneau.setContenu(construireDossier(employe));
 
         Button fermer = boutonSecondaire("Fermer");
-        fermer.setOnAction(evenement -> panneau.fermer());
+        fermer.setOnAction(evenement -> fermerDossier());
         Button modifier = boutonPrimaire("Modifier le dossier");
         modifier.setOnAction(evenement -> ouvrirFormulaire(employeDossier == null ? employe : employeDossier));
         panneau.ajouterAction(fermer);
@@ -626,11 +650,316 @@ public final class EmployesController {
             panneau.ajouterAction(archiver);
         }
         panneau.ajouterAction(modifier);
-        panneau.setSurFermeture(panneau::fermer);
+        panneau.setSurFermeture(this::fermerDossier);
         drawer = panneau;
         employeDossier = employe;
         table.getSelectionModel().select(selection);
         panneau.ouvrir(overlayHost);
+        if (employeId != null) {
+            lancerChargementHistorique(++generationDossier, () -> historique.charger(employeId));
+        }
+    }
+
+    private DossierEmploye construireDossier(EmployeDto employe) {
+        return new DossierEmploye(
+                employe,
+                historique.contrats(),
+                historique.chargementEnCours(),
+                historique.erreur(),
+                session.estAdministrateur(),
+                () -> ouvrirNouveauContrat(employeCourant(employe)),
+                () -> ouvrirCloture(employeCourant(employe)),
+                this::reessayerHistorique);
+    }
+
+    private EmployeDto employeCourant(EmployeDto secours) {
+        EmployeDto courant = employeDossier;
+        return courant == null ? secours : courant;
+    }
+
+    private void reessayerHistorique() {
+        EmployeDto employe = employeDossier;
+        if (employe == null || employe.id() == null) {
+            return;
+        }
+        chargerHistorique(employe, ++generationDossier);
+    }
+
+    private void lancerChargementHistorique(long generation, Runnable chargement) {
+        rafraichirContenuDossier();
+        Task<Void> tache = new Task<>() {
+            @Override
+            protected Void call() {
+                chargement.run();
+                return null;
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            if (generation != generationDossier) {
+                return;
+            }
+            rafraichirContenuDossier();
+        });
+        tache.setOnFailed(evenement -> {
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                fermerDossier();
+                surSessionExpiree.run();
+                return;
+            }
+            if (generation != generationDossier) {
+                return;
+            }
+            rafraichirContenuDossier();
+        });
+        demarrer(tache, "historique-contrats-paie237");
+    }
+
+    private void rafraichirContenuDossier() {
+        Drawer panneau = drawer;
+        EmployeDto employe = employeDossier;
+        if (panneau == null || employe == null || !panneau.estOuvert()) {
+            return;
+        }
+        panneau.setContenu(construireDossier(employe));
+    }
+
+    private void ouvrirNouveauContrat(EmployeDto employe) {
+        Long identifiant = employe.id();
+        if (identifiant == null) {
+            return;
+        }
+        boolean changement = employe.contrat() != null;
+        FormulaireContrat formulaire = new FormulaireContrat(
+                changement ? FormulaireContrat.Mode.CHANGEMENT : FormulaireContrat.Mode.CREATION, employe);
+        ModalOverlay modal = new ModalOverlay(changement ? "Changer le contrat" : "Nouveau contrat");
+        modal.setContenu(formulaire);
+
+        Button annuler = boutonSecondaire("Annuler");
+        annuler.setOnAction(evenement -> modal.fermer());
+        Button enregistrer = boutonPrimaire(changement ? "Enregistrer le nouveau contrat" : "Créer le contrat");
+        String libelle = enregistrer.getText();
+        enregistrer.setOnAction(
+                evenement -> soumettreContrat(modal, formulaire, employe, changement, enregistrer, libelle));
+        modal.ajouterAction(annuler);
+        modal.ajouterAction(enregistrer);
+        modal.addEventFilter(KeyEvent.KEY_PRESSED, evenement -> {
+            if (evenement.isControlDown() && evenement.getCode() == KeyCode.S) {
+                soumettreContrat(modal, formulaire, employe, changement, enregistrer, libelle);
+                evenement.consume();
+            }
+        });
+        modal.ouvrir(overlayHost);
+    }
+
+    private void soumettreContrat(
+            ModalOverlay modal,
+            FormulaireContrat formulaire,
+            EmployeDto employe,
+            boolean changement,
+            Button bouton,
+            String libelle) {
+        if (bouton.isDisabled()) {
+            return;
+        }
+        Optional<NouveauContratDto> dto = formulaire.contrat();
+        if (dto.isEmpty()) {
+            return;
+        }
+        long employeId = Objects.requireNonNull(employe.id(), "Identifiant employe manquant.");
+        NouveauContratDto nouveau = dto.get();
+        formulaire.effacerMessage();
+        bouton.setDisable(true);
+        bouton.setText(changement ? "Enregistrement…" : "Création…");
+        Task<ContratDto> tache = new Task<>() {
+            @Override
+            protected ContratDto call() {
+                return changement
+                        ? contratService.changer(employeId, nouveau, session)
+                        : contratService.creer(employeId, nouveau, session);
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            modal.fermer();
+            afficherSucces(
+                    changement
+                            ? "Le nouveau contrat de " + employe.nomComplet() + " a été enregistré. "
+                                    + "L'ancien contrat reste dans l'historique."
+                            : "Le contrat de " + employe.nomComplet() + " a été créé.");
+            rechargerDossierApresContrat(employeId);
+        });
+        tache.setOnFailed(evenement -> {
+            bouton.setDisable(false);
+            bouton.setText(libelle);
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                modal.fermer();
+                fermerDossier();
+                surSessionExpiree.run();
+                return;
+            }
+            formulaire.afficherErreur(messageErreur(erreur, "L'enregistrement du contrat a échoué. Réessayez."));
+        });
+        demarrer(tache, "enregistrement-contrat-paie237");
+    }
+
+    private void ouvrirCloture(EmployeDto employe) {
+        Long identifiant = employe.id();
+        ContratEmployeDto actif = employe.contrat();
+        if (identifiant == null || actif == null) {
+            return;
+        }
+        long employeId = identifiant;
+        LocalDate finParDefaut = LocalDate.now(ZoneId.systemDefault());
+        if (finParDefaut.isBefore(actif.dateDebut())) {
+            finParDefaut = actif.dateDebut();
+        }
+
+        ModalOverlay modal = new ModalOverlay("Clôturer le contrat de " + employe.nomComplet() + " ?");
+        modal.setDestructif(true);
+
+        Label consequence = new Label("Le contrat " + LibellesEmploye.typeContrat(actif.type()) + " du "
+                + LibellesEmploye.date(actif.dateDebut()) + " sera clôturé à la date choisie. "
+                + "La ligne reste dans l'historique et les bulletins déjà émis sont conservés.");
+        consequence.getStyleClass().add("text-body");
+        consequence.setWrapText(true);
+
+        DatePicker dateFin = new DatePicker(finParDefaut);
+        configurerDateFin(dateFin);
+        FormField champDateFin = new FormField("Date de fin", dateFin);
+        champDateFin.setRequis(true);
+        champDateFin.setAide(
+                "La date ne peut pas précéder le début du contrat (" + LibellesEmploye.date(actif.dateDebut()) + ").");
+
+        VBox messages = new VBox(8);
+        VBox corps = new VBox(12, consequence, champDateFin, messages);
+        modal.setContenu(corps);
+
+        Button annuler = boutonSecondaire("Annuler");
+        annuler.setOnAction(evenement -> modal.fermer());
+        Button cloturer = boutonDanger("Clôturer le contrat");
+        cloturer.setOnAction(evenement -> {
+            if (cloturer.isDisabled()) {
+                return;
+            }
+            champDateFin.setErreur(null);
+            messages.getChildren().clear();
+            LocalDate date = dateFin.getValue();
+            if (date == null) {
+                champDateFin.setErreur("La date de fin est obligatoire.");
+                champDateFin.demanderFocus();
+                return;
+            }
+            if (date.isBefore(actif.dateDebut())) {
+                champDateFin.setErreur("La date de fin ne peut pas précéder le début du contrat.");
+                champDateFin.demanderFocus();
+                return;
+            }
+            if (date.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
+                champDateFin.setErreur("La date de fin ne peut pas être postérieure à aujourd'hui.");
+                champDateFin.demanderFocus();
+                return;
+            }
+            cloturer.setDisable(true);
+            cloturer.setText("Clôture…");
+            Task<ContratDto> tache = new Task<>() {
+                @Override
+                protected ContratDto call() {
+                    return contratService.cloturer(employeId, date, session);
+                }
+            };
+            tache.setOnSucceeded(resultat -> {
+                modal.fermer();
+                afficherSucces("Le contrat de " + employe.nomComplet() + " a été clôturé le "
+                        + LibellesEmploye.date(date) + ".");
+                rechargerDossierApresContrat(employeId);
+            });
+            tache.setOnFailed(resultat -> {
+                cloturer.setDisable(false);
+                cloturer.setText("Clôturer le contrat");
+                Throwable erreur = tache.getException();
+                if (erreur instanceof AccesRefuseException) {
+                    modal.fermer();
+                    fermerDossier();
+                    surSessionExpiree.run();
+                    return;
+                }
+                Banner banniere = new Banner(
+                        Banner.Variante.DANGER, messageErreur(erreur, "La clôture du contrat a échoué. Réessayez."));
+                banniere.setFermable(true);
+                banniere.setSurFermeture(() -> messages.getChildren().clear());
+                messages.getChildren().setAll(banniere);
+            });
+            demarrer(tache, "cloture-contrat-paie237");
+        });
+        modal.ajouterAction(annuler);
+        modal.ajouterAction(cloturer);
+        modal.ouvrir(overlayHost);
+    }
+
+    private static void configurerDateFin(DatePicker champ) {
+        champ.setEditable(false);
+        champ.setPromptText("jj/mm/aaaa");
+        champ.setAccessibleText("Date de fin du contrat");
+        champ.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(@Nullable LocalDate date) {
+                return date == null ? "" : DATE.format(date);
+            }
+
+            @Override
+            public @Nullable LocalDate fromString(String texte) {
+                return texte == null || texte.isBlank() ? null : LocalDate.parse(texte, DATE);
+            }
+        });
+    }
+
+    private void rechargerDossierApresContrat(long employeId) {
+        long generation = ++generationDossier;
+        Task<DossierCharge> tache = new Task<>() {
+            @Override
+            protected DossierCharge call() {
+                EmployeDto employe = employeService.trouver(employeId, session);
+                return new DossierCharge(employe, contratService.historique(employeId, session));
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            if (generation != generationDossier) {
+                return;
+            }
+            DossierCharge charge = tache.getValue();
+            employeDossier = charge.employe();
+            historique.remplacer(employeId, charge.historique());
+            Drawer panneau = drawer;
+            if (panneau != null && panneau.estOuvert()) {
+                panneau.setSousTitre(
+                        charge.employe().nomComplet() + " · " + charge.employe().matricule());
+                panneau.setContenu(construireDossier(charge.employe()));
+            }
+            mettreAJourServicesConnus(charge.employe());
+            chargerListe();
+        });
+        tache.setOnFailed(evenement -> {
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                fermerDossier();
+                surSessionExpiree.run();
+                return;
+            }
+            if (generation != generationDossier) {
+                return;
+            }
+            afficherErreurGlobale(messageErreur(erreur, "Le dossier n'a pas pu être actualisé. Réessayez."));
+            chargerListe();
+        });
+        demarrer(tache, "actualisation-dossier-paie237");
+    }
+
+    private void afficherErreurGlobale(String message) {
+        Banner banniere = new Banner(Banner.Variante.DANGER, message);
+        banniere.setFermable(true);
+        banniere.setSurFermeture(() -> messageHost.getChildren().clear());
+        messageHost.getChildren().setAll(banniere);
     }
 
     private void confirmerArchivage(EmployeDto employe) {
@@ -698,18 +1027,38 @@ public final class EmployesController {
         if (panneau == null) {
             return;
         }
+        Long employeId = employe.id();
+        boolean memeEmploye = employeId != null && historique.correspondA(employeId);
+        if (!memeEmploye) {
+            historique.reinitialiser();
+        }
         employeDossier = employe;
         panneau.setSousTitre(employe.nomComplet() + " · " + employe.matricule());
-        panneau.setContenu(new DossierEmploye(employe, session.estAdministrateur()));
+        panneau.setContenu(construireDossier(employe));
+        if (!memeEmploye) {
+            chargerHistorique(employe, ++generationDossier);
+        }
+    }
+
+    private void chargerHistorique(EmployeDto employe, long generation) {
+        Long employeId = employe.id();
+        if (employeId == null) {
+            historique.reinitialiser();
+            return;
+        }
+        historique.demarrer(employeId);
+        lancerChargementHistorique(generation, () -> historique.charger(employeId));
     }
 
     private void fermerDossier() {
+        generationDossier++;
         Drawer panneau = drawer;
         if (panneau != null) {
             panneau.fermer();
             drawer = null;
         }
         employeDossier = null;
+        historique.reinitialiser();
     }
 
     private void mettreAJourServicesConnus(EmployeDto employe) {
@@ -842,6 +1191,9 @@ public final class EmployesController {
             return bulletin == null ? null : bulletin.brut();
         }
     }
+
+    /** Dossier recharge apres une mutation de contrat. */
+    private record DossierCharge(EmployeDto employe, List<ContratDto> historique) {}
 
     private static final class EmployeCell extends TableCell<LigneEmploye, LigneEmploye> {
 

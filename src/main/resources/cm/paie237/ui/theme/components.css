@@ -1197,6 +1197,44 @@
     -fx-spacing: 12px;
 }
 
+.contrat-form {
+    -fx-spacing: 12px;
+}
+
+/* Contrats du dossier employe ------------------------------------------ */
+
+.contract-actions {
+    -fx-spacing: 8px;
+}
+
+.contract-history {
+    -fx-spacing: 8px;
+}
+
+.contract-history-row {
+    -fx-padding: 10px 0 10px 0;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.contract-history-type {
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-text;
+}
+
+.contract-history-dates,
+.contract-history-empty {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+}
+
+.contract-history-salary {
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-text;
+}
+
 .form-message-host {
     -fx-spacing: 8px;
 }
