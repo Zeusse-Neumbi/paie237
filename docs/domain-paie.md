@@ -76,6 +76,28 @@ refuse toute insertion, mise a jour ou suppression d'element lorsque la periode
 concernee n'est pas en `BROUILLON` ; une mise a jour verifie la periode d'origine et la
 periode cible.
 
+**Gestion applicative des elements (`ElementPaieService`)**
+
+- Toute lecture ou mutation revalide la session. Une session expiree, un compte
+  desactive, un role change ou un mot de passe reinitialise est refuse et audite.
+- Le statut de la periode est relu en base dans la transaction de mutation : une periode
+  qui n'est plus en `BROUILLON` est refusee, meme si l'ecran affichait un etat editable.
+  `periode(...)` expose cet etat frais a l'interface.
+- Avant insertion, le lot projete (lignes existantes de l'employe et de la periode plus
+  la ligne candidate) est valide par `ValidateurElementsPaie`. Une rubrique non multiple
+  deja saisie est donc refusee avant toute ecriture, et une mise a jour remplace la ligne
+  existante dans le lot au lieu d'en creer une seconde.
+- `ligneNo` est calcule de maniere deterministe : `max(ligneNo) + 1` pour la rubrique
+  concernee, ou `1` si aucune ligne n'existe. L'interface ne fournit jamais ce numero.
+- Les creations, modifications et suppressions sont transactionnelles et produisent
+  exactement une entree d'audit `CREATION_ELEMENT_PAIE`, `MODIFICATION_ELEMENT_PAIE` ou
+  `SUPPRESSION_ELEMENT_PAIE`. Un enregistrement en lot est atomique : un echec annule
+  toutes les mutations et leurs entrees d'audit.
+- `lister` retourne les lignes d'une periode, `totaux` agrege les primes (gains hors
+  salaire de base et hors heures supplementaires), les heures supplementaires, les jours
+  d'absence et les avances, et `rubriques` retourne le referentiel actif. Aucun taux ni
+  total n'est code dans le service ou dans l'interface.
+
 ## 3. Regles d'arrondi
 
 - Montants monetaires : `BigDecimal`, arrondi au franc avec `RoundingMode.HALF_UP`.

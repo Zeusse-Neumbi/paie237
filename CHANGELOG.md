@@ -34,6 +34,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (E7.4, #59). Idempotence par marqueur `DEMO_FIXTURE_VERSION`, date de reference
   figee au 30/11/2026 et remplacement documente de l'ancienne fixture de trois
   employes.
+- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
+  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
+  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
+  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
+  numerote les lignes par rubrique et valide le lot projete avec
+  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
+  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
+  limitee au detail, au commentaire non disponible et a l'historique d'audit.
 - Gestion des utilisateurs et des roles : creation, modification, changement de role,
   activation/desactivation et reinitialisation de mot de passe reserves aux
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection

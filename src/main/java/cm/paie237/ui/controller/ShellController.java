@@ -52,6 +52,7 @@ public final class ShellController {
     private static final Logger LOG = LoggerFactory.getLogger(ShellController.class);
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
     private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
+    private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -258,6 +259,8 @@ public final class ShellController {
                 vue = courante == null ? construireSansPeriode() : chargerTableauDeBord(courante);
             } else if (route == Route.EMPLOYES) {
                 vue = chargerEmployes(courante);
+            } else if (route == Route.ELEMENTS) {
+                vue = chargerElements(courante);
             } else {
                 vue = construireEcranAVenir(route);
             }
@@ -280,6 +283,20 @@ public final class ShellController {
                 overlayHost,
                 this::retourConnexion);
         return navigation.chargerVue(EMPLOYES_FXML, controleur);
+    }
+
+    private Node chargerElements(@Nullable PeriodePaieDto periode) {
+        ElementsController controleur = new ElementsController(
+                session,
+                periode,
+                config.elementPaieService(),
+                config.employeService(),
+                config.consultationAuditService(),
+                overlayHost,
+                this::retourConnexion,
+                () -> ouvrirRoute(Route.CALCUL),
+                () -> ouvrirRoute(Route.EMPLOYES));
+        return navigation.chargerVue(ELEMENTS_FXML, controleur);
     }
 
     private Node chargerTableauDeBord(PeriodePaieDto periode) {
