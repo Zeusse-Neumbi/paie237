@@ -124,10 +124,33 @@ class SessionServiceTest {
     }
 
     @Test
-    void refuseUneSessionAbsente() {
+    void refuseUneSessionAbsenteEtAuditeLeRefus() {
         assertThatThrownBy(() -> service.revalider(null))
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("connecte");
+
+        assertThat(actions()).containsExactly(SessionService.ACTION_SESSION_REFUSEE);
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous()))
+                .singleElement()
+                .satisfies(entree -> assertThat(entree.utilisateurId()).isNull());
+        assertAucunSecretDansLeJournal();
+    }
+
+    @Test
+    void refuseUneSessionSansIdentifiantUtilisateurEtAuditeLeRefus() {
+        Utilisateur sansId =
+                new Utilisateur(null, "sans-id", "hash", "Sans Identifiant", Role.ADMIN, true, 0, null, null);
+        Session session = new Session(sansId, MAINTENANT);
+
+        assertThatThrownBy(() -> service.revalider(session))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("connecte");
+
+        assertThat(actions()).containsExactly(SessionService.ACTION_SESSION_REFUSEE);
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous()))
+                .singleElement()
+                .satisfies(entree -> assertThat(entree.utilisateurId()).isNull());
+        assertAucunSecretDansLeJournal();
     }
 
     private Session sessionAdmin() {

@@ -10,6 +10,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -40,6 +42,7 @@ public final class Database implements GestionnaireTransaction {
 
     private final Path fichier;
     private final String url;
+    private final ReentrantReadWriteLock verrou = new ReentrantReadWriteLock();
 
     private static final ThreadLocal<@Nullable TransactionCourante> TRANSACTION_ACTIVE = new ThreadLocal<>();
 
@@ -59,6 +62,28 @@ public final class Database implements GestionnaireTransaction {
      * {@code employe} presente) est marquee en version 1 sans rejouer le schema.</p>
      */
     public void initialiser() {
+        enExclusivite(() -> {
+            initialiserSousVerrou(true);
+            return Boolean.TRUE;
+        });
+    }
+
+    /**
+     * Initialise sans executer la reprise de restauration. Reserve a l'adaptateur de
+     * restauration, qui tient deja le verrou inter-processus et vient de nettoyer les
+     * marqueurs sous ce verrou.
+     */
+    void initialiserSansReprise() {
+        enExclusivite(() -> {
+            initialiserSousVerrou(false);
+            return Boolean.TRUE;
+        });
+    }
+
+    private void initialiserSousVerrou(boolean reparer) {
+        if (reparer) {
+            RestaurationInterrompue.reparer(fichier);
+        }
         try {
             Path parent = fichier.getParent();
             if (parent != null) {
@@ -144,47 +169,51 @@ public final class Database implements GestionnaireTransaction {
         }
     }
 
-    public Connection ouvrir() throws SQLException {
+    private Connection ouvrir() throws SQLException {
         Connection connection = DriverManager.getConnection(url);
         configurer(connection);
         return connection;
     }
 
     public <T> T avecConnexion(SqlFunction<T> action) {
-        TransactionCourante active = TRANSACTION_ACTIVE.get();
-        if (active != null && active.database() == this) {
-            return surConnexion(active.connection(), action);
-        }
-        try (Connection connection = ouvrir()) {
-            return action.apply(connection);
-        } catch (SQLException ex) {
-            throw new DataAccessException("Erreur d'acces a la base SQLite.", ex);
-        }
+        return sousVerrouPartage(() -> {
+            TransactionCourante active = TRANSACTION_ACTIVE.get();
+            if (active != null && active.database() == this) {
+                return surConnexion(active.connection(), action);
+            }
+            try (Connection connection = ouvrir()) {
+                return action.apply(connection);
+            } catch (SQLException ex) {
+                throw new DataAccessException("Erreur d'acces a la base SQLite.", ex);
+            }
+        });
     }
 
     public <T> T enTransaction(SqlFunction<T> action) {
-        TransactionCourante active = TRANSACTION_ACTIVE.get();
-        if (active != null && active.database() == this) {
-            return surConnexion(active.connection(), action);
-        }
-        try (Connection connection = ouvrir()) {
-            connection.setAutoCommit(false);
-            TransactionCourante precedente = TRANSACTION_ACTIVE.get();
-            TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
-            try {
-                T resultat = action.apply(connection);
-                connection.commit();
-                return resultat;
-            } catch (RuntimeException | SQLException ex) {
-                connection.rollback();
-                throw ex;
-            } finally {
-                restaurerTransaction(precedente);
-                connection.setAutoCommit(true);
+        return sousVerrouPartage(() -> {
+            TransactionCourante active = TRANSACTION_ACTIVE.get();
+            if (active != null && active.database() == this) {
+                return surConnexion(active.connection(), action);
             }
-        } catch (SQLException ex) {
-            throw new DataAccessException("Erreur de transaction SQLite.", ex);
-        }
+            try (Connection connection = ouvrir()) {
+                connection.setAutoCommit(false);
+                TransactionCourante precedente = TRANSACTION_ACTIVE.get();
+                TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
+                try {
+                    T resultat = action.apply(connection);
+                    connection.commit();
+                    return resultat;
+                } catch (RuntimeException | SQLException ex) {
+                    connection.rollback();
+                    throw ex;
+                } finally {
+                    restaurerTransaction(precedente);
+                    connection.setAutoCommit(true);
+                }
+            } catch (SQLException ex) {
+                throw new DataAccessException("Erreur de transaction SQLite.", ex);
+            }
+        });
     }
 
     /**
@@ -198,30 +227,60 @@ public final class Database implements GestionnaireTransaction {
     }
 
     public <T> T enTransactionImmediate(SqlFunction<T> action) {
-        TransactionCourante active = TRANSACTION_ACTIVE.get();
-        if (active != null && active.database() == this) {
-            return surConnexion(active.connection(), action);
-        }
-        try (Connection connection = ouvrir()) {
-            executerInstruction(connection, "BEGIN IMMEDIATE");
-            TransactionCourante precedente = TRANSACTION_ACTIVE.get();
-            TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
-            try {
-                T resultat = action.apply(connection);
-                executerInstruction(connection, "COMMIT");
-                return resultat;
-            } catch (RuntimeException | SQLException ex) {
-                try {
-                    executerInstruction(connection, "ROLLBACK");
-                } catch (SQLException rollback) {
-                    ex.addSuppressed(rollback);
-                }
-                throw ex;
-            } finally {
-                restaurerTransaction(precedente);
+        return sousVerrouPartage(() -> {
+            TransactionCourante active = TRANSACTION_ACTIVE.get();
+            if (active != null && active.database() == this) {
+                return surConnexion(active.connection(), action);
             }
-        } catch (SQLException ex) {
-            throw new DataAccessException("Erreur de transaction SQLite.", ex);
+            try (Connection connection = ouvrir()) {
+                executerInstruction(connection, "BEGIN IMMEDIATE");
+                TransactionCourante precedente = TRANSACTION_ACTIVE.get();
+                TRANSACTION_ACTIVE.set(new TransactionCourante(this, connection));
+                try {
+                    T resultat = action.apply(connection);
+                    executerInstruction(connection, "COMMIT");
+                    return resultat;
+                } catch (RuntimeException | SQLException ex) {
+                    try {
+                        executerInstruction(connection, "ROLLBACK");
+                    } catch (SQLException rollback) {
+                        ex.addSuppressed(rollback);
+                    }
+                    throw ex;
+                } finally {
+                    restaurerTransaction(precedente);
+                }
+            } catch (SQLException ex) {
+                throw new DataAccessException("Erreur de transaction SQLite.", ex);
+            }
+        });
+    }
+
+    /**
+     * Execute une action en excluant toute autre operation sur cette base.
+     *
+     * <p>La restauration remplace le fichier SQLite : elle doit attendre la fin des
+     * lectures et ecritures en cours, puis empecher toute nouvelle connexion pendant
+     * la bascule. Le verrou est reentrant : l'action peut ouvrir des connexions via
+     * {@link #avecConnexion(SqlFunction)}.</p>
+     */
+    public <T> T enExclusivite(Supplier<T> action) {
+        Lock write = verrou.writeLock();
+        write.lock();
+        try {
+            return action.get();
+        } finally {
+            write.unlock();
+        }
+    }
+
+    private <T> T sousVerrouPartage(Supplier<T> action) {
+        Lock read = verrou.readLock();
+        read.lock();
+        try {
+            return action.get();
+        } finally {
+            read.unlock();
         }
     }
 

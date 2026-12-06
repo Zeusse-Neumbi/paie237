@@ -103,7 +103,10 @@ class EtatPaieDocumentServiceTest {
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("connecte");
         assertThat(generateur.appels()).isZero();
-        assertThat(audit.entrees()).isEmpty();
+        assertThat(audit.entrees()).singleElement().satisfies(entree -> {
+            assertThat(entree.action()).isEqualTo(SessionService.ACTION_SESSION_REFUSEE);
+            assertThat(entree.description()).contains("Session absente");
+        });
     }
 
     @Test
