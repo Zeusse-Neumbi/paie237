@@ -87,6 +87,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   de cloture futures sont refusees (horloge injectee dans le service) ; la date de
   fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
   gerees sans `Dialog` natif.
+- Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
+  fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
+  deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,
+  cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
+  verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
+  passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
 
 ### Changed
 
