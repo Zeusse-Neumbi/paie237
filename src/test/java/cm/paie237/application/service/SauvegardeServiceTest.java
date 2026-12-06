@@ -136,6 +136,52 @@ class SauvegardeServiceTest {
     }
 
     @Test
+    void neReattribuePasLaRestaurationQuandLeHashAChange() {
+        assertThat(sessionAdmin.utilisateur().id()).isEqualTo(1L);
+        Path autreBase = dossier.resolve("autre-hash.db");
+        Database autre = new Database(autreBase);
+        autre.initialiser();
+        autre.avecConnexion(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO utilisateur (id, login, mot_de_passe_hash, nom_complet, role, actif) "
+                            + "VALUES (?, ?, ?, ?, ?, ?)")) {
+                statement.setLong(1, 1L);
+                statement.setString(2, "admin");
+                statement.setString(3, "hash-different");
+                statement.setString(4, "Administrateur PAIE 237");
+                statement.setString(5, "ADMIN");
+                statement.setInt(6, 1);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+        Path sauvegardeAutre = dossier.resolve("autre-hash-sauvegarde.db");
+        new SauvegardeSqlite(autre).sauvegarder(sauvegardeAutre);
+
+        service.restaurer(sessionAdmin, sauvegardeAutre);
+
+        List<JournalAudit> entrees = auditRepository.rechercher(FiltreJournalAudit.tous());
+        assertThat(entrees).hasSize(1);
+        assertThat(entrees.getFirst().action()).isEqualTo(SauvegardeService.ACTION_RESTAURATION);
+        assertThat(entrees.getFirst().utilisateurId()).isNull();
+    }
+
+    @Test
+    void refuseUnComptablePourRestaurer() {
+        ajouterEmploye("E001");
+        Path sauvegardeAdmin = dossier.resolve("sauvegarde-admin.db");
+        service.sauvegarder(sessionAdmin, sauvegardeAdmin);
+
+        assertThatThrownBy(() -> service.restaurer(sessionComptable, sauvegardeAdmin))
+                .isInstanceOf(AccesRefuseException.class)
+                .hasMessageContaining("administrateur");
+
+        assertThat(matricules()).containsExactly("E001");
+        assertThat(actions()).contains(SessionService.ACTION_SESSION_REFUSEE);
+        assertThat(actions()).doesNotContain(SauvegardeService.ACTION_RESTAURATION);
+    }
+
+    @Test
     void refuseUnComptableEtAuditeLeRefus() {
         Path destination = dossier.resolve("exports/refusee.db");
 
@@ -149,10 +195,11 @@ class SauvegardeServiceTest {
     }
 
     @Test
-    void refuseUneSessionAbsente() {
+    void refuseUneSessionAbsenteEtAuditeLeRefus() {
         assertThatThrownBy(() -> service.sauvegarder(null, dossier.resolve("exports/absente.db")))
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("connecte");
+        assertThat(actions()).containsExactly(SessionService.ACTION_SESSION_REFUSEE);
     }
 
     @Test

@@ -210,7 +210,10 @@ public final class SauvegardeService {
         }
         return utilisateurRepository
                         .findById(id)
-                        .filter(courant -> courant.login().equals(acteur.login()))
+                        .filter(courant -> courant.login().equals(acteur.login())
+                                && courant.motDePasseHash().equals(acteur.motDePasseHash())
+                                && courant.role() == acteur.role()
+                                && courant.actif())
                         .isPresent()
                 ? id
                 : null;

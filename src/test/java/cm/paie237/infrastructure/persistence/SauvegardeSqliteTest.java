@@ -8,6 +8,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -15,6 +18,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -116,6 +121,136 @@ class SauvegardeSqliteTest {
     }
 
     @Test
+    void refuseUneBaseSansTableRubrique() throws Exception {
+        Path candidate = dossier.resolve("sans-rubrique.db");
+        sauvegarde.sauvegarder(candidate);
+        executerSql(candidate, "DROP TABLE rubrique");
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("rubrique");
+    }
+
+    @Test
+    void refuseUneBaseSansTriggerAudit() throws Exception {
+        Path candidate = dossier.resolve("sans-trigger.db");
+        sauvegarde.sauvegarder(candidate);
+        executerSql(candidate, "DROP TRIGGER trg_audit_no_update");
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("trg_audit_no_update");
+    }
+
+    @Test
+    void refuseUneSauvegardeAvecUnJournalNonVide() throws Exception {
+        Path candidate = dossier.resolve("journal.db");
+        sauvegarde.sauvegarder(candidate);
+        Files.writeString(Path.of(candidate + "-journal"), "journal chaud", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("journal");
+    }
+
+    @Test
+    void refuseUneRestaurationSiLaBaseViveALUnJournalNonVide() throws Exception {
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/journal-live.db");
+        sauvegarde.sauvegarder(candidate);
+        Files.writeString(Path.of(base + "-journal"), "journal chaud", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes")))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("journal");
+        Files.deleteIfExists(Path.of(base + "-journal"));
+        assertThat(matricules()).containsExactly("E001");
+    }
+
+    @Test
+    void restaureUneBaseDontLesFichiersWalSontPresents() throws Exception {
+        ajouterEmploye("E001");
+        Path sauvegardeInitiale = dossier.resolve("sauvegardes/wal.db");
+        sauvegarde.sauvegarder(sauvegardeInitiale);
+        creerWalAvecDonnees("E002");
+        assertThat(Files.size(Path.of(base + "-wal"))).isPositive();
+        assertThat(Path.of(base + "-shm")).exists();
+
+        ResultatRestauration resultat = sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes"));
+
+        Path walApres = Path.of(base + "-wal");
+        if (Files.exists(walApres)) {
+            assertThat(Files.size(walApres)).isZero();
+        }
+        assertThat(matricules()).containsExactly("E001");
+        assertThat(compter(resultat.sauvegardeSecurite(), "employe")).isEqualTo(2);
+    }
+
+    @Test
+    void uneDefaillanceApresLaBasculeRemetLaBaseDOrigine() throws Exception {
+        Assumptions.assumeTrue(
+                Files.getFileStore(dossier).supportsFileAttributeView(PosixFileAttributeView.class),
+                "Permissions POSIX requises pour simuler une base restauree non inscriptible.");
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/rollback.db");
+        sauvegarde.sauvegarder(candidate);
+        ajouterEmploye("E002");
+        Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("r--r--r--"));
+        try {
+            assertThatThrownBy(() -> sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes")))
+                    .isInstanceOf(DataAccessException.class);
+        } finally {
+            Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("rw-r--r--"));
+        }
+
+        assertThat(matricules()).containsExactly("E001", "E002");
+        assertThat(compter("employe")).isEqualTo(2);
+        try (Stream<Path> fichiers = Files.list(dossier.resolve("sauvegardes"))) {
+            assertThat(fichiers.map(chemin -> chemin.getFileName().toString())
+                            .filter(nom -> nom.startsWith("sauvegarde-avant-restauration-"))
+                            .toList())
+                    .hasSize(1);
+        }
+    }
+
+    @Test
+    void reprendUneRestaurationInterrompueApresBascule() throws Exception {
+        ajouterEmploye("E001");
+        Path etatAvant = dossier.resolve("sauvegardes/avant.db");
+        sauvegarde.sauvegarder(etatAvant);
+        ajouterEmploye("E002");
+        Files.copy(etatAvant, RestaurationInterrompue.sauvegarde(base), StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(RestaurationInterrompue.marqueur(base), "restauration", StandardCharsets.US_ASCII);
+        Files.writeString(Path.of(base + "-wal"), "wal obsolete", StandardCharsets.US_ASCII);
+        Files.writeString(Path.of(base + "-shm"), "shm obsolete", StandardCharsets.US_ASCII);
+
+        new Database(base).initialiser();
+
+        assertThat(matricules()).containsExactly("E001");
+        assertThat(RestaurationInterrompue.marqueur(base)).doesNotExist();
+        assertThat(RestaurationInterrompue.sauvegarde(base)).doesNotExist();
+        assertThat(Path.of(base + "-wal")).doesNotExist();
+        assertThat(Path.of(base + "-shm")).doesNotExist();
+    }
+
+    @Test
+    void refuseUneRestaurationQuandUneAutreInstanceDetientLeVerrou() throws Exception {
+        ajouterEmploye("E001");
+        Path sauvegardeInitiale = dossier.resolve("sauvegardes/verrou.db");
+        sauvegarde.sauvegarder(sauvegardeInitiale);
+        try (VerrouInstance verrou = VerrouInstance.acquerir(base)) {
+            assertThat(verrou).isNotNull();
+            assertThatThrownBy(() -> sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes")))
+                    .isInstanceOf(DataAccessException.class)
+                    .hasMessageContaining("instance");
+        }
+
+        assertThat(compter("employe")).isEqualTo(1);
+        ResultatRestauration resultat = sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes"));
+        assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+    }
+
+    @Test
     void refuseUneSauvegardeAccompagneeDUnWalNonIntegre() throws IOException {
         Path candidate = dossier.resolve("wal.db");
         sauvegarde.sauvegarder(candidate);
@@ -202,6 +337,42 @@ class SauvegardeSqliteTest {
         assertThat(compter("employe")).isEqualTo(2);
         assertThat(matricules()).containsExactly("E001", "E002");
         assertThat(dossier.resolve("securite")).doesNotExist();
+    }
+
+    private void creerWalAvecDonnees(String matricule) throws IOException, SQLException {
+        Path staging = dossier.resolve("wal-staging");
+        Files.createDirectories(staging);
+        Path baseCopie = staging.resolve("paie.db");
+        Path walCopie = staging.resolve("paie.db-wal");
+        Path shmCopie = staging.resolve("paie.db-shm");
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + base)) {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("PRAGMA journal_mode = WAL");
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO employe (matricule, nom, prenom, date_embauche) VALUES (?, ?, ?, ?)")) {
+                statement.setString(1, matricule);
+                statement.setString(2, "Nom " + matricule);
+                statement.setString(3, "Prenom " + matricule);
+                statement.setString(4, "2026-01-01");
+                statement.executeUpdate();
+            }
+            Files.copy(base, baseCopie, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(Path.of(base + "-wal"), walCopie, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(Path.of(base + "-shm"), shmCopie, StandardCopyOption.REPLACE_EXISTING);
+        }
+        Files.copy(baseCopie, base, StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(walCopie, Path.of(base + "-wal"), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(shmCopie, Path.of(base + "-shm"), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void executerSql(Path fichier, String... instructions) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + fichier);
+                Statement statement = connection.createStatement()) {
+            for (String instruction : instructions) {
+                statement.execute(instruction);
+            }
+        }
     }
 
     private void ajouterEmploye(String matricule) {

@@ -124,10 +124,13 @@ class SessionServiceTest {
     }
 
     @Test
-    void refuseUneSessionAbsente() {
+    void refuseUneSessionAbsenteEtAuditeLeRefus() {
         assertThatThrownBy(() -> service.revalider(null))
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("connecte");
+
+        assertThat(actions()).containsExactly(SessionService.ACTION_SESSION_REFUSEE);
+        assertAucunSecretDansLeJournal();
     }
 
     private Session sessionAdmin() {

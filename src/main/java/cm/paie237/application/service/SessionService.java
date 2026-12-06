@@ -66,6 +66,7 @@ public final class SessionService {
      */
     public Utilisateur revalider(@Nullable Session session, boolean exigerAdministrateur) {
         if (session == null) {
+            journaliserRefus(null, ACTION_SESSION_REFUSEE, "Session absente.");
             throw new AccesRefuseException(MESSAGE_CONNEXION);
         }
         Long id = session.utilisateurId();

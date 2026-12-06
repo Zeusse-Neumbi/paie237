@@ -4,8 +4,11 @@ import cm.paie237.domain.model.ResultatRestauration;
 import cm.paie237.domain.repository.GestionnaireSauvegarde;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -35,10 +38,9 @@ import org.sqlite.SQLiteConfig;
  *
  * <p>La sauvegarde utilise {@code VACUUM INTO} : SQLite ecrit une copie coherente et
  * compacte dans un fichier temporaire, verifiee avant son renommage atomique. Une
- * restauration valide le candidat, purge le journal WAL, remplace le fichier par
- * renommage atomique puis rejoue les migrations. La base d'origine est conservee a la
- * fois par une sauvegarde logique et par un renommage de secours, ce qui permet un
- * retour arriere si l'initialisation echoue.</p>
+ * restauration valide le candidat, ecrit une sauvegarde de securite, verifie le journal
+ * WAL, remplace la base par un renommage atomique puis rejoue les migrations. Un
+ * {@link VerrouInstance} inter-processus couvre toute la section critique.</p>
  */
 public final class SauvegardeSqlite implements GestionnaireSauvegarde {
 
@@ -52,6 +54,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             "utilisateur",
             "employe",
             "contrat",
+            "rubrique",
             "periode_paie",
             "element_paie",
             "bulletin",
@@ -60,6 +63,9 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             "bareme_irpp",
             "journal_audit",
             "parametre_app");
+    private static final List<String> TRIGGERS_OBLIGATOIRES = List.of("trg_audit_no_update", "trg_audit_no_delete");
+    private static final List<String> INDEX_OBLIGATOIRES = List.of("ux_contrat_actif");
+    private static final List<String> VUES_OBLIGATOIRES = List.of("vue_etat_paie");
 
     private final Database database;
 
@@ -127,6 +133,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
                 throw new DataAccessException("Sauvegarde incomplete : un fichier WAL non integre accompagne " + fichier
                         + ". Utilisez une sauvegarde creee par l'application.");
             }
+            refuserJournalNonVide(fichier);
             verifierEntete(fichier);
             return verifierBase(fichier);
         } catch (IOException ex) {
@@ -135,6 +142,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
     }
 
     @Override
+    @SuppressWarnings("try")
     public ResultatRestauration restaurer(Path candidat, Path dossierSauvegardes) {
         Path source = Objects.requireNonNull(candidat, "Le fichier de sauvegarde est obligatoire.")
                 .toAbsolutePath()
@@ -143,7 +151,14 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
                         dossierSauvegardes, "Le dossier de sauvegarde de securite est obligatoire.")
                 .toAbsolutePath()
                 .normalize();
-        return database.enExclusivite(() -> restaurerSousVerrou(source, dossier));
+        return database.enExclusivite(() -> {
+            Path base = database.fichier();
+            try (VerrouInstance verrou = VerrouInstance.acquerir(base)) {
+                return restaurerSousVerrou(source, dossier);
+            } catch (IOException ex) {
+                throw new DataAccessException("Restauration impossible : verrou inter-processus indisponible.", ex);
+            }
+        });
     }
 
     private ResultatRestauration restaurerSousVerrou(Path source, Path dossier) {
@@ -159,32 +174,25 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
 
         String identifiant = UUID.randomUUID().toString();
         Path copie = parent.resolve("." + nom + ".restauration-" + identifiant + ".tmp");
-        Path ancienne = parent.resolve("." + nom + ".avant-restauration-" + identifiant + ".tmp");
-        boolean ancienneDeplacee = false;
         try {
             int versionSource = verifier(source);
-            verifierWalLibre();
+            refuserJournalNonVide(base);
             Files.copy(source, copie, StandardCopyOption.REPLACE_EXISTING);
             verifier(copie);
             Files.createDirectories(dossier);
             Path securite = dossier.resolve(PREFIXE_SAUVEGARDE_SECURITE
                     + LocalDateTime.now(ZoneOffset.UTC).format(HORODATAGE) + "-" + identifiant + ".db");
             sauvegarder(securite);
-
-            Files.move(base, ancienne, StandardCopyOption.ATOMIC_MOVE);
-            ancienneDeplacee = true;
+            preparerFichiersTravail(base);
+            basculer(copie, base, base);
             try {
-                Files.move(copie, base, StandardCopyOption.ATOMIC_MOVE);
                 database.initialiser();
                 verifierBaseRestauree(base);
-            } catch (IOException | RuntimeException ex) {
-                restaurerAncienneBase(base, ancienne, ex);
-                ancienneDeplacee = false;
+            } catch (RuntimeException ex) {
+                remonterDepuisSauvegarde(base, securite, ex);
                 throw ex;
             }
-
-            supprimerSilencieusement(ancienne);
-            ancienneDeplacee = false;
+            RestaurationInterrompue.nettoyer(base);
             LOG.info(
                     "Base SQLite restauree depuis {} (version {}) ; sauvegarde de securite {}",
                     source,
@@ -195,24 +203,98 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             throw new DataAccessException("Restauration de la base impossible : " + source, ex);
         } finally {
             supprimerSilencieusement(copie);
-            if (!ancienneDeplacee) {
-                supprimerSilencieusement(ancienne);
-            }
         }
     }
 
-    private void verifierWalLibre() throws IOException {
-        int busy = database.avecConnexion(connection -> {
-            try (Statement statement = connection.createStatement();
-                    ResultSet resultSet = statement.executeQuery("PRAGMA wal_checkpoint(TRUNCATE)")) {
-                return resultSet.next() ? resultSet.getInt(1) : 0;
+    /**
+     * Verifie que le journal WAL est vide, puis supprime les fichiers annexes. Cette
+     * etape a lieu apres la sauvegarde de securite et juste avant la bascule : toute
+     * connexion ouverte auparavant aurait pu recreer des fichiers WAL applicables au
+     * fichier restaure.
+     */
+    private void preparerFichiersTravail(Path base) {
+        try {
+            refuserJournalNonVide(base);
+            int busy = database.avecConnexion(connection -> {
+                try (Statement statement = connection.createStatement();
+                        ResultSet resultSet = statement.executeQuery("PRAGMA wal_checkpoint(TRUNCATE)")) {
+                    return resultSet.next() ? resultSet.getInt(1) : 0;
+                }
+            });
+            if (busy != 0) {
+                throw new DataAccessException(
+                        "La base est utilisee par un autre processus : restauration refusee pour eviter une perte de donnees.");
             }
-        });
-        if (busy != 0) {
-            throw new DataAccessException(
-                    "La base est utilisee par un autre processus : restauration refusee pour eviter une perte de donnees.");
+            refuserJournalNonVide(base);
+            RestaurationInterrompue.supprimerFichiersTravail(base);
+        } catch (IOException ex) {
+            throw new DataAccessException("Preparation des fichiers SQLite impossible : " + base, ex);
         }
-        supprimerFichiersTravail(database.fichier());
+    }
+
+    /**
+     * Remplace la base par {@code nouveau}. Le chemin nominal est un renommage atomique
+     * unique ; si le systeme de fichiers ne le supporte pas, le protocole marqueur de
+     * {@link RestaurationInterrompue} permet de restaurer {@code etatARestaurer} au
+     * prochain demarrage.
+     */
+    private static void basculer(Path nouveau, Path base, Path etatARestaurer) throws IOException {
+        try {
+            Files.move(nouveau, base, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            return;
+        } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException ex) {
+            LOG.warn("ATOMIC_MOVE indisponible pour {} : bascule avec marqueur de recuperation.", base);
+        }
+
+        Path sauvegarde = RestaurationInterrompue.sauvegarde(base);
+        Path marqueur = RestaurationInterrompue.marqueur(base);
+        Files.copy(etatARestaurer, sauvegarde, StandardCopyOption.REPLACE_EXISTING);
+        forcer(sauvegarde);
+        ecrireMarqueur(marqueur);
+        Files.move(nouveau, base, StandardCopyOption.REPLACE_EXISTING);
+        Files.deleteIfExists(marqueur);
+        RestaurationInterrompue.nettoyer(base);
+    }
+
+    private void remonterDepuisSauvegarde(Path base, Path securite, RuntimeException cause) {
+        Path temporaire = Path.of(base + ".rollback-" + UUID.randomUUID() + ".tmp");
+        try {
+            Files.copy(securite, temporaire, StandardCopyOption.REPLACE_EXISTING);
+            verifier(temporaire);
+            RestaurationInterrompue.supprimerFichiersTravail(base);
+            basculer(temporaire, base, securite);
+            database.initialiser();
+            RestaurationInterrompue.nettoyer(base);
+            LOG.warn("Restauration annulee : la base d'origine a ete remise en place.");
+        } catch (IOException | RuntimeException rollback) {
+            cause.addSuppressed(rollback);
+            throw new DataAccessException(
+                    "Restauration echouee et base d'origine non remise en place. Sauvegarde de securite conservee : "
+                            + securite,
+                    cause);
+        } finally {
+            supprimerSilencieusement(temporaire);
+        }
+    }
+
+    private static void ecrireMarqueur(Path marqueur) throws IOException {
+        try (FileChannel canal = FileChannel.open(marqueur, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+            canal.write(ByteBuffer.wrap("restauration SQLite en cours".getBytes(StandardCharsets.US_ASCII)));
+            canal.force(true);
+        }
+    }
+
+    private static void forcer(Path fichier) throws IOException {
+        try (FileChannel canal = FileChannel.open(fichier, StandardOpenOption.WRITE)) {
+            canal.force(true);
+        }
+    }
+
+    private static void refuserJournalNonVide(Path base) throws IOException {
+        Path journal = Path.of(base + "-journal");
+        if (Files.exists(journal) && Files.size(journal) > 0) {
+            throw new DataAccessException("Un journal SQLite non vide accompagne " + base + " : restauration refusee.");
+        }
     }
 
     private static void verifierBaseRestauree(Path base) {
@@ -221,35 +303,6 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             throw new DataAccessException("Version de schema inattendue apres restauration : " + version
                     + " au lieu de " + Database.VERSION_SCHEMA + ".");
         }
-    }
-
-    private void restaurerAncienneBase(Path base, Path ancienne, Exception cause) {
-        try {
-            supprimerFichiersBase(base);
-            Files.move(ancienne, base, StandardCopyOption.ATOMIC_MOVE);
-            database.initialiser();
-            LOG.warn("Restauration annulee : la base d'origine a ete remise en place.");
-        } catch (IOException | RuntimeException rollback) {
-            cause.addSuppressed(rollback);
-            throw new DataAccessException(
-                    "Restauration echouee et base d'origine non remise en place. La sauvegarde de securite reste disponible.",
-                    cause);
-        }
-    }
-
-    /**
-     * Supprime les fichiers annexes du journal. Un echec doit interrompre la
-     * restauration : un WAL residuel applique a un autre fichier le corromprait.
-     */
-    private static void supprimerFichiersTravail(Path base) throws IOException {
-        Files.deleteIfExists(Path.of(base + "-wal"));
-        Files.deleteIfExists(Path.of(base + "-shm"));
-        Files.deleteIfExists(Path.of(base + "-journal"));
-    }
-
-    private static void supprimerFichiersBase(Path base) throws IOException {
-        Files.deleteIfExists(base);
-        supprimerFichiersTravail(base);
     }
 
     private static int verifierBase(Path fichier) {
@@ -269,7 +322,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
                 throw new DataAccessException("Version de schema " + version + " plus recente que l'application ("
                         + Database.VERSION_SCHEMA + ") : mettez l'application a jour.");
             }
-            verifierTables(connection);
+            verifierObjets(connection);
             return version;
         } catch (SQLException ex) {
             throw new DataAccessException("Lecture de la sauvegarde impossible : " + fichier, ex);
@@ -300,21 +353,29 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         }
     }
 
-    private static void verifierTables(Connection connection) throws SQLException {
-        Set<String> tables = new HashSet<>();
-        try (PreparedStatement statement =
-                        connection.prepareStatement("SELECT name FROM sqlite_master WHERE type = 'table'");
+    private static void verifierObjets(Connection connection) throws SQLException {
+        Set<String> objets = new HashSet<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'trigger', 'index', 'view')");
                 ResultSet resultSet = statement.executeQuery()) {
             while (resultSet.next()) {
-                String nom = resultSet.getString(1);
-                if (nom != null) {
-                    tables.add(nom);
+                String type = resultSet.getString(1);
+                String nom = resultSet.getString(2);
+                if (type != null && nom != null) {
+                    objets.add(type + ":" + nom);
                 }
             }
         }
-        for (String table : TABLES_OBLIGATOIRES) {
-            if (!tables.contains(table)) {
-                throw new DataAccessException("Base PAIE 237 incomplete : table " + table + " absente.");
+        verifierObjets(objets, "table", TABLES_OBLIGATOIRES);
+        verifierObjets(objets, "trigger", TRIGGERS_OBLIGATOIRES);
+        verifierObjets(objets, "index", INDEX_OBLIGATOIRES);
+        verifierObjets(objets, "view", VUES_OBLIGATOIRES);
+    }
+
+    private static void verifierObjets(Set<String> objets, String type, List<String> obligatoires) {
+        for (String nom : obligatoires) {
+            if (!objets.contains(type + ":" + nom)) {
+                throw new DataAccessException("Base PAIE 237 incomplete : " + type + " " + nom + " absent.");
             }
         }
     }

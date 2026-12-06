@@ -68,10 +68,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
   totaux derives des bulletins figes et journal d'audit (#31).
 - Sauvegarde et restauration SQLite : copie coherente par `VACUUM INTO`, verification
-  de l'entete, de l'integrite, de la version de schema et des tables de paie,
-  sauvegarde de securite avant restauration, remplacement atomique avec retour arriere,
-  verrou exclusif pendant la bascule, operations reservees aux administrateurs actifs
-  et journalisees. Aucune interface graphique dans cet increment (#39).
+  de l'entete, de l'integrite, de la version de schema, des tables de paie, des
+  declencheurs d'audit et de l'index unique des contrats, sauvegarde de securite avant
+  restauration, remplacement atomique avec marqueur de reprise si `ATOMIC_MOVE` est
+  indisponible, verrou inter-processus et verrou exclusif pendant la bascule,
+  operations reservees aux administrateurs actifs et journalisees. Les actions UI
+  restent a livrer (#39).
 
 ### Changed
 

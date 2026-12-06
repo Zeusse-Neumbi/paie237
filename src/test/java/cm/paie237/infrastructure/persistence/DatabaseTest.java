@@ -18,6 +18,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -228,6 +234,52 @@ class DatabaseTest {
         assertThat(referentiel.tauxCfcSalarie()).isEqualByComparingTo("0.01");
         assertThat(referentiel.plafondCnpsMensuel()).isEqualByComparingTo("750000");
         assertThat(referentiel.baremeIrpp()).hasSize(4);
+    }
+
+    @Test
+    void leVerrouExclusifBloqueLesAutresOperationsEtSeLibere() throws Exception {
+        Database database = new Database(dossier.resolve("verrou.db"));
+        database.initialiser();
+        ExecutorService executeur = Executors.newFixedThreadPool(2);
+        CountDownLatch exclusif = new CountDownLatch(1);
+        CountDownLatch liberer = new CountDownLatch(1);
+        Future<?> blocage = executeur.submit(() -> database.enExclusivite(() -> {
+            exclusif.countDown();
+            try {
+                if (!liberer.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Verrou exclusif non libere.");
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return Boolean.TRUE;
+        }));
+        try {
+            assertThat(exclusif.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<Integer> lecture = executeur.submit(() -> database.avecConnexion(connection -> 1));
+
+            assertThatThrownBy(() -> lecture.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+
+            liberer.countDown();
+            assertThat(lecture.get(5, TimeUnit.SECONDS)).isEqualTo(1);
+            blocage.get(5, TimeUnit.SECONDS);
+        } finally {
+            liberer.countDown();
+            executeur.shutdownNow();
+        }
+    }
+
+    @Test
+    void initialiserEstReentrantSousVerrouExclusif() {
+        Database database = new Database(dossier.resolve("reentrant.db"));
+        database.initialiser();
+
+        database.enExclusivite(() -> {
+            database.initialiser();
+            return Boolean.TRUE;
+        });
+
+        assertThat(compter(database, "employe")).isZero();
     }
 
     @Test

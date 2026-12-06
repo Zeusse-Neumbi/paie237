@@ -62,6 +62,14 @@ public final class Database implements GestionnaireTransaction {
      * {@code employe} presente) est marquee en version 1 sans rejouer le schema.</p>
      */
     public void initialiser() {
+        enExclusivite(() -> {
+            initialiserSousVerrou();
+            return Boolean.TRUE;
+        });
+    }
+
+    private void initialiserSousVerrou() {
+        RestaurationInterrompue.reparer(fichier);
         try {
             Path parent = fichier.getParent();
             if (parent != null) {
@@ -147,7 +155,7 @@ public final class Database implements GestionnaireTransaction {
         }
     }
 
-    public Connection ouvrir() throws SQLException {
+    private Connection ouvrir() throws SQLException {
         Connection connection = DriverManager.getConnection(url);
         configurer(connection);
         return connection;
@@ -240,7 +248,7 @@ public final class Database implements GestionnaireTransaction {
      * <p>La restauration remplace le fichier SQLite : elle doit attendre la fin des
      * lectures et ecritures en cours, puis empecher toute nouvelle connexion pendant
      * la bascule. Le verrou est reentrant : l'action peut ouvrir des connexions via
-     * {@link #avecConnexion(SqlFunction)} ou {@link #ouvrir()}.</p>
+     * {@link #avecConnexion(SqlFunction)}.</p>
      */
     public <T> T enExclusivite(Supplier<T> action) {
         Lock write = verrou.writeLock();

@@ -120,23 +120,34 @@ securite). L'adaptateur `infrastructure.persistence.SauvegardeSqlite` :
 
 1. cree la sauvegarde avec `VACUUM INTO ?` dans un fichier temporaire du dossier de
    destination, verifie l'entete SQLite, `PRAGMA integrity_check`, `PRAGMA
-   user_version` et la presence des tables de paie, puis renomme atomiquement ;
-2. restaure en verifiant deux fois le candidat (avant et apres copie), en vidant le
-   journal WAL (`PRAGMA wal_checkpoint(TRUNCATE)`), en ecrivant une sauvegarde de
-   securite dans `sauvegardes/`, puis en remplacant le fichier par renommage atomique ;
-3. rejoue `Database.initialiser()` (migrations versionnees) puis revalide l'integrite et
-   la version courante. Un echec apres la bascule remet le fichier d'origine en place ;
-   la sauvegarde de securite reste disponible si ce retour arriere echoue.
+   user_version`, toutes les tables de paie dont `rubrique`, les declencheurs
+   d'immutabilite `trg_audit_no_update` / `trg_audit_no_delete`, l'index unique
+   `ux_contrat_actif` et la vue `vue_etat_paie`, puis renomme atomiquement ;
+2. restaure en verifiant deux fois le candidat (avant et apres copie), en refusant tout
+   journal `-journal` non vide, en ecrivant une sauvegarde de securite dans
+   `sauvegardes/`, puis seulement ensuite en vidant le WAL
+   (`PRAGMA wal_checkpoint(TRUNCATE)`) et en supprimant ses fichiers annexes ;
+3. remplace la base par un **unique** `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
+   Si le systeme de fichiers ne le supporte pas, un marqueur `<base>.restauration-en-cours`
+   et une copie `<base>.restauration-bak` permettent a `Database.initialiser()` de
+   remettre l'etat precedent au demarrage. Un echec apres la bascule remonte la
+   sauvegarde de securite par renommage atomique, jamais par suppression puis copie ;
+   la sauvegarde de securite reste disponible si ce retour arriere echoue ;
+4. rejoue `Database.initialiser()` (migrations versionnees) puis revalide l'integrite,
+   la version courante et les objets de schema.
 
 `Database` serialise les operations avec un `ReentrantReadWriteLock` : les lectures et
-ecritures normales partagent le verrou, la restauration le prend en exclusivite, ce qui
-interdit qu'une connexion continue d'ecrire dans l'ancien fichier pendant la bascule.
+ecritures normales partagent le verrou, `initialiser()` et la restauration le prennent
+en exclusivite, ce qui interdit qu'une connexion continue d'ecrire dans l'ancien fichier
+pendant la bascule. Un `VerrouInstance` (`FileChannel.tryLock()` sur `<base>.lock`)
+couvre toute la section de restauration et empeche deux processus PAIE 237 de la mener
+en parallele.
 
 Le cas d'usage `application.service.SauvegardeService` revalide un administrateur actif
 via `SessionService`, refuse les chemins inutilisables (dossier, fichier existant pour
 une sauvegarde, base vive, fichiers `-wal`/`-shm`), et journalise succes et echec sans
-exposer de secret. Aucune interface graphique n'est livree dans cet increment : un futur
-ecran de maintenance appellera ce service.
+exposer de secret. Aucune interface graphique n'est livree dans cet increment : les
+actions UI prevues par l'issue restent a livrer dans un ecran de maintenance dedie.
 
 ## Securite
 
@@ -196,7 +207,9 @@ ecran de maintenance appellera ce service.
 - Tests des services : authentification, verrouillage et unicite du matricule.
 - Tests de sauvegarde et restauration sur base temporaire : cycle complet avec mutation
   puis restauration, fichiers vide/corrompu/version future/Base hors schema refuses,
-  sauvegarde de securite et audit des succes et echecs.
+  table ou declencheur d'audit manquant, journal chaud et WAL presents, verrou
+  inter-processus, reprise apres bascule interrompue, rollback apres echec de
+  post-initialisation, sauvegarde de securite et audit des succes et echecs.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
 - Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
