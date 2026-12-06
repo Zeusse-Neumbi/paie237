@@ -112,6 +112,47 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
   supplementaire ;
 - parametres et bareme versionnes par `date_debut` / `date_fin`.
 
+### Sauvegarde et restauration
+
+Le port `domain.repository.GestionnaireSauvegarde` isole le domaine de SQLite ; il ne
+manipule que des chemins et un `ResultatRestauration` (version source et sauvegarde de
+securite). L'adaptateur `infrastructure.persistence.SauvegardeSqlite` :
+
+1. cree la sauvegarde avec `VACUUM INTO ?` dans un fichier temporaire du dossier de
+   destination, verifie l'entete SQLite, `PRAGMA integrity_check`, `PRAGMA
+   user_version`, toutes les tables de paie dont `rubrique`, les declencheurs
+   d'immutabilite `trg_audit_no_update` / `trg_audit_no_delete`, l'index unique
+   `ux_contrat_actif` et la vue `vue_etat_paie`, puis renomme atomiquement ;
+2. restaure en verifiant deux fois le candidat (avant et apres copie), en refusant tout
+   journal `-journal` non vide, en ecrivant une sauvegarde de securite dans
+   `sauvegardes/`, puis seulement ensuite en vidant le WAL
+   (`PRAGMA wal_checkpoint(TRUNCATE)`) et en supprimant ses fichiers annexes ;
+3. remplace la base par un **unique** `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
+   Si le systeme de fichiers ne le supporte pas, un marqueur `<base>.restauration-en-cours`
+   et une copie `<base>.restauration-bak` permettent a `Database.initialiser()` de
+   remettre l'etat precedent au demarrage. Un echec apres la bascule remonte la
+   sauvegarde de securite par renommage atomique, jamais par suppression puis copie ;
+   la sauvegarde de securite reste disponible si ce retour arriere echoue ;
+4. nettoie les marqueurs sous le verrou, puis rejoue l'initialisation (migrations
+   versionnees) sans reprise automatique et revalide l'integrite, la version courante
+   et les objets de schema.
+
+`Database` serialise les operations avec un `ReentrantReadWriteLock` : les lectures et
+ecritures normales partagent le verrou, `initialiser()` et la restauration le prennent
+en exclusivite, ce qui interdit qu'une connexion continue d'ecrire dans l'ancien fichier
+pendant la bascule. `AppConfig` acquiert un `VerrouInstance` (`FileChannel.tryLock()`
+sur `<base>.lock`) avant d'initialiser la base et le conserve jusqu'a `fermer()` :
+une seconde instance PAIE 237 echoue au demarrage. La restauration reprend ce verrou
+pour toute sa section critique, nettoie les marqueurs eventuels avant
+`initialiserSansReprise()` et ne declenche la reprise automatique qu'au demarrage
+normal, hors restauration active.
+
+Le cas d'usage `application.service.SauvegardeService` revalide un administrateur actif
+via `SessionService`, refuse les chemins inutilisables (dossier, fichier existant pour
+une sauvegarde, base vive, fichiers `-wal`/`-shm`), et journalise succes et echec sans
+exposer de secret. Aucune interface graphique n'est livree dans cet increment : les
+actions UI prevues par l'issue restent a livrer dans un ecran de maintenance dedie.
+
 ## Securite
 
 - Mots de passe haches avec BCrypt (cout 12), jamais journalises. La politique exige
@@ -157,12 +198,22 @@ Le schema (`src/main/resources/db/schema.sql`) reprend le script du rapport :
   consultation est reservee a un administrateur actif, relu en base, avec des filtres
   optionnels (utilisateur, login, action, entite, identifiant d'entite, dates inclusives)
   et une pagination bornee. Le DTO retourne ne contient ni mot de passe ni hash.
+- La sauvegarde et la restauration de la base sont reservees a un administrateur actif
+  revalide en base. Chaque tentative reussie ou refusee est auditee. Un fichier de
+  sauvegarde n'est jamais journalise : seul son chemin l'est. La restauration est
+  serialisee avec les autres operations et laisse la base intacte si le candidat est
+  invalide.
 
 ## Tests
 
 - Tests unitaires du moteur : cas de reference du rapport (T7 a T12) et cas limites.
 - Tests d'integration : schema SQLite, contraintes, declencheurs et migrations.
 - Tests des services : authentification, verrouillage et unicite du matricule.
+- Tests de sauvegarde et restauration sur base temporaire : cycle complet avec mutation
+  puis restauration, fichiers vide/corrompu/version future/Base hors schema refuses,
+  table ou declencheur d'audit manquant, journal chaud et WAL presents, verrou
+  inter-processus, reprise apres bascule interrompue, rollback apres echec de
+  post-initialisation, sauvegarde de securite et audit des succes et echecs.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
 - Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 

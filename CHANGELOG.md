@@ -75,6 +75,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   actifs et audite. `EmployeService` expose `lister`, `rechercher`, `trouver`,
   `modifier` et `archiver` ; `EmployeDto` et `NouvelEmployeDto` transportent tous
   les champs administratifs et le resume du contrat courant.
+- Sauvegarde et restauration SQLite : copie coherente par `VACUUM INTO`, verification
+  de l'entete, de l'integrite, de la version de schema, des tables de paie, des
+  declencheurs d'audit et de l'index unique des contrats, sauvegarde de securite avant
+  restauration, remplacement atomique avec marqueur de reprise si `ATOMIC_MOVE` est
+  indisponible, verrou d'instance des le demarrage, repris pendant la restauration,
+  et verrou exclusif pendant la bascule, operations reservees aux administrateurs
+  actifs et journalisees. Les actions UI restent a livrer (#39).
 - Contrats du dossier employe (#23) : resume du contrat actif et historique complet
   (type, dates, salaire, badge Actif/Cloture). « Nouveau contrat » ouvre
   `FormulaireContrat` dans `ModalOverlay`, valide le CDD, les dates et le salaire en
