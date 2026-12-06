@@ -71,6 +71,7 @@ public final class SessionService {
         }
         Long id = session.utilisateurId();
         if (id == null) {
+            journaliserRefus(null, ACTION_SESSION_REFUSEE, "Session sans utilisateur.");
             throw new AccesRefuseException(MESSAGE_CONNEXION);
         }
         if (session.estExpiree(Instant.now(clock))) {
