@@ -192,6 +192,20 @@ ouvre `ModalOverlay` avec validation inline et messages metier, afin de conserve
 seul modele d'edition. L'archivage est reserve a un administrateur actif et demande une
 confirmation nommant la consequence.
 
+**Implementation #23** : le dossier affiche le contrat actif (type, service, poste,
+salaire de base, dates, categorie) puis l'historique complet des contrats avec, pour
+chaque ligne, le type, la periode, le salaire et le badge Actif/Clôturé. L'historique
+est charge par `ContratService` avec un etat de chargement et une erreur reessayable.
+Le bouton « Nouveau contrat » ouvre `ModalOverlay` et `FormulaireContrat` : type
+CDI/CDD/Stage, date de debut, date de fin obligatoire pour un CDD et sans terme sinon,
+salaire en FCFA, poste et service. Les erreurs de date, de salaire et de chevauchement
+sont affichees dans le champ ou le bandeau, sans effacer la saisie. En presence d'un
+contrat actif, le formulaire annonce la date de clôture de l'ancien contrat et le
+changement est atomique : l'ancien reste dans l'historique. « Clôturer le contrat »
+ouvre une confirmation destructive avec date de fin, consequence nommee et audit ;
+aucun `Dialog` natif n'est utilise. La session expiree renvoie a la connexion et le
+panneau se ferme.
+
 **Acceptation**
 
 - [ ] Salaire de base et brut du mois sont deux champs distincts.

@@ -26,6 +26,7 @@ import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import javax.imageio.ImageIO;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Capture de revue de l'ecran Employes, en dehors des tests automatises.
@@ -96,6 +97,13 @@ public final class EmployesCaptureApp extends Application {
                 new Capture(1440, 1024, "employes-1440x1024.png", Action.LISTE),
                 new Capture(1280, 800, "employes-1280x800.png", Action.LISTE),
                 new Capture(1440, 1024, "employes-dossier-1440x1024.png", Action.DOSSIER),
+                new Capture(1440, 1024, "employes-contrats-1440x1024.png", Action.CONTRATS),
+                new Capture(1280, 800, "employes-contrats-1280x800.png", Action.CONTRATS),
+                new Capture(1440, 1024, "employes-contrat-modale-1440x1024.png", Action.CONTRAT_MODALE),
+                new Capture(1280, 800, "employes-contrat-modale-1280x800.png", Action.CONTRAT_MODALE),
+                new Capture(1440, 1024, "employes-contrat-cloture-1440x1024.png", Action.CONTRAT_CLOTURE),
+                new Capture(1440, 1024, "employes-contrat-enregistre-1440x1024.png", Action.CONTRAT_ENREGISTRE),
+                new Capture(1440, 1024, "employes-contrat-cloture-faite-1440x1024.png", Action.CONTRAT_CLOTURE_FAITE),
                 new Capture(1440, 1024, "employes-modale-1440x1024.png", Action.MODALE),
                 new Capture(1440, 1024, "employes-archivage-1440x1024.png", Action.ARCHIVAGE));
         capturerSuivante();
@@ -123,6 +131,11 @@ public final class EmployesCaptureApp extends Application {
                 racine.layout();
                 switch (capture.action()) {
                     case DOSSIER -> ouvrirDossier(racine);
+                    case CONTRATS -> ouvrirDossier(racine);
+                    case CONTRAT_MODALE -> ouvrirContrat(racine, "Nouveau contrat");
+                    case CONTRAT_CLOTURE -> ouvrirContrat(racine, "Clôturer le contrat");
+                    case CONTRAT_ENREGISTRE -> enregistrerContrat(racine);
+                    case CONTRAT_CLOTURE_FAITE -> cloturerContrat(racine);
                     case MODALE -> ouvrirModale(racine);
                     case ARCHIVAGE -> {
                         ouvrirDossier(racine);
@@ -138,8 +151,13 @@ public final class EmployesCaptureApp extends Application {
                         // La liste est deja chargee par la tache applicative.
                     }
                 }
-                PauseTransition avantCapture =
-                        new PauseTransition(Duration.millis(capture.action() == Action.ARCHIVAGE ? 900 : 450));
+                PauseTransition avantCapture = new PauseTransition(Duration.millis(
+                        switch (capture.action()) {
+                            case ARCHIVAGE -> 900;
+                            case CONTRATS, CONTRAT_MODALE, CONTRAT_CLOTURE -> 1200;
+                            case CONTRAT_ENREGISTRE, CONTRAT_CLOTURE_FAITE -> 1800;
+                            default -> 450;
+                        }));
                 avantCapture.setOnFinished(evenement2 -> {
                     racine.applyCss();
                     racine.layout();
@@ -180,8 +198,53 @@ public final class EmployesCaptureApp extends Application {
                 .ifPresent(Button::fire);
     }
 
+    private static void ouvrirContrat(Parent racine, String libelle) {
+        ouvrirDossier(racine);
+        PauseTransition attente = new PauseTransition(Duration.millis(700));
+        attente.setOnFinished(evenement -> {
+            racine.applyCss();
+            racine.layout();
+            trouverBoutonTexte(racine, libelle).ifPresent(Button::fire);
+        });
+        attente.play();
+    }
+
+    private static void enregistrerContrat(Parent racine) {
+        ouvrirContrat(racine, "Nouveau contrat");
+        PauseTransition attente = new PauseTransition(Duration.millis(1200));
+        attente.setOnFinished(evenement -> {
+            racine.applyCss();
+            racine.layout();
+            trouverBoutonTexte(racine, "Enregistrer le nouveau contrat").ifPresent(Button::fire);
+        });
+        attente.play();
+    }
+
+    private static void cloturerContrat(Parent racine) {
+        ouvrirContrat(racine, "Clôturer le contrat");
+        PauseTransition attente = new PauseTransition(Duration.millis(1200));
+        attente.setOnFinished(evenement -> {
+            racine.applyCss();
+            racine.layout();
+            trouverDernierBoutonTexte(racine, "Clôturer le contrat").ifPresent(Button::fire);
+        });
+        attente.play();
+    }
+
     private static Optional<Button> trouverBoutonTexte(Node racine, String texte) {
         return trouverBouton(racine, bouton -> texte.equals(bouton.getText()));
+    }
+
+    private static Optional<Button> trouverDernierBoutonTexte(Node racine, String texte) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        @Nullable Button dernier = null;
+        for (Node noeud : noeuds) {
+            if (noeud instanceof Button bouton && texte.equals(bouton.getText())) {
+                dernier = bouton;
+            }
+        }
+        return Optional.ofNullable(dernier);
     }
 
     private static Optional<Button> trouverBouton(Node racine, Predicate<Button> filtre) {
@@ -226,6 +289,11 @@ public final class EmployesCaptureApp extends Application {
     private enum Action {
         LISTE,
         DOSSIER,
+        CONTRATS,
+        CONTRAT_MODALE,
+        CONTRAT_CLOTURE,
+        CONTRAT_ENREGISTRE,
+        CONTRAT_CLOTURE_FAITE,
         MODALE,
         ARCHIVAGE
     }

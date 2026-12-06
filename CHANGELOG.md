@@ -75,6 +75,15 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   actifs et audite. `EmployeService` expose `lister`, `rechercher`, `trouver`,
   `modifier` et `archiver` ; `EmployeDto` et `NouvelEmployeDto` transportent tous
   les champs administratifs et le resume du contrat courant.
+- Contrats du dossier employe (#23) : resume du contrat actif et historique complet
+  (type, dates, salaire, badge Actif/Cloture). « Nouveau contrat » ouvre
+  `FormulaireContrat` dans `ModalOverlay`, valide le CDD, les dates et le salaire en
+  ligne, et remplace le contrat actif de facon atomique : cloture la veille puis
+  creation, historique conserve et index unique actif respecte. « Cloturer le
+  contrat » demande confirmation, valide la date de fin et audite l'operation.
+  `ContratService`, `ContratDto` et `NouveauContratDto` portent le cas d'usage ;
+  les deux profils authentifies peuvent gerer les contrats. Les erreurs metier et
+  l'expiration de session sont gerees sans `Dialog` natif.
 
 ### Changed
 
