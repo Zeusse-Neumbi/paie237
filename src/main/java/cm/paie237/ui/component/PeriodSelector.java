@@ -24,7 +24,9 @@ public final class PeriodSelector extends Button {
         /** Periode calculee, validation a faire. */
         CALCULE("Calculé", "calcule"),
         /** Periode validee, lecture seule. */
-        VALIDE("Validé", "valide");
+        VALIDE("Validé", "valide"),
+        /** Periode cloturee, statut terminal. */
+        CLOTURE("Clôturé", "cloture");
 
         private final String libelle;
         private final String classe;

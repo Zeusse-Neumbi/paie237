@@ -11,12 +11,15 @@ donnees, actions, etats et criteres d'acceptation. Les captures sont dans
   Elements de paie, Calcul de la paie, Etat des paies, Fiches de paie,
   Parametres), footer, deconnexion.
 - Top bar : titre de l'ecran, selecteur de periode, cloche + badge, utilisateur
-  (nom, role), chevron.
+  (nom, role).
 - Le selecteur de periode est global et toujours visible. Changer de periode
   avec des modifications non enregistrees affiche une confirmation.
 - Le footer affiche "Derniere mise a jour" et "Donnees de demonstration ·
-  FCFA (XAF)" une seule fois.
+  FCFA (XAF)" une seule fois. Le marqueur de demonstration est lu en base
+  (`DEMO_FIXTURE_VERSION`), pas dans l'environnement.
 - La session et le role viennent de `Session` ; aucun selecteur de role.
+- Le shell et le tableau de bord revalident la session via `SessionService` et
+  reviennent a la connexion si elle expire ou si le compte est desactive (#37).
 
 ## Etats transverses
 
@@ -60,6 +63,11 @@ stack trace, mot de passe vide apres echec.
 - [ ] Erreur en langage clair, mot de passe efface.
 - [ ] 1440x1024 et 1280x800.
 
+**Implementation #60** : carte centree, champs avec libelles associes, bascule
+afficher/masquer, bandeau d'erreur, bouton desactive pendant la connexion et
+soumission par Entree. Aucun identifiant de demonstration n'est affiche ; le role
+affiche dans le shell vient de la session chargee en base.
+
 ---
 
 ## 2. Tableau de bord
@@ -73,20 +81,26 @@ retenues, net, alertes, prochaine action.
 
 1. Eyebrow "VOTRE ESPACE DE TRAVAIL" ; titre "Bonjour {prenom}," ; sous-titre
    "Voici l'essentiel de votre paie de {mois}." ; CTA "Calculer la paie →".
-2. 4 cartes KPI : Employes (42, "39 actifs · 3 suspendus"), Masse salariale brute
-   (`totalBrut` calcule de la periode), Total des retenues (`totalRetenues`),
-   Net a payer (`totalNet`, accent). Aucune valeur en dur.
+2. 4 cartes KPI : Employes (effectif actif, "39 actifs · 3 suspendus"), Masse
+   salariale brute (`totalBrut` calcule de la periode), Total des retenues
+   (`totalRetenues`), Net a payer (`totalNet`, accent). Aucune valeur en dur.
 3. Ligne 2 : graphique 6 mois (2/3), alertes recentes (1/3) avec 3 lignes max
    + "Tout voir".
 4. Ligne 3 : "Votre cycle de paie" (Novembre 2026) + 3 etapes avec "Ouvrir →".
 5. Footer : derniere mise a jour + mention demonstration.
 
-**Donnees** : `EmployeService` (effectif/statuts), `PaieService.etatPeriode`
-(brut/retenues/net/cout), 6 dernieres periodes pour le graphique, alertes
-calculees. Si la periode n'est pas calculee, afficher "A calculer", pas des zeros.
+**Donnees** : `TableauBordService` agrege `EmployeService`, les bulletins figes
+et les periodes ; `PeriodePaieService.lister` alimente le selecteur global. Si la
+periode n'est pas calculee, afficher "A calculer", pas des zeros.
+
+**Implementation #60** : shell avec sidebar, barre haute et zone de contenu ;
+periodes reelles dans le selecteur ; KPI, graphique six mois, alertes et cycle
+issus de `TableauBordService`. Les ecrans non livres (#22/#23/#28/#32/#35)
+affichent un etat "Ecran a venir", sans donnee ni action simulee. Etats
+chargement, erreur, periode absente et aucune alerte couverts.
 
 **Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
-calculer, ajouter un employe.
+calculer.
 
 **Etats** : pas de periode, non calcule, chargement, erreur, aucune alerte.
 
