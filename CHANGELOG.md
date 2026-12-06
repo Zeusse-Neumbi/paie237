@@ -79,9 +79,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   de l'entete, de l'integrite, de la version de schema, des tables de paie, des
   declencheurs d'audit et de l'index unique des contrats, sauvegarde de securite avant
   restauration, remplacement atomique avec marqueur de reprise si `ATOMIC_MOVE` est
-  indisponible, verrou inter-processus et verrou exclusif pendant la bascule,
-  operations reservees aux administrateurs actifs et journalisees. Les actions UI
-  restent a livrer (#39).
+  indisponible, verrou d'instance des le demarrage, repris pendant la restauration,
+  et verrou exclusif pendant la bascule, operations reservees aux administrateurs
+  actifs et journalisees. Les actions UI restent a livrer (#39).
 
 ### Changed
 

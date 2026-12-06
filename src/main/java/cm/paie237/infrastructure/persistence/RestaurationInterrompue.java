@@ -89,17 +89,20 @@ final class RestaurationInterrompue {
         }
     }
 
-    /** Supprime le marqueur et la copie de secours apres une operation reussie. */
-    static void nettoyer(Path base) {
-        try {
-            Files.deleteIfExists(marqueur(base));
-        } catch (IOException ex) {
-            LOG.warn("Suppression du marqueur de restauration impossible : {}", marqueur(base), ex);
-        }
-        try {
-            Files.deleteIfExists(sauvegarde(base));
-        } catch (IOException ex) {
-            LOG.warn("Suppression de la copie de secours de restauration impossible : {}", sauvegarde(base), ex);
+    /**
+     * Supprime le marqueur et la copie de secours apres une operation reussie. Un echec
+     * est fatal : il doit etre traite avant toute initialisation de la base.
+     */
+    static void nettoyer(Path base) throws IOException {
+        Files.deleteIfExists(marqueur(base));
+        Files.deleteIfExists(sauvegarde(base));
+    }
+
+    /** Refuse de poursuivre si un marqueur a survecu au nettoyage. */
+    static void exigerAucunMarqueur(Path base) {
+        Path marqueur = marqueur(base);
+        if (Files.exists(marqueur)) {
+            throw new DataAccessException("Marqueur de restauration encore present : " + marqueur);
         }
     }
 }

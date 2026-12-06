@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.DosFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -26,6 +28,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -66,11 +69,35 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
     private static final List<String> TRIGGERS_OBLIGATOIRES = List.of("trg_audit_no_update", "trg_audit_no_delete");
     private static final List<String> INDEX_OBLIGATOIRES = List.of("ux_contrat_actif");
     private static final List<String> VUES_OBLIGATOIRES = List.of("vue_etat_paie");
+    private static final Map<String, List<String>> COLONNES_OBLIGATOIRES = Map.ofEntries(
+            Map.entry("entreprise", List.of("id", "nom")),
+            Map.entry("utilisateur", List.of("id", "login", "mot_de_passe_hash", "role", "actif")),
+            Map.entry("employe", List.of("id", "matricule", "nom", "prenom", "date_embauche", "statut", "archive")),
+            Map.entry("contrat", List.of("id", "employe_id", "type", "date_debut", "salaire_base", "actif")),
+            Map.entry("rubrique", List.of("id", "code", "libelle", "type", "imposable", "soumis_cnps", "soumis_cfc")),
+            Map.entry("periode_paie", List.of("id", "annee", "mois", "date_debut", "date_fin", "statut")),
+            Map.entry("element_paie", List.of("id", "employe_id", "periode_id", "rubrique_id", "montant")),
+            Map.entry(
+                    "bulletin",
+                    List.of("id", "employe_id", "periode_id", "numero", "brut", "net", "cout_employeur", "statut")),
+            Map.entry("ligne_bulletin", List.of("id", "bulletin_id", "code_rubrique", "sens", "montant")),
+            Map.entry(
+                    "parametre_paie", List.of("id", "code", "taux_salarie", "taux_patronal", "plafond", "date_debut")),
+            Map.entry("bareme_irpp", List.of("id", "borne_min", "borne_max", "taux", "date_debut")),
+            Map.entry("journal_audit", List.of("id", "utilisateur_id", "action", "entite", "entite_id", "horodatage")),
+            Map.entry("parametre_app", List.of("cle", "valeur")));
 
     private final Database database;
+    private final Runnable controlePostBascule;
 
     public SauvegardeSqlite(Database database) {
+        this(database, () -> {});
+    }
+
+    /** Variante de test permettant d'injecter un echec controle apres la bascule. */
+    SauvegardeSqlite(Database database, Runnable controlePostBascule) {
         this.database = database;
+        this.controlePostBascule = controlePostBascule;
     }
 
     @Override
@@ -178,6 +205,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             int versionSource = verifier(source);
             refuserJournalNonVide(base);
             Files.copy(source, copie, StandardCopyOption.REPLACE_EXISTING);
+            rendreInscriptible(copie);
             verifier(copie);
             Files.createDirectories(dossier);
             Path securite = dossier.resolve(PREFIXE_SAUVEGARDE_SECURITE
@@ -186,13 +214,15 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             preparerFichiersTravail(base);
             basculer(copie, base, base);
             try {
-                database.initialiser();
+                RestaurationInterrompue.nettoyer(base);
+                RestaurationInterrompue.exigerAucunMarqueur(base);
+                database.initialiserSansReprise();
+                controlePostBascule.run();
                 verifierBaseRestauree(base);
-            } catch (RuntimeException ex) {
+            } catch (IOException | RuntimeException ex) {
                 remonterDepuisSauvegarde(base, securite, ex);
                 throw ex;
             }
-            RestaurationInterrompue.nettoyer(base);
             LOG.info(
                     "Base SQLite restauree depuis {} (version {}) ; sauvegarde de securite {}",
                     source,
@@ -249,6 +279,7 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         Path sauvegarde = RestaurationInterrompue.sauvegarde(base);
         Path marqueur = RestaurationInterrompue.marqueur(base);
         Files.copy(etatARestaurer, sauvegarde, StandardCopyOption.REPLACE_EXISTING);
+        rendreInscriptible(sauvegarde);
         forcer(sauvegarde);
         ecrireMarqueur(marqueur);
         Files.move(nouveau, base, StandardCopyOption.REPLACE_EXISTING);
@@ -256,15 +287,17 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         RestaurationInterrompue.nettoyer(base);
     }
 
-    private void remonterDepuisSauvegarde(Path base, Path securite, RuntimeException cause) {
+    private void remonterDepuisSauvegarde(Path base, Path securite, Exception cause) {
         Path temporaire = Path.of(base + ".rollback-" + UUID.randomUUID() + ".tmp");
         try {
             Files.copy(securite, temporaire, StandardCopyOption.REPLACE_EXISTING);
+            rendreInscriptible(temporaire);
             verifier(temporaire);
             RestaurationInterrompue.supprimerFichiersTravail(base);
             basculer(temporaire, base, securite);
-            database.initialiser();
             RestaurationInterrompue.nettoyer(base);
+            RestaurationInterrompue.exigerAucunMarqueur(base);
+            database.initialiserSansReprise();
             LOG.warn("Restauration annulee : la base d'origine a ete remise en place.");
         } catch (IOException | RuntimeException rollback) {
             cause.addSuppressed(rollback);
@@ -287,6 +320,25 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
     private static void forcer(Path fichier) throws IOException {
         try (FileChannel canal = FileChannel.open(fichier, StandardOpenOption.WRITE)) {
             canal.force(true);
+        }
+    }
+
+    /**
+     * Les copies de fichiers conservent parfois le mode lecture seule. SQLite doit
+     * pouvoir ouvrir la base restauree en lecture-ecriture pour appliquer le WAL.
+     */
+    private static void rendreInscriptible(Path fichier) throws IOException {
+        if (Files.getFileStore(fichier).supportsFileAttributeView("posix")) {
+            Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(fichier);
+            if (permissions.add(PosixFilePermission.OWNER_WRITE)) {
+                Files.setPosixFilePermissions(fichier, permissions);
+            }
+        }
+        if (Files.getFileStore(fichier).supportsFileAttributeView("dos")) {
+            DosFileAttributeView dos = Files.getFileAttributeView(fichier, DosFileAttributeView.class);
+            if (dos != null) {
+                dos.setReadOnly(false);
+            }
         }
     }
 
@@ -370,6 +422,9 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
         verifierObjets(objets, "trigger", TRIGGERS_OBLIGATOIRES);
         verifierObjets(objets, "index", INDEX_OBLIGATOIRES);
         verifierObjets(objets, "view", VUES_OBLIGATOIRES);
+        verifierColonnes(connection);
+        verifierTriggers(connection);
+        verifierIndexContrat(connection);
     }
 
     private static void verifierObjets(Set<String> objets, String type, List<String> obligatoires) {
@@ -377,6 +432,117 @@ public final class SauvegardeSqlite implements GestionnaireSauvegarde {
             if (!objets.contains(type + ":" + nom)) {
                 throw new DataAccessException("Base PAIE 237 incomplete : " + type + " " + nom + " absent.");
             }
+        }
+    }
+
+    private static void verifierColonnes(Connection connection) throws SQLException {
+        for (Map.Entry<String, List<String>> entree : COLONNES_OBLIGATOIRES.entrySet()) {
+            Set<String> colonnes = new HashSet<>();
+            try (PreparedStatement statement = connection.prepareStatement("SELECT name FROM pragma_table_info(?)")) {
+                statement.setString(1, entree.getKey());
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        String nom = resultSet.getString(1);
+                        if (nom != null) {
+                            colonnes.add(nom);
+                        }
+                    }
+                }
+            }
+            for (String colonne : entree.getValue()) {
+                if (!colonnes.contains(colonne)) {
+                    throw new DataAccessException(
+                            "Base PAIE 237 incomplete : colonne " + colonne + " absente de " + entree.getKey() + ".");
+                }
+            }
+        }
+    }
+
+    private static void verifierTriggers(Connection connection) throws SQLException {
+        verifierTrigger(connection, "trg_audit_no_update", "BEFORE UPDATE ON JOURNAL_AUDIT", "RAISE(ABORT");
+        verifierTrigger(connection, "trg_audit_no_delete", "BEFORE DELETE ON JOURNAL_AUDIT", "RAISE(ABORT");
+    }
+
+    private static void verifierTrigger(Connection connection, String nom, String... fragments) throws SQLException {
+        String definition = "";
+        boolean trouve = false;
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?")) {
+            statement.setString(1, nom);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    trouve = true;
+                    String sql = resultSet.getString(1);
+                    if (sql != null) {
+                        definition = sql;
+                    }
+                }
+            }
+        }
+        if (!trouve) {
+            throw new DataAccessException("Base PAIE 237 incomplete : trigger " + nom + " absent.");
+        }
+        String normalisee = definition.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+        for (String fragment : fragments) {
+            if (!normalisee.contains(fragment)) {
+                throw new DataAccessException("Base PAIE 237 incomplete : definition du trigger " + nom + " invalide.");
+            }
+        }
+    }
+
+    private static void verifierIndexContrat(Connection connection) throws SQLException {
+        boolean trouve = false;
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT \"unique\", partial FROM pragma_index_list(?) WHERE name = ?")) {
+            statement.setString(1, "contrat");
+            statement.setString(2, "ux_contrat_actif");
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    trouve = true;
+                    if (resultSet.getInt(1) != 1 || resultSet.getInt(2) != 1) {
+                        throw new DataAccessException(
+                                "Base PAIE 237 incomplete : l'index ux_contrat_actif doit etre unique et partiel.");
+                    }
+                }
+            }
+        }
+        if (!trouve) {
+            throw new DataAccessException("Base PAIE 237 incomplete : index ux_contrat_actif absent.");
+        }
+
+        Set<String> colonnes = new HashSet<>();
+        try (PreparedStatement statement = connection.prepareStatement("SELECT name FROM pragma_index_info(?)")) {
+            statement.setString(1, "ux_contrat_actif");
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    String nom = resultSet.getString(1);
+                    if (nom != null) {
+                        colonnes.add(nom);
+                    }
+                }
+            }
+        }
+        if (!colonnes.equals(Set.of("employe_id"))) {
+            throw new DataAccessException(
+                    "Base PAIE 237 incomplete : l'index ux_contrat_actif doit porter sur employe_id.");
+        }
+
+        String definition = "";
+        try (PreparedStatement statement =
+                connection.prepareStatement("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?")) {
+            statement.setString(1, "ux_contrat_actif");
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    String sql = resultSet.getString(1);
+                    if (sql != null) {
+                        definition = sql;
+                    }
+                }
+            }
+        }
+        if (!definition.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT).contains("WHERE ACTIF = 1")) {
+            throw new DataAccessException(
+                    "Base PAIE 237 incomplete : l'index ux_contrat_actif doit filtrer actif = 1.");
         }
     }
 

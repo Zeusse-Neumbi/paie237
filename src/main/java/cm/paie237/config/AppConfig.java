@@ -31,10 +31,12 @@ import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
 import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
+import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
 import cm.paie237.infrastructure.persistence.SauvegardeSqlite;
+import cm.paie237.infrastructure.persistence.VerrouInstance;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcBulletinRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcContratRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
@@ -46,6 +48,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
+import java.io.IOException;
 import java.nio.file.Path;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -60,6 +63,7 @@ public final class AppConfig {
     private static final Logger LOG = LoggerFactory.getLogger(AppConfig.class);
 
     private final Database database;
+    private final VerrouInstance verrouInstance;
     private final AuthentificationService authentificationService;
     private final EmployeService employeService;
     private final PeriodePaieService periodePaieService;
@@ -74,8 +78,9 @@ public final class AppConfig {
     private final SauvegardeService sauvegardeService;
     private final AuditService auditService;
 
-    private AppConfig(Database database, MotDePasseHasher hasher) {
+    private AppConfig(Database database, MotDePasseHasher hasher, VerrouInstance verrouInstance) {
         this.database = database;
+        this.verrouInstance = verrouInstance;
 
         UtilisateurRepository utilisateurRepository = new JdbcUtilisateurRepository(database);
         EmployeRepository employeRepository = new JdbcEmployeRepository(database);
@@ -160,18 +165,34 @@ public final class AppConfig {
             @Nullable String motDePasseAdmin,
             @Nullable String motDePasseComptable,
             boolean explicite) {
-        Database database = new Database(baseDeDonnees);
-        database.initialiser();
-        MotDePasseHasher hasher = new BcryptMotDePasseHasher(BcryptMotDePasseHasher.COUT_PAR_DEFAUT);
-        DatabaseSeeder seeder = explicite
-                ? new DatabaseSeeder(database, hasher, motDePasseAdmin, motDePasseComptable)
-                : new DatabaseSeeder(database, hasher);
-        seeder.initialiser();
-        if (demo) {
-            new DemoDataSeeder(database).initialiser();
+        Path fichier = baseDeDonnees.toAbsolutePath().normalize();
+        VerrouInstance verrou;
+        try {
+            verrou = VerrouInstance.acquerir(fichier);
+        } catch (IOException ex) {
+            throw new DataAccessException("Verrou d'instance indisponible pour la base " + fichier + ".", ex);
         }
-        LOG.info("Base de donnees prete : {}", database.fichier());
-        return new AppConfig(database, hasher);
+        try {
+            Database database = new Database(fichier);
+            database.initialiser();
+            MotDePasseHasher hasher = new BcryptMotDePasseHasher(BcryptMotDePasseHasher.COUT_PAR_DEFAUT);
+            DatabaseSeeder seeder = explicite
+                    ? new DatabaseSeeder(database, hasher, motDePasseAdmin, motDePasseComptable)
+                    : new DatabaseSeeder(database, hasher);
+            seeder.initialiser();
+            if (demo) {
+                new DemoDataSeeder(database).initialiser();
+            }
+            LOG.info("Base de donnees prete : {}", database.fichier());
+            return new AppConfig(database, hasher, verrou);
+        } catch (RuntimeException ex) {
+            try {
+                verrou.close();
+            } catch (IOException close) {
+                ex.addSuppressed(close);
+            }
+            throw ex;
+        }
     }
 
     /**
@@ -247,5 +268,10 @@ public final class AppConfig {
 
     public void fermer() {
         database.fermer();
+        try {
+            verrouInstance.close();
+        } catch (IOException ex) {
+            LOG.warn("Fermeture du verrou d'instance impossible.", ex);
+        }
     }
 }

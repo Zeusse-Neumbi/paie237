@@ -63,13 +63,27 @@ public final class Database implements GestionnaireTransaction {
      */
     public void initialiser() {
         enExclusivite(() -> {
-            initialiserSousVerrou();
+            initialiserSousVerrou(true);
             return Boolean.TRUE;
         });
     }
 
-    private void initialiserSousVerrou() {
-        RestaurationInterrompue.reparer(fichier);
+    /**
+     * Initialise sans executer la reprise de restauration. Reserve a l'adaptateur de
+     * restauration, qui tient deja le verrou inter-processus et vient de nettoyer les
+     * marqueurs sous ce verrou.
+     */
+    void initialiserSansReprise() {
+        enExclusivite(() -> {
+            initialiserSousVerrou(false);
+            return Boolean.TRUE;
+        });
+    }
+
+    private void initialiserSousVerrou(boolean reparer) {
+        if (reparer) {
+            RestaurationInterrompue.reparer(fichier);
+        }
         try {
             Path parent = fichier.getParent();
             if (parent != null) {

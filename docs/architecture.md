@@ -133,15 +133,19 @@ securite). L'adaptateur `infrastructure.persistence.SauvegardeSqlite` :
    remettre l'etat precedent au demarrage. Un echec apres la bascule remonte la
    sauvegarde de securite par renommage atomique, jamais par suppression puis copie ;
    la sauvegarde de securite reste disponible si ce retour arriere echoue ;
-4. rejoue `Database.initialiser()` (migrations versionnees) puis revalide l'integrite,
-   la version courante et les objets de schema.
+4. nettoie les marqueurs sous le verrou, puis rejoue l'initialisation (migrations
+   versionnees) sans reprise automatique et revalide l'integrite, la version courante
+   et les objets de schema.
 
 `Database` serialise les operations avec un `ReentrantReadWriteLock` : les lectures et
 ecritures normales partagent le verrou, `initialiser()` et la restauration le prennent
 en exclusivite, ce qui interdit qu'une connexion continue d'ecrire dans l'ancien fichier
-pendant la bascule. Un `VerrouInstance` (`FileChannel.tryLock()` sur `<base>.lock`)
-couvre toute la section de restauration et empeche deux processus PAIE 237 de la mener
-en parallele.
+pendant la bascule. `AppConfig` acquiert un `VerrouInstance` (`FileChannel.tryLock()`
+sur `<base>.lock`) avant d'initialiser la base et le conserve jusqu'a `fermer()` :
+une seconde instance PAIE 237 echoue au demarrage. La restauration reprend ce verrou
+pour toute sa section critique, nettoie les marqueurs eventuels avant
+`initialiserSansReprise()` et ne declenche la reprise automatique qu'au demarrage
+normal, hors restauration active.
 
 Le cas d'usage `application.service.SauvegardeService` revalide un administrateur actif
 via `SessionService`, refuse les chemins inutilisables (dossier, fichier existant pour

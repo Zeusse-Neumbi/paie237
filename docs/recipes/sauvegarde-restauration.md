@@ -30,9 +30,13 @@ ResultatRestauration resultat = config.sauvegardeService().restaurer(session, so
 - `source` doit etre un fichier SQLite lisible, sain, dont la version de schema est
   connue de l'application (version courante ou plus ancienne migrable), sans WAL ni
   journal `-journal` non vide.
-- Toute la section critique est couverte par un verrou inter-processus
-  (`FileChannel.tryLock()` sur `<base>.lock`) et par le verrou exclusif en memoire. Si
-  une autre instance travaille sur la base, la restauration est refusee.
+- L'application acquiert un verrou inter-processus (`FileChannel.tryLock()` sur
+  `<base>.lock`) dans `AppConfig` au demarrage et le conserve jusqu'a la fermeture :
+  une seconde instance PAIE 237 ne peut pas ouvrir la meme base. La restauration
+  reprend ce verrou, avec le verrou exclusif en memoire, pour toute sa section critique.
+- Apres la bascule, les marqueurs eventuels sont nettoyes sous ce verrou puis
+  `initialiserSansReprise()` rejoue les migrations. Une reprise automatique de
+  restauration n'a lieu qu'au demarrage normal, jamais pendant une restauration active.
 - Avant tout remplacement, la base vive est copiee dans
   `<dossier de la base>/sauvegardes/sauvegarde-avant-restauration-<horodatage>-<uuid>.db`.
   **Apres** cette sauvegarde, le WAL est vide (`PRAGMA wal_checkpoint(TRUNCATE)`) et

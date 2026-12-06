@@ -256,8 +256,13 @@ class DatabaseTest {
         }));
         try {
             assertThat(exclusif.await(5, TimeUnit.SECONDS)).isTrue();
-            Future<Integer> lecture = executeur.submit(() -> database.avecConnexion(connection -> 1));
+            CountDownLatch lectureDemarree = new CountDownLatch(1);
+            Future<Integer> lecture = executeur.submit(() -> {
+                lectureDemarree.countDown();
+                return database.avecConnexion(connection -> 1);
+            });
 
+            assertThat(lectureDemarree.await(5, TimeUnit.SECONDS)).isTrue();
             assertThatThrownBy(() -> lecture.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
 
             liberer.countDown();

@@ -130,6 +130,9 @@ class SessionServiceTest {
                 .hasMessageContaining("connecte");
 
         assertThat(actions()).containsExactly(SessionService.ACTION_SESSION_REFUSEE);
+        assertThat(auditRepository.rechercher(FiltreJournalAudit.tous()))
+                .singleElement()
+                .satisfies(entree -> assertThat(entree.utilisateurId()).isNull());
         assertAucunSecretDansLeJournal();
     }
 

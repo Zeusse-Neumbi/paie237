@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.model.ResultatRestauration;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -18,6 +20,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -143,6 +146,45 @@ class SauvegardeSqliteTest {
     }
 
     @Test
+    void refuseUneBaseSansColonneEssentielle() throws Exception {
+        Path candidate = dossier.resolve("sans-colonne.db");
+        sauvegarde.sauvegarder(candidate);
+        executerSql(
+                candidate,
+                "DROP TABLE rubrique",
+                "CREATE TABLE rubrique (id INTEGER PRIMARY KEY, libelle TEXT NOT NULL)");
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("colonne code");
+    }
+
+    @Test
+    void refuseUnTriggerAuditSansDefinitionAttendue() throws Exception {
+        Path candidate = dossier.resolve("trigger-faible.db");
+        sauvegarde.sauvegarder(candidate);
+        executerSql(
+                candidate,
+                "DROP TRIGGER trg_audit_no_delete",
+                "CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON journal_audit BEGIN SELECT 1; END;");
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("trg_audit_no_delete");
+    }
+
+    @Test
+    void refuseUnIndexContratNonUnique() throws Exception {
+        Path candidate = dossier.resolve("index-faible.db");
+        sauvegarde.sauvegarder(candidate);
+        executerSql(candidate, "DROP INDEX ux_contrat_actif", "CREATE INDEX ux_contrat_actif ON contrat(employe_id)");
+
+        assertThatThrownBy(() -> sauvegarde.verifier(candidate))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("ux_contrat_actif");
+    }
+
+    @Test
     void refuseUneSauvegardeAvecUnJournalNonVide() throws Exception {
         Path candidate = dossier.resolve("journal.db");
         sauvegarde.sauvegarder(candidate);
@@ -187,21 +229,18 @@ class SauvegardeSqliteTest {
     }
 
     @Test
-    void uneDefaillanceApresLaBasculeRemetLaBaseDOrigine() throws Exception {
-        Assumptions.assumeTrue(
-                Files.getFileStore(dossier).supportsFileAttributeView(PosixFileAttributeView.class),
-                "Permissions POSIX requises pour simuler une base restauree non inscriptible.");
+    void uneDefaillanceInjecteeApresLaBasculeRemetLaBaseDOrigine() throws Exception {
         ajouterEmploye("E001");
         Path candidate = dossier.resolve("sauvegardes/rollback.db");
         sauvegarde.sauvegarder(candidate);
         ajouterEmploye("E002");
-        Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("r--r--r--"));
-        try {
-            assertThatThrownBy(() -> sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes")))
-                    .isInstanceOf(DataAccessException.class);
-        } finally {
-            Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("rw-r--r--"));
-        }
+        SauvegardeSqlite avecPanne = new SauvegardeSqlite(database, () -> {
+            throw new DataAccessException("panne injectee apres bascule");
+        });
+
+        assertThatThrownBy(() -> avecPanne.restaurer(candidate, dossier.resolve("sauvegardes")))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("panne injectee");
 
         assertThat(matricules()).containsExactly("E001", "E002");
         assertThat(compter("employe")).isEqualTo(2);
@@ -211,6 +250,59 @@ class SauvegardeSqliteTest {
                             .toList())
                     .hasSize(1);
         }
+    }
+
+    @Test
+    void restaureUneSauvegardeSourceEnLectureSeule() throws Exception {
+        Assumptions.assumeTrue(
+                Files.getFileStore(dossier).supportsFileAttributeView("posix"),
+                "Permissions POSIX requises pour rendre la sauvegarde source non inscriptible.");
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/lecture-seule.db");
+        sauvegarde.sauvegarder(candidate);
+        Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("r--r--r--"));
+        try {
+            ResultatRestauration resultat = sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes"));
+
+            assertThat(matricules()).containsExactly("E001");
+            assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+        } finally {
+            Files.setPosixFilePermissions(candidate, PosixFilePermissions.fromString("rw-r--r--"));
+        }
+    }
+
+    @Test
+    void restaureSansDeadlockAvecUnMarqueurResiduel() throws Exception {
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/marqueur.db");
+        sauvegarde.sauvegarder(candidate);
+        ajouterEmploye("E002");
+        Files.copy(candidate, RestaurationInterrompue.sauvegarde(base), StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(RestaurationInterrompue.marqueur(base), "marqueur residuel", StandardCharsets.US_ASCII);
+
+        ResultatRestauration resultat = sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes"));
+
+        assertThat(matricules()).containsExactly("E001");
+        assertThat(RestaurationInterrompue.marqueur(base)).doesNotExist();
+        assertThat(RestaurationInterrompue.sauvegarde(base)).doesNotExist();
+        assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+    }
+
+    @Test
+    void unEchecDeNettoyageDesMarqueursEstFatalEtConserveLaBase() throws Exception {
+        ajouterEmploye("E001");
+        Path candidate = dossier.resolve("sauvegardes/nettoyage.db");
+        sauvegarde.sauvegarder(candidate);
+        ajouterEmploye("E002");
+        Path marqueur = RestaurationInterrompue.marqueur(base);
+        Files.createDirectories(marqueur);
+        Files.writeString(marqueur.resolve("obstacle"), "nettoyage impossible", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> sauvegarde.restaurer(candidate, dossier.resolve("sauvegardes")))
+                .isInstanceOf(DataAccessException.class);
+
+        assertThat(matricules()).containsExactly("E001", "E002");
+        assertThat(compter("employe")).isEqualTo(2);
     }
 
     @Test
@@ -234,20 +326,38 @@ class SauvegardeSqliteTest {
     }
 
     @Test
-    void refuseUneRestaurationQuandUneAutreInstanceDetientLeVerrou() throws Exception {
+    void refuseUneRestaurationQuandUnAutreProcessusDetientLeVerrou() throws Exception {
         ajouterEmploye("E001");
         Path sauvegardeInitiale = dossier.resolve("sauvegardes/verrou.db");
         sauvegarde.sauvegarder(sauvegardeInitiale);
-        try (VerrouInstance verrou = VerrouInstance.acquerir(base)) {
-            assertThat(verrou).isNotNull();
-            assertThatThrownBy(() -> sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes")))
-                    .isInstanceOf(DataAccessException.class)
-                    .hasMessageContaining("instance");
+        try (FileChannel canal =
+                FileChannel.open(VerrouInstance.fichier(base), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            FileLock verrou = Objects.requireNonNull(canal.tryLock(), "Verrou de test indisponible.");
+            try {
+                assertThatThrownBy(() -> sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes")))
+                        .isInstanceOf(DataAccessException.class)
+                        .hasMessageContaining("instance");
+            } finally {
+                verrou.release();
+            }
         }
 
         assertThat(compter("employe")).isEqualTo(1);
         ResultatRestauration resultat = sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes"));
         assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+    }
+
+    @Test
+    void restaurePendantQuUneInstanceApplicativeTientLeVerrou() throws Exception {
+        ajouterEmploye("E001");
+        Path sauvegardeInitiale = dossier.resolve("sauvegardes/instance-app.db");
+        sauvegarde.sauvegarder(sauvegardeInitiale);
+        try (VerrouInstance verrou = VerrouInstance.acquerir(base)) {
+            assertThat(verrou).isNotNull();
+            ResultatRestauration resultat = sauvegarde.restaurer(sauvegardeInitiale, dossier.resolve("sauvegardes"));
+            assertThat(resultat.sauvegardeSecurite()).isRegularFile();
+        }
+        assertThat(compter("employe")).isEqualTo(1);
     }
 
     @Test
