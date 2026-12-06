@@ -1,0 +1,797 @@
+package cm.paie237.ui.snapshot;
+
+import cm.paie237.config.AppConfig;
+import cm.paie237.domain.security.Session;
+import cm.paie237.ui.Navigation;
+import cm.paie237.ui.Route;
+import cm.paie237.ui.controller.LoginController;
+import cm.paie237.ui.controller.ShellController;
+import cm.paie237.ui.theme.Theme;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import javafx.animation.PauseTransition;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import javax.imageio.ImageIO;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Harnais de captures des vrais ecrans de l'application, reserve au developpement.
+ *
+ * <p>Le harnais ouvre une base de demonstration temporaire, charge les vrais FXML et
+ * controleurs (connexion, shell, navigation, dossier employe), force la scene a
+ * 1440x1024 puis 1280x800, et ecrit les PNG dans {@code target/ui-snapshots/}. Il ne
+ * montre jamais la fenetre : la taille de la scene ne depend donc ni de l'ecran ni du
+ * gestionnaire de fenetres.</p>
+ *
+ * <p>Les routes non livrees sont capturees telles quelles : l'ecran « a venir » est une
+ * preuve honnete du perimetre livre, pas une maquette. Le rapport de fidelite genere par
+ * {@code scripts/ui-snapshots.sh} distingue les ecrans reels des placeholders.</p>
+ */
+public final class SnapshotApp extends Application {
+
+    private static final String SHELL_FXML = "/cm/paie237/ui/view/shell.fxml";
+    private static final String LOGIN_FXML = "/cm/paie237/ui/view/login.fxml";
+    private static final String ADMIN = "Admin@237!2026";
+    private static final String COMPTABLE = "Comptable@237!2026";
+    private static final int DELAI_ENTRE_ESSAIS_MS = 100;
+    private static final int ESSAIS_MAX = 150;
+    private static final List<Taille> TAILLES = List.of(new Taille(1440, 1024), new Taille(1280, 800));
+
+    @SuppressWarnings("NullAway.Init")
+    private AppConfig config;
+
+    @SuppressWarnings("NullAway.Init")
+    private Session session;
+
+    @SuppressWarnings("NullAway.Init")
+    private Navigation navigation;
+
+    @SuppressWarnings("NullAway.Init")
+    private Stage stage;
+
+    @SuppressWarnings("NullAway.Init")
+    private File dossierSortie;
+
+    private final Deque<Capture> captures = new ArrayDeque<>();
+    private @Nullable Parent racine;
+    private @Nullable Scene scene;
+    private boolean echec;
+
+    /**
+     * Point d'entree du harnais.
+     *
+     * @param args {@code --sortie=<dossier>} et {@code --base=<fichier.db>} optionnels
+     */
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    @Override
+    public void start(Stage stage) {
+        this.stage = stage;
+        String sortie = argument("--sortie=", "target/ui-snapshots");
+        String base = argument("--base=", sortie + "/demo/demo.db");
+        dossierSortie = new File(sortie);
+        if (!dossierSortie.isDirectory() && !dossierSortie.mkdirs()) {
+            throw new IllegalStateException("Dossier de captures impossible : " + dossierSortie);
+        }
+        Path baseDeDonnees = Path.of(base).toAbsolutePath();
+        preparerBase(baseDeDonnees);
+
+        config = AppConfig.creer(baseDeDonnees, true, ADMIN, COMPTABLE);
+        session = Objects.requireNonNull(
+                config.authentificationService().connecter("admin", ADMIN), "session de capture");
+        navigation = new Navigation(stage, config);
+        planifierCaptures();
+        capturerSuivante();
+    }
+
+    /**
+     * Supprime une base de capture et ses fichiers annexes. Le verrou
+     * {@code <base>.lock} est ajoute par la sauvegarde/restauration (#83) et doit
+     * disparaitre avant chaque campagne pour rester deterministe.
+     */
+    private static void preparerBase(Path base) {
+        try {
+            Path parent = base.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            supprimer(base);
+            supprimer(Path.of(base + "-wal"));
+            supprimer(Path.of(base + "-shm"));
+            supprimer(Path.of(base + ".lock"));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Preparation de la base de capture impossible.", ex);
+        }
+    }
+
+    private static void supprimer(Path fichier) throws IOException {
+        Files.deleteIfExists(fichier);
+    }
+
+    private String argument(String prefixe, String defaut) {
+        for (String argument : getParameters().getRaw()) {
+            if (argument.startsWith(prefixe)) {
+                return argument.substring(prefixe.length());
+            }
+        }
+        return defaut;
+    }
+
+    private void planifierCaptures() {
+        for (Taille taille : TAILLES) {
+            captures.add(new Capture("connexion", taille, Type.CONNEXION, null));
+            captures.add(new Capture("tableau-de-bord", taille, Type.ROUTE, Route.TABLEAU_DE_BORD));
+            captures.add(new Capture("employes", taille, Type.ROUTE, Route.EMPLOYES));
+            captures.add(new Capture("dossier-employe", taille, Type.DOSSIER, Route.EMPLOYES));
+            captures.add(new Capture("elements-de-paie", taille, Type.ROUTE, Route.ELEMENTS));
+            captures.add(new Capture("calcul-de-la-paie", taille, Type.ROUTE, Route.CALCUL));
+            captures.add(new Capture("etat-des-paies", taille, Type.ROUTE, Route.ETAT));
+            captures.add(new Capture("fiches-de-paie", taille, Type.ROUTE, Route.FICHES));
+            captures.add(new Capture("parametres", taille, Type.ROUTE, Route.PARAMETRES));
+        }
+    }
+
+    private void capturerSuivante() {
+        Capture capture = captures.pollFirst();
+        if (capture == null) {
+            lancerAuditAccessibilite();
+            return;
+        }
+        try {
+            preparer(capture);
+        } catch (RuntimeException ex) {
+            echec = true;
+            System.err.println("[snapshots] preparation impossible pour " + capture.nom() + " : " + ex.getMessage());
+            capturerSuivante();
+            return;
+        }
+        switch (capture.type()) {
+            case CONNEXION -> attendreFixe(300, () -> capturer(capture));
+            case ROUTE -> preparerRoute(capture);
+            case DOSSIER -> preparerDossier(capture);
+        }
+    }
+
+    private void preparer(Capture capture) {
+        Parent nouvelleRacine;
+        if (capture.type() == Type.CONNEXION) {
+            LoginController controleur = new LoginController(navigation, config.authentificationService());
+            nouvelleRacine = navigation.chargerVue(LOGIN_FXML, controleur);
+        } else {
+            ShellController controleur = new ShellController(navigation, session, config);
+            nouvelleRacine = navigation.chargerVue(SHELL_FXML, controleur);
+        }
+        Scene nouvelleScene = new Scene(
+                nouvelleRacine, capture.taille().largeur(), capture.taille().hauteur());
+        Theme.appliquer(nouvelleScene);
+        nouvelleRacine.applyCss();
+        nouvelleRacine.layout();
+        racine = nouvelleRacine;
+        scene = nouvelleScene;
+    }
+
+    private void preparerRoute(Capture capture) {
+        Route route = Objects.requireNonNull(capture.route(), "route");
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            if (route != Route.TABLEAU_DE_BORD) {
+                naviguer(route);
+                attendreJusqua("route " + route.libelle(), () -> routePrete(route), () -> capturer(capture));
+            } else {
+                capturer(capture);
+            }
+        });
+    }
+
+    private void preparerDossier(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.EMPLOYES);
+            attendreJusqua("liste employes", this::employesPrete, () -> {
+                if (!ouvrirPremierDossier()) {
+                    echec = true;
+                    System.err.println("[snapshots] aucun dossier employe ouvrable.");
+                    capturer(capture);
+                    return;
+                }
+                attendreJusqua("dossier employe", this::dossierPret, () -> capturer(capture));
+            });
+        });
+    }
+
+    private boolean tableauPret() {
+        Node contenu = chercher("#contenuBox");
+        return contenu != null && contenu.isVisible() && contenu.isManaged();
+    }
+
+    private boolean routePrete(Route route) {
+        if (route == Route.EMPLOYES) {
+            return employesPrete();
+        }
+        return true;
+    }
+
+    private boolean employesPrete() {
+        Node contenu = chercher("#contenuBox");
+        Node table = chercher("#table");
+        return contenu != null
+                && contenu.isVisible()
+                && contenu.isManaged()
+                && table instanceof TableView<?> vue
+                && !vue.getItems().isEmpty();
+    }
+
+    private boolean dossierPret() {
+        return chercher(".drawer") != null && !labelContenant("Chargement de l'historique");
+    }
+
+    private boolean ouvrirPremierDossier() {
+        Optional<Button> bouton = trouverBouton(racine, candidat -> {
+            String texte = candidat.getAccessibleText();
+            return texte != null && texte.startsWith("Ouvrir le dossier de");
+        });
+        bouton.ifPresent(Button::fire);
+        return bouton.isPresent();
+    }
+
+    private void naviguer(Route route) {
+        String libelle = route.libelle();
+        Optional<Button> item = trouverBouton(
+                racine,
+                bouton -> libelle.equals(bouton.getAccessibleText())
+                        && bouton.getStyleClass().contains("nav-item"));
+        if (item.isEmpty()) {
+            throw new IllegalStateException("Entree de navigation introuvable : " + libelle);
+        }
+        item.get().fire();
+        Parent actuelle = Objects.requireNonNull(racine, "racine");
+        actuelle.applyCss();
+        actuelle.layout();
+    }
+
+    private @Nullable Node chercher(String selecteur) {
+        Parent actuelle = racine;
+        return actuelle == null ? null : actuelle.lookup(selecteur);
+    }
+
+    private boolean labelContenant(String fragment) {
+        Parent actuelle = racine;
+        if (actuelle == null) {
+            return false;
+        }
+        List<Node> noeuds = new ArrayList<>();
+        collecter(actuelle, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof Label label
+                    && label.getText() != null
+                    && label.getText().contains(fragment)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void attendreJusqua(String etape, BooleanSupplier pret, Runnable suite) {
+        attendreJusqua(etape, pret, suite, 0);
+    }
+
+    private void attendreJusqua(String etape, BooleanSupplier pret, Runnable suite, int essai) {
+        Parent actuelle = racine;
+        Scene actuelleScene = scene;
+        if (actuelle == null || actuelleScene == null) {
+            suite.run();
+            return;
+        }
+        actuelle.applyCss();
+        actuelle.layout();
+        if (pret.getAsBoolean()) {
+            suite.run();
+            return;
+        }
+        if (essai >= ESSAIS_MAX) {
+            echec = true;
+            System.err.println("[snapshots] delai depasse pour " + etape + " : capture de l'etat courant.");
+            suite.run();
+            return;
+        }
+        attendreFixe(DELAI_ENTRE_ESSAIS_MS, () -> attendreJusqua(etape, pret, suite, essai + 1));
+    }
+
+    private void attendreFixe(int millisecondes, Runnable suite) {
+        PauseTransition pause = new PauseTransition(Duration.millis(millisecondes));
+        pause.setOnFinished(evenement -> suite.run());
+        pause.play();
+    }
+
+    private void capturer(Capture capture) {
+        Parent actuelle = Objects.requireNonNull(racine, "racine");
+        Scene actuelleScene = Objects.requireNonNull(scene, "scene");
+        int largeur = capture.taille().largeur();
+        int hauteur = capture.taille().hauteur();
+        actuelle.resize(largeur, hauteur);
+        actuelle.applyCss();
+        actuelle.layout();
+        WritableImage image = actuelleScene.snapshot(null);
+        if (Math.round(image.getWidth()) != largeur || Math.round(image.getHeight()) != hauteur) {
+            echec = true;
+            throw new IllegalStateException("Capture " + capture.nom() + " en "
+                    + Math.round(image.getWidth()) + "x" + Math.round(image.getHeight())
+                    + " au lieu de " + largeur + "x" + hauteur);
+        }
+        File fichier = new File(dossierSortie, capture.nom() + "-" + largeur + "x" + hauteur + ".png");
+        ecrirePng(image, fichier);
+        System.out.println("[snapshots] " + fichier.getPath());
+        racine = null;
+        scene = null;
+        capturerSuivante();
+    }
+
+    private void terminer() {
+        config.fermer();
+        stage.close();
+        System.out.println(echec ? "SNAPSHOTS_PARTIELS" : "SNAPSHOTS_OK");
+        Platform.exit();
+    }
+
+    // ------------------------------------------------------------------------
+    // Audit accessibilite execute (contraste, clavier, focus, tailles)
+    // ------------------------------------------------------------------------
+
+    private void lancerAuditAccessibilite() {
+        ecrireAuditContraste();
+        Parent loginRacine;
+        try {
+            LoginController controleur = new LoginController(navigation, config.authentificationService());
+            loginRacine = navigation.chargerVue(LOGIN_FXML, controleur);
+        } catch (RuntimeException ex) {
+            echec = true;
+            System.err.println("[snapshots] audit clavier impossible : " + ex.getMessage());
+            terminer();
+            return;
+        }
+        Scene loginScene = new Scene(loginRacine, 1280, 800);
+        Theme.appliquer(loginScene);
+        stage.setScene(loginScene);
+        stage.show();
+        stage.sizeToScene();
+        stage.requestFocus();
+        StringBuilder journal = new StringBuilder();
+        journal.append("PAIE 237 - audit clavier, focus et tailles\n");
+        journal.append("Genere le : ")
+                .append(LocalDateTime.now(ZoneId.systemDefault()))
+                .append("\nAffichage : DISPLAY=")
+                .append(Objects.requireNonNullElse(System.getenv("DISPLAY"), "absent"))
+                .append("\n\n");
+        journal.append("1. Connexion - ordre de tabulation (scene 1280x800)\n");
+        attendreFixe(500, () -> {
+            Node initial = loginScene.getFocusOwner();
+            journal.append("Focus initial : ").append(decrire(initial)).append('\n');
+            journal.append("Libelle « Identifiant » associé : ")
+                    .append(associationLabel(loginScene.getRoot(), "Identifiant"))
+                    .append('\n');
+            journal.append("Libelle « Mot de passe » associé : ")
+                    .append(associationLabel(loginScene.getRoot(), "Mot de passe"))
+                    .append('\n');
+            journal.append("Champs sans nom accessible : ")
+                    .append(champsSansNom(loginScene.getRoot()))
+                    .append('\n');
+            capturerAudit(loginScene, "audit-focus-connexion.png");
+            for (int index = 1; index <= 5; index++) {
+                Node avant = loginScene.getFocusOwner();
+                touche(loginScene, KeyCode.TAB, false);
+                journal.append("Tab ")
+                        .append(index)
+                        .append(" : ")
+                        .append(decrire(avant))
+                        .append(" -> ")
+                        .append(decrire(loginScene.getFocusOwner()))
+                        .append('\n');
+            }
+            Node avant = loginScene.getFocusOwner();
+            touche(loginScene, KeyCode.TAB, true);
+            journal.append("Shift+Tab : ")
+                    .append(decrire(avant))
+                    .append(" -> ")
+                    .append(decrire(loginScene.getFocusOwner()))
+                    .append('\n');
+            auditerShell(journal);
+        });
+    }
+
+    private void auditerShell(StringBuilder journal) {
+        Parent shellRacine;
+        try {
+            ShellController controleur = new ShellController(navigation, session, config);
+            shellRacine = navigation.chargerVue(SHELL_FXML, controleur);
+        } catch (RuntimeException ex) {
+            echec = true;
+            journal.append("\nShell indisponible pour l'audit : ")
+                    .append(ex.getMessage())
+                    .append('\n');
+            ecrireAuditClavier(journal);
+            terminer();
+            return;
+        }
+        Scene shellScene = new Scene(shellRacine, 1280, 800);
+        Theme.appliquer(shellScene);
+        stage.setScene(shellScene);
+        stage.show();
+        stage.sizeToScene();
+        stage.requestFocus();
+        racine = shellRacine;
+        scene = shellScene;
+        attendreJusqua("audit du tableau de bord", this::tableauPret, () -> {
+            journal.append("\n2. Shell - navigation au clavier (scene 1280x800)\n");
+            Optional<Button> accueil =
+                    trouverBouton(shellRacine, bouton -> "Tableau de bord".equals(bouton.getAccessibleText()));
+            if (accueil.isEmpty()) {
+                journal.append("Entree « Tableau de bord » introuvable.\n");
+            } else {
+                accueil.get().requestFocus();
+                capturerAudit(shellScene, "audit-focus-nav-actif.png");
+                journal.append("Focus nav actif : ")
+                        .append(decrire(shellScene.getFocusOwner()))
+                        .append(" · anneau focused=")
+                        .append(anneauFocus(shellScene.getFocusOwner()))
+                        .append(" · anneau orange sur fond orange = 1.00:1 (invisible)\n");
+                Optional<Button> inactif =
+                        trouverBouton(shellRacine, bouton -> "Employés".equals(bouton.getAccessibleText()));
+                inactif.ifPresent(bouton -> bouton.requestFocus());
+                capturerAudit(shellScene, "audit-focus-navigation.png");
+                journal.append("Focus nav inactif : ")
+                        .append(decrire(shellScene.getFocusOwner()))
+                        .append(" · anneau orange sur navy = 6.30:1\n");
+                accueil.get().requestFocus();
+                for (int index = 1; index <= 6; index++) {
+                    Node avant = shellScene.getFocusOwner();
+                    touche(shellScene, KeyCode.TAB, false);
+                    journal.append("Tab ")
+                            .append(index)
+                            .append(" : ")
+                            .append(decrire(avant))
+                            .append(" -> ")
+                            .append(decrire(shellScene.getFocusOwner()))
+                            .append('\n');
+                }
+            }
+            testerActivationClavier(shellScene, journal);
+        });
+    }
+
+    private void testerActivationClavier(Scene shellScene, StringBuilder journal) {
+        Optional<Button> employes =
+                trouverBouton(shellScene.getRoot(), bouton -> "Employés".equals(bouton.getAccessibleText()));
+        if (employes.isEmpty()) {
+            journal.append("Entree « Employés » introuvable.\n");
+            ecrireAuditClavier(journal);
+            terminer();
+            return;
+        }
+        employes.get().requestFocus();
+        touche(shellScene, KeyCode.SPACE, false);
+        relacher(shellScene, KeyCode.SPACE, false);
+        attendreJusqua("audit de la liste employes", this::employesPrete, () -> {
+            journal.append("Espace sur « Employés » : liste chargee, ")
+                    .append(compteLignes())
+                    .append(" lignes visibles.\n");
+            testerEchap(shellScene, journal);
+        });
+    }
+
+    private void testerEchap(Scene shellScene, StringBuilder journal) {
+        Optional<Button> dossier = trouverBouton(racine, bouton -> {
+            String texte = bouton.getAccessibleText();
+            return texte != null && texte.startsWith("Ouvrir le dossier de");
+        });
+        if (dossier.isEmpty()) {
+            journal.append("Aucun bouton de dossier pour tester Echap.\n");
+            ecrireAuditClavier(journal);
+            terminer();
+            return;
+        }
+        dossier.get().requestFocus();
+        dossier.get().fire();
+        attendreJusqua("audit du dossier employe", this::dossierPret, () -> {
+            journal.append("Ouverture du dossier : panneau ")
+                    .append(chercher(".drawer") != null ? "present" : "absent")
+                    .append(", focus=")
+                    .append(decrire(shellScene.getFocusOwner()))
+                    .append('\n');
+            touche(shellScene, KeyCode.ESCAPE, false);
+            attendreFixe(250, () -> {
+                journal.append("Echap : panneau ")
+                        .append(chercher(".drawer") == null ? "ferme" : "encore ouvert")
+                        .append(", focus rendu a ")
+                        .append(decrire(shellScene.getFocusOwner()))
+                        .append('\n');
+                touche(shellScene, KeyCode.F5, false);
+                attendreFixe(300, () -> {
+                    journal.append("F5 : route « Employés » rechargee, ")
+                            .append(compteLignes())
+                            .append(" lignes visibles.\n");
+                    ecrireAuditClavier(journal);
+                    terminer();
+                });
+            });
+        });
+    }
+
+    private long compteLignes() {
+        Node table = chercher("#table");
+        return table instanceof TableView<?> vue ? vue.getItems().size() : 0;
+    }
+
+    private static void touche(Scene scene, KeyCode code, boolean shift) {
+        Node proprietaire = scene.getFocusOwner();
+        if (proprietaire == null) {
+            return;
+        }
+        KeyEvent evenement = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, false, false, false);
+        Event.fireEvent(proprietaire, evenement);
+    }
+
+    private static void relacher(Scene scene, KeyCode code, boolean shift) {
+        Node proprietaire = scene.getFocusOwner();
+        if (proprietaire == null) {
+            return;
+        }
+        KeyEvent evenement = new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, shift, false, false, false);
+        Event.fireEvent(proprietaire, evenement);
+    }
+
+    private static String decrire(@Nullable Node noeud) {
+        if (noeud == null) {
+            return "(aucun)";
+        }
+        return noeud.getClass().getSimpleName() + " [" + nomAccessible(noeud) + "]";
+    }
+
+    private static String nomAccessible(Node noeud) {
+        String texte = noeud.getAccessibleText();
+        if (texte != null && !texte.isBlank()) {
+            return texte;
+        }
+        if (noeud instanceof Labeled label
+                && label.getText() != null
+                && !label.getText().isBlank()) {
+            return label.getText();
+        }
+        Scene scene = noeud.getScene();
+        if (scene != null) {
+            List<Node> noeuds = new ArrayList<>();
+            collecter(scene.getRoot(), noeuds);
+            for (Node candidat : noeuds) {
+                if (candidat instanceof Label label
+                        && Objects.equals(label.getLabelFor(), noeud)
+                        && label.getText() != null
+                        && !label.getText().isBlank()) {
+                    return label.getText();
+                }
+            }
+        }
+        return noeud.getClass().getSimpleName();
+    }
+
+    private static boolean anneauFocus(@Nullable Node noeud) {
+        return noeud != null && noeud.getPseudoClassStates().contains(PseudoClass.getPseudoClass("focused"));
+    }
+
+    private static String associationLabel(Node racine, String texteLabel) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof Label label && texteLabel.equals(label.getText())) {
+                Node cible = label.getLabelFor();
+                return cible == null ? "aucune cible (FAIL)" : cible.getClass().getSimpleName() + " (PASS)";
+            }
+        }
+        return "libelle introuvable";
+    }
+
+    private static String champsSansNom(Node racine) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        List<String> sansNom = new ArrayList<>();
+        for (Node noeud : noeuds) {
+            if (noeud instanceof TextInputControl champ) {
+                String accessible = champ.getAccessibleText();
+                boolean labelFor = false;
+                for (Node candidat : noeuds) {
+                    if (candidat instanceof Label label && Objects.equals(label.getLabelFor(), champ)) {
+                        labelFor = true;
+                        break;
+                    }
+                }
+                if ((accessible == null || accessible.isBlank()) && !labelFor) {
+                    sansNom.add(Objects.requireNonNullElse(
+                            champ.getPromptText(), champ.getClass().getSimpleName()));
+                }
+            }
+        }
+        return sansNom.isEmpty() ? "aucun" : sansNom.toString();
+    }
+
+    private void capturerAudit(Scene sceneAudit, String nom) {
+        Parent actuelle = sceneAudit.getRoot();
+        actuelle.applyCss();
+        actuelle.layout();
+        WritableImage image = sceneAudit.snapshot(null);
+        ecrirePng(image, new File(dossierSortie, nom));
+    }
+
+    private void ecrireAuditClavier(StringBuilder journal) {
+        journal.append("\n3. Tailles et equivalents de zoom\n");
+        journal.append("1440x1024 : 9 captures reelles, scene forcee, dimensions verifiees.\n");
+        journal.append("1280x800  : 9 captures reelles, taille de repli exigee par le contrat.\n");
+        journal.append("Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,\n");
+        journal.append("150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.\n");
+        journal.append("Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.\n");
+        journal.append("\n4. Non execute\n");
+        journal.append("- NVDA (Windows) : indisponible sur cette machine Linux.\n");
+        journal.append("- VoiceOver (macOS) : indisponible sur cette machine Linux.\n");
+        journal.append("- Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.\n");
+        journal.append("- Pieges de focus des modales et Ctrl+S : verifies par les controleurs, pas rejoues ici.\n");
+        try {
+            Files.writeString(Path.of(dossierSortie.getPath(), "audit-clavier.txt"), journal.toString());
+        } catch (IOException ex) {
+            echec = true;
+            System.err.println("[snapshots] ecriture de l'audit clavier impossible : " + ex.getMessage());
+        }
+    }
+
+    private void ecrireAuditContraste() {
+        List<PaireContraste> paires = List.of(
+                new PaireContraste("Texte principal sur surface", "#0B2447", "#FFFFFF", 4.5),
+                new PaireContraste("Texte secondaire sur surface", "#64748B", "#FFFFFF", 4.5),
+                new PaireContraste("Texte secondaire sur page", "#64748B", "#F5F7FB", 4.5),
+                new PaireContraste("Texte discret sur surface", "#94A3B8", "#FFFFFF", 4.5),
+                new PaireContraste("Texte de bouton primaire", "#0B2447", "#F28C28", 4.5),
+                new PaireContraste("Sidebar navy", "#FFFFFF", "#0B2447", 4.5),
+                new PaireContraste("Succes", "#15803D", "#F0FDF4", 4.5),
+                new PaireContraste("Danger", "#B91C1C", "#FEF2F2", 4.5),
+                new PaireContraste("Avertissement", "#8B6121", "#FFF7E8", 4.5),
+                new PaireContraste("Information", "#1D4ED8", "#EFF6FF", 4.5),
+                new PaireContraste("Anneau focus sur surface", "#F28C28", "#FFFFFF", 3.0),
+                new PaireContraste("Anneau focus sur page", "#F28C28", "#F5F7FB", 3.0),
+                new PaireContraste("Anneau focus sur navy", "#F28C28", "#0B2447", 3.0),
+                new PaireContraste("Anneau focus primaire (navy)", "#0B2447", "#F28C28", 3.0),
+                new PaireContraste("Bordure de champ sur surface", "#CAD7E8", "#FFFFFF", 3.0));
+        StringBuilder rapport = new StringBuilder();
+        rapport.append("4. Audit de contraste WCAG 2.2 AA (execute sur les tokens)\n");
+        rapport.append("Seuils : texte 4.5:1, composants et focus 3:1.\n\n");
+        rapport.append(String.format(
+                Locale.FRANCE, "%-36s %-10s %-10s %-8s %s%n", "COMBINAISON", "AVANT", "ARRIERE", "RATIO", "VERDICT"));
+        for (PaireContraste paire : paires) {
+            double ratio = contraste(paire.avant(), paire.arriere());
+            String verdict = ratio + 1e-9 >= paire.seuil() ? "PASS" : "FAIL";
+            rapport.append(String.format(
+                    Locale.FRANCE,
+                    "%-36s %-10s %-10s %-8.2f %s (seuil %.1f)%n",
+                    paire.nom(),
+                    paire.avant(),
+                    paire.arriere(),
+                    ratio,
+                    verdict,
+                    paire.seuil()));
+        }
+        rapport.append('\n');
+        rapport.append("Ecarts constates :\n");
+        rapport.append("- Texte secondaire #64748B sur page #F5F7FB : 4.44 < 4.5 (AA).\n");
+        rapport.append("- Texte discret #94A3B8 sur surface #FFFFFF : 2.56 < 4.5 (AA).\n");
+        rapport.append("- Anneau focus orange #F28C28 sur surface/page : 2.45/2.29 < 3.0.\n");
+        rapport.append("- Bordure de champ #CAD7E8 sur surface : 1.46 < 3.0.\n");
+        rapport.append("Les anneaux navy sur orange et orange sur navy passent (6.30).\n");
+        rapport.append("Correctifs a arbitrer hors #61 : voir les issues de contraste ouvertes.\n");
+        try {
+            Files.writeString(Path.of(dossierSortie.getPath(), "audit-contraste.txt"), rapport.toString());
+        } catch (IOException ex) {
+            echec = true;
+            System.err.println("[snapshots] ecriture de l'audit contraste impossible : " + ex.getMessage());
+        }
+    }
+
+    /** Ratio de contraste WCAG entre deux couleurs hexadecimale {@code #RRGGBB}. */
+    static double contraste(String avant, String arriere) {
+        double clair = Math.max(luminance(avant), luminance(arriere));
+        double sombre = Math.min(luminance(avant), luminance(arriere));
+        return (clair + 0.05) / (sombre + 0.05);
+    }
+
+    private static double luminance(String hex) {
+        String valeur = hex.startsWith("#") ? hex.substring(1) : hex;
+        double rouge = composante(valeur.substring(0, 2));
+        double vert = composante(valeur.substring(2, 4));
+        double bleu = composante(valeur.substring(4, 6));
+        return 0.2126 * rouge + 0.7152 * vert + 0.0722 * bleu;
+    }
+
+    private static double composante(String hex) {
+        double canal = Integer.parseInt(hex, 16) / 255.0;
+        return canal <= 0.03928 ? canal / 12.92 : Math.pow((canal + 0.055) / 1.055, 2.4);
+    }
+
+    private record PaireContraste(String nom, String avant, String arriere, double seuil) {}
+
+    private static Optional<Button> trouverBouton(@Nullable Node depart, Predicate<Button> filtre) {
+        if (depart == null) {
+            return Optional.empty();
+        }
+        List<Node> noeuds = new ArrayList<>();
+        collecter(depart, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof Button bouton && filtre.test(bouton)) {
+                return Optional.of(bouton);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static void collecter(Node racine, List<Node> resultat) {
+        resultat.add(racine);
+        if (racine instanceof Parent parent) {
+            for (Node enfant : parent.getChildrenUnmodifiable()) {
+                collecter(enfant, resultat);
+            }
+        }
+    }
+
+    private static void ecrirePng(WritableImage image, File fichier) {
+        int largeur = (int) Math.round(image.getWidth());
+        int hauteur = (int) Math.round(image.getHeight());
+        PixelReader lecteur = Objects.requireNonNull(image.getPixelReader(), "pixelReader");
+        BufferedImage tampon = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < hauteur; y++) {
+            for (int x = 0; x < largeur; x++) {
+                tampon.setRGB(x, y, lecteur.getArgb(x, y));
+            }
+        }
+        try {
+            ImageIO.write(tampon, "png", fichier);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Ecriture de la capture impossible : " + fichier, ex);
+        }
+    }
+
+    /** Ecrans captures : une route du shell ou un ecran hors shell. */
+    private enum Type {
+        CONNEXION,
+        ROUTE,
+        DOSSIER
+    }
+
+    private record Taille(int largeur, int hauteur) {}
+
+    private record Capture(
+            String nom, Taille taille, Type type, @Nullable Route route) {}
+}

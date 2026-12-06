@@ -87,6 +87,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   de cloture futures sont refusees (horloge injectee dans le service) ; la date de
   fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
   gerees sans `Dialog` natif.
+- Harnais de captures UI reproductible : `SnapshotApp` et `scripts/ui-snapshots.sh`
+  chargent les vrais ecrans et controleurs sur une base de demonstration, forcent
+  1440x1024 et 1280x800, produisent planches contact, diffs ImageMagick et audits
+  contraste/clavier (E7.6, #61). Les cinq routes non livrees sont capturees comme
+  placeholders et documentees (#28, #62, #32, #63).
 
 ### Changed
 
