@@ -82,6 +82,18 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   indisponible, verrou d'instance des le demarrage, repris pendant la restauration,
   et verrou exclusif pendant la bascule, operations reservees aux administrateurs
   actifs et journalisees. Les actions UI restent a livrer (#39).
+- Contrats du dossier employe (#23) : resume du contrat actif et historique complet
+  (type, dates, salaire, badge Actif/Cloture). « Nouveau contrat » ouvre
+  `FormulaireContrat` dans `ModalOverlay`, valide le CDD, les dates et le salaire en
+  ligne, et remplace le contrat actif de facon atomique : cloture la veille puis
+  creation, historique conserve et index unique actif respecte. « Cloturer le
+  contrat » demande confirmation, valide la date de fin et audite l'operation.
+  `ContratService`, `ContratDto` et `NouveauContratDto` portent le cas d'usage ;
+  les deux profils authentifies peuvent gerer les contrats. Un echec de chargement
+  de l'historique propose « Reessayer » sur le meme dossier. Les dates de debut et
+  de cloture futures sont refusees (horloge injectee dans le service) ; la date de
+  fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
+  gerees sans `Dialog` natif.
 
 ### Changed
 
