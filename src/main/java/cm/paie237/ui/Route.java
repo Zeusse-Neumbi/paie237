@@ -5,7 +5,7 @@ import cm.paie237.ui.component.IconName;
 /** Routes du shell et statut de livraison de chaque ecran. */
 public enum Route {
     TABLEAU_DE_BORD("Tableau de bord", IconName.TABLEAU_DE_BORD, true),
-    EMPLOYES("Employés", IconName.EMPLOYES, false),
+    EMPLOYES("Employés", IconName.EMPLOYES, true),
     ELEMENTS("Éléments de paie", IconName.ELEMENTS, false),
     CALCUL("Calcul de la paie", IconName.CALCUL, false),
     ETAT("État des paies", IconName.ETAT, false),

@@ -26,7 +26,10 @@ import org.w3c.dom.NodeList;
 class FxmlContractTest {
 
     private static final List<String> VUES = List.of(
-            "/cm/paie237/ui/view/login.fxml", "/cm/paie237/ui/view/dashboard.fxml", "/cm/paie237/ui/view/shell.fxml");
+            "/cm/paie237/ui/view/login.fxml",
+            "/cm/paie237/ui/view/dashboard.fxml",
+            "/cm/paie237/ui/view/employes.fxml",
+            "/cm/paie237/ui/view/shell.fxml");
     private static final String FX_NAMESPACE = "http://javafx.com/fxml";
 
     @Test
