@@ -114,7 +114,7 @@ campagne #87 du 2026-12-07 :
 | Elements de paie | page-4-004 | 10669 | 0.16 | 16.28 % |
 | Calcul de la paie | page-5-005 | 19887 | 0.30 | 30.35 % |
 | Etat des paies | page-6-006 | 18760 | 0.29 | 28.63 % |
-| Fiches de paie | page-7-007 | 11775.1 | 0.18 | 17.97 % |
+| Fiches de paie | page-7-007 | 11775.2 | 0.18 | 17.97 % |
 | Parametres | page-8-008 | 10478.3 | 0.16 | 15.99 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
@@ -236,7 +236,8 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Focus visible : recherche, filtres, liste et boutons conservent l'anneau
   navy ; la liste expose un `accessibleText` par document.
 - [x] Etats vide, aucun resultat, chargement, erreur et preparation de l'apercu
-  implementes ; captures de l'etat charge (Excel puis bulletin PDF).
+  implementes ; la capture initiale montre l'apercu Excel, l'apercu PDF est
+  verifie par les tests et par une campagne manuelle dediee.
 - [x] 1440x1024 et 1280x800 : liste et apercu visibles, contenu defilant sans
   coupe horizontale.
 - [x] Parcours clavier : navigation shell, recherche, filtre et selection de la
