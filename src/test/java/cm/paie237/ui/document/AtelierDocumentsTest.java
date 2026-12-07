@@ -68,7 +68,7 @@ class AtelierDocumentsTest {
         };
         SelecteurFichier selecteur = (titre, nomPropose, type) -> destination;
         OuvreurDocument ouvreur = fichier -> ouvert = fichier;
-        atelier = new AtelierDocuments(chargeur, generateur, apercuService, selecteur, ouvreur);
+        atelier = new AtelierDocuments(chargeur, generateur, apercuService, selecteur, ouvreur, dossier);
     }
 
     @Test
@@ -148,8 +148,10 @@ class AtelierDocumentsTest {
 
         assertThat(prepare.fichier()).exists();
         assertThat(prepare.apercu().description()).isEqualTo("Apercu");
+        assertThat(dossier).isNotEmptyDirectory();
         atelier.supprimerApercu(prepare.fichier());
         assertThat(prepare.fichier()).doesNotExist();
+        assertThat(dossier).isEmptyDirectory();
     }
 
     @Test
@@ -160,6 +162,7 @@ class AtelierDocumentsTest {
         assertThatThrownBy(() -> atelier.preparerApercu(document, session()))
                 .isInstanceOf(RegleMetierException.class)
                 .hasMessageContaining("PDF illisible");
+        assertThat(dossier).isEmptyDirectory();
     }
 
     @Test

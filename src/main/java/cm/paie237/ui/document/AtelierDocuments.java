@@ -40,6 +40,7 @@ public final class AtelierDocuments {
     private final ApercuDocumentService apercuService;
     private final SelecteurFichier selecteur;
     private final OuvreurDocument ouvreur;
+    private final @Nullable Path dossierTemporaire;
 
     public AtelierDocuments(
             ChargeurBulletins chargeur,
@@ -47,11 +48,22 @@ public final class AtelierDocuments {
             ApercuDocumentService apercuService,
             SelecteurFichier selecteur,
             OuvreurDocument ouvreur) {
+        this(chargeur, generateur, apercuService, selecteur, ouvreur, null);
+    }
+
+    AtelierDocuments(
+            ChargeurBulletins chargeur,
+            GenerateurDocuments generateur,
+            ApercuDocumentService apercuService,
+            SelecteurFichier selecteur,
+            OuvreurDocument ouvreur,
+            @Nullable Path dossierTemporaire) {
         this.chargeur = Objects.requireNonNull(chargeur, "Le chargeur de bulletins est obligatoire.");
         this.generateur = Objects.requireNonNull(generateur, "Le generateur de documents est obligatoire.");
         this.apercuService = Objects.requireNonNull(apercuService, "Le service d'apercu est obligatoire.");
         this.selecteur = Objects.requireNonNull(selecteur, "Le selecteur de fichier est obligatoire.");
         this.ouvreur = Objects.requireNonNull(ouvreur, "L'ouvreur de document est obligatoire.");
+        this.dossierTemporaire = dossierTemporaire;
     }
 
     /**
@@ -197,9 +209,12 @@ public final class AtelierDocuments {
         }
     }
 
-    private static Path creerFichierTemporaire(TypeDocument type) {
+    private Path creerFichierTemporaire(TypeDocument type) {
         try {
-            Path fichier = Files.createTempFile(PREFIXE_TEMPORAIRE, type.extension());
+            Path repertoire = dossierTemporaire;
+            Path fichier = repertoire == null
+                    ? Files.createTempFile(PREFIXE_TEMPORAIRE, type.extension())
+                    : Files.createTempFile(repertoire, PREFIXE_TEMPORAIRE, type.extension());
             fichier.toFile().deleteOnExit();
             return fichier;
         } catch (IOException ex) {

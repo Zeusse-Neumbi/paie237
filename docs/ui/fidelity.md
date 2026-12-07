@@ -80,7 +80,7 @@ target/ui-snapshots/
 
 ## 3. Captures produites
 
-Neuf ecrans, deux tailles, dix-huit PNG. Les cinq routes non livrees sont
+Neuf ecrans, deux tailles, dix-huit PNG. Les quatre routes non livrees sont
 capturees telles quelles : l'ecran « a venir » est une preuve honnete du
 perimetre, pas une maquette.
 
@@ -93,10 +93,10 @@ perimetre, pas une maquette.
 | Elements de paie | placeholder #28 | page-4-004 | oui | oui |
 | Calcul de la paie | placeholder #62 | page-5-005 | oui | oui |
 | Etat des paies | placeholder #62 | page-6-006 | oui | oui |
-| Fiches de paie | placeholder #32 | page-7-007 | oui | oui |
+| Fiches de paie | reel #32 | page-7-007 | oui | oui |
 | Parametres | placeholder #63 | page-8-008 | oui | oui |
 
-Aucune fidelite n'est revendiquee pour les cinq placeholders : leur diff mesure
+Aucune fidelite n'est revendiquee pour les quatre placeholders : leur diff mesure
 l'ecart entre un ecran « a venir » et une maquette qui n'est pas encore
 implementee.
 
@@ -114,7 +114,7 @@ campagne #87 du 2026-12-07 :
 | Elements de paie | page-4-004 | 10669 | 0.16 | 16.28 % |
 | Calcul de la paie | page-5-005 | 19887 | 0.30 | 30.35 % |
 | Etat des paies | page-6-006 | 18760 | 0.29 | 28.63 % |
-| Fiches de paie | page-7-007 | 10629.3 | 0.16 | 16.22 % |
+| Fiches de paie | page-7-007 | 11775.1 | 0.18 | 17.97 % |
 | Parametres | page-8-008 | 10478.3 | 0.16 | 15.99 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
@@ -227,11 +227,29 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
   3.44:1 (#87).
 - [x] Aucun total en dur : salaire contractuel et brut du bulletin.
 
+### Fiches de paie et documents
+
+- [x] Palette et tokens respectes.
+- [x] Sidebar 236 px, top bar 76 px.
+- [x] Cartes 12 px, listes 48/56 px, apercu sur fond `surface-alt`.
+- [x] Type scale et poids conformes.
+- [x] Focus visible : recherche, filtres, liste et boutons conservent l'anneau
+  navy ; la liste expose un `accessibleText` par document.
+- [x] Etats vide, aucun resultat, chargement, erreur et preparation de l'apercu
+  implementes ; captures de l'etat charge (Excel puis bulletin PDF).
+- [x] 1440x1024 et 1280x800 : liste et apercu visibles, contenu defilant sans
+  coupe horizontale.
+- [x] Parcours clavier : navigation shell, recherche, filtre et selection de la
+  liste ; ouvrir/telecharger portent un nom accessible.
+- [x] Contraste AA : texte secondaire sur page 5.07:1, badges PDF et Excel sur
+  leurs fonds respectifs.
+- [x] Aucun total en dur : montants issus du document genere, aucun faux bouton
+  de telechargement.
+
 ### Routes non livrees
 
 - Elements de paie (#28) : `[n/a]` fidelite non revendiquee.
 - Calcul de la paie et Etat des paies (#62) : `[n/a]`.
-- Fiches de paie (#32) : `[n/a]`.
 - Parametres (#63) : `[n/a]`.
 
 Les captures de ces routes montrent l'ecran « Ecran a venir » du shell, sans
@@ -244,10 +262,10 @@ donnee simulee ni action factice.
 | Contraste texte/focus/bordures, libelle Identifiant, focus de la navigation active | corrige dans #87 |
 | Ecran Elements de paie | #28 |
 | Ecrans Calcul et Etat des paies | #62 |
-| Ecrans Fiches de paie et documents | #32 |
+| Apercu PDF/Excel et telechargement des documents | livre dans #32 ; nommage et chemins verrouilles par #33 |
 | Ecrans Parametres, modales et etats transverses | #63 |
 
-Aucun autre ecart de fidelite n'est constate sur les quatre ecrans livres. Les
+Aucun autre ecart de fidelite n'est constate sur les cinq ecrans livres. Les
 differences de marque, de donnees et de variante de dossier sont justifiees en
 section 4.
 

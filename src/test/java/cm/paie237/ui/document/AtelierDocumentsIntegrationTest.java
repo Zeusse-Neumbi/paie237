@@ -12,7 +12,6 @@ import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.EtatPaieDocumentService;
 import cm.paie237.application.service.SessionService;
-import cm.paie237.domain.document.GenerateurBulletinPdf;
 import cm.paie237.domain.document.GenerateurEtatPaieExcel;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.model.Bulletin;
@@ -33,9 +32,11 @@ import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
+import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,6 +44,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,8 +69,7 @@ class AtelierDocumentsIntegrationTest {
     private final AuditEnMemoire audit = new AuditEnMemoire();
     private final AuditService auditService = new AuditService(audit);
     private final SessionService sessionService = new SessionService(utilisateurs, auditService);
-    private final GenerateurBulletinPdf generateurPdf = (bulletin, employe, periode, entreprise, sortie) ->
-            sortie.write("%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII));
+    private final GenerateurBulletinPdfBox generateurPdf = new GenerateurBulletinPdfBox();
     private final GenerateurEtatPaieExcel generateurExcel = (periode, entreprise, lignes, sortie) -> {};
     private @Nullable Path destination;
     private AtelierDocuments atelier;
@@ -89,7 +92,8 @@ class AtelierDocumentsIntegrationTest {
                 new GenerateurDocumentsServices(bulletinService, etatService),
                 apercuService,
                 (titre, nomPropose, type) -> destination,
-                fichier -> {});
+                fichier -> {},
+                dossier);
     }
 
     @Test
@@ -101,7 +105,16 @@ class AtelierDocumentsIntegrationTest {
         Optional<Path> resultat = atelier.telecharger(document, session());
 
         assertThat(resultat).isPresent();
-        assertThat(resultat.get()).hasFileName("bulletin.pdf").hasContent("%PDF-1.7\n");
+        Path fichier = resultat.get();
+        assertThat(fichier).hasFileName("bulletin.pdf");
+        byte[] octets = Files.readAllBytes(fichier);
+        assertThat(new String(octets, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        assertThat(octets).hasSizeGreaterThan(3000);
+        try (PDDocument pdf = Loader.loadPDF(fichier.toFile())) {
+            assertThat(pdf.getNumberOfPages()).isGreaterThanOrEqualTo(1);
+            String texte = new PDFTextStripper().getText(pdf);
+            assertThat(texte).contains("BULLETIN DE PAIE", "PAIE-202611-MAT-001");
+        }
         assertThat(audit.entrees()).singleElement().satisfies(entree -> {
             assertThat(entree.action()).isEqualTo(BulletinDocumentService.ACTION_AUDIT);
             assertThat(entree.entite()).isEqualTo("BULLETIN");
@@ -121,6 +134,7 @@ class AtelierDocumentsIntegrationTest {
                 .isInstanceOf(AccesRefuseException.class)
                 .hasMessageContaining("expire");
         assertThat(dossier.resolve("expire.pdf")).doesNotExist();
+        assertThat(dossier).isEmptyDirectory();
         assertThat(audit.entrees())
                 .anySatisfy(entree -> assertThat(entree.action()).isEqualTo(SessionService.ACTION_SESSION_EXPIREE));
     }
