@@ -254,6 +254,7 @@ class EtatPaieServiceTest {
             assertThat(recharge.motifBlocage()).isNull();
             assertThat(recharge.validePar()).isEqualTo(valide.validePar());
             assertThat(recharge.valideLe()).isNotNull();
+            assertThat(recharge.variancesNonRevues()).isZero();
             assertThat(recharge.peutValider()).isFalse();
 
             config.periodePaieService().changerStatut(periodeId, StatutPeriode.CLOTUREE, session);
@@ -262,6 +263,7 @@ class EtatPaieServiceTest {
             assertThat(cloture.motifBlocage()).isNull();
             assertThat(cloture.validePar()).isEqualTo(valide.validePar());
             assertThat(cloture.valideLe()).isNotNull();
+            assertThat(cloture.variancesNonRevues()).isZero();
             assertThat(cloture.periode().statut()).isEqualTo(StatutPeriode.CLOTUREE);
         } finally {
             config.fermer();

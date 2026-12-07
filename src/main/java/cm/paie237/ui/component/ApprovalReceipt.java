@@ -67,11 +67,10 @@ public final class ApprovalReceipt extends VBox {
 
         getChildren().addAll(entete, lignes, pied);
         if (recu.valide()) {
-            Label validation = new Label("Validé par " + obligatoire(recu.validePar()) + " le "
-                    + (recu.valideLe() == null ? "—" : DATE_HEURE.format(recu.valideLe())));
-            validation.getStyleClass().add("receipt-footnote-strong");
-            validation.setWrapText(true);
-            getChildren().add(validation);
+            Label validationLabel = new Label(LibellesRecu.validation(recu));
+            validationLabel.getStyleClass().add("receipt-footnote-strong");
+            validationLabel.setWrapText(true);
+            getChildren().add(validationLabel);
         }
 
         setAccessibleText("Reçu de validation de " + recu.periode().libelle() + ". Effectif "
@@ -103,9 +102,5 @@ public final class ApprovalReceipt extends VBox {
 
     private static String montant(java.math.BigDecimal montant) {
         return MoneyCell.formater(montant) + " FCFA";
-    }
-
-    private static String obligatoire(@org.jspecify.annotations.Nullable String valeur) {
-        return valeur == null || valeur.isBlank() ? "—" : valeur;
     }
 }

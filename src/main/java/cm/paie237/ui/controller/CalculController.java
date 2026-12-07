@@ -58,7 +58,6 @@ import org.jspecify.annotations.Nullable;
 public final class CalculController {
 
     private static final double LARGEUR_BARRE_MAX = 320;
-    private static final double LARGEUR_KPI_QUATRE_COLONNES = 1000;
 
     private final Session session;
     private final ControlePaieService controlePaieService;
@@ -73,8 +72,7 @@ public final class CalculController {
     private @Nullable ControleCalculDto dernierControle;
     private @Nullable String messageSucces;
     private @Nullable String messageTransitoire;
-    private @Nullable List<StatCard> kpiCards;
-    private int kpiColonnes;
+    private final CalculKpis.Presenter kpiPresenter = new CalculKpis.Presenter();
     private boolean chargementEnCours;
     private boolean calculEnCours;
 
@@ -599,40 +597,15 @@ public final class CalculController {
     }
 
     private void construireKpis(EtatPaieVueDto vue) {
-        List<StatCard> cartes = List.of(
-                new StatCard(
-                        "Masse salariale brute", MoneyCell.formater(vue.totaux().totalBrut()), "FCFA", "Brut figé"),
-                new StatCard(
-                        "Total des retenues",
-                        MoneyCell.formater(vue.totaux().totalRetenues()),
-                        "FCFA",
-                        "Cotisations et impôts"),
-                new StatCard(
-                        "Net à payer",
-                        MoneyCell.formater(vue.totaux().totalNet()),
-                        "FCFA",
-                        "Après retenues et avances"),
-                new StatCard(
-                        "Coût employeur",
-                        MoneyCell.formater(vue.totaux().totalCoutEmployeur()),
-                        "FCFA",
-                        "Brut et cotisations patronales"));
-        cartes.getLast().setAccent(true);
-        kpiCards = List.copyOf(cartes);
+        kpiPresenter.setValeurs(CalculKpis.valeurs(vue));
         afficherKpisSelonLargeur();
     }
 
     private void afficherKpisSelonLargeur() {
-        List<StatCard> cartes = kpiCards;
-        if (cartes == null) {
+        if (!kpiPresenter.doitRendre(kpisHost.getWidth())) {
             return;
         }
-        int colonnes = colonnesKpi(kpisHost.getWidth());
-        if (colonnes == kpiColonnes && !kpisHost.getChildren().isEmpty()) {
-            return;
-        }
-        kpiColonnes = colonnes;
-        kpisHost.getChildren().setAll(repartirKpis(cartes, colonnes));
+        kpisHost.getChildren().setAll(construireGrilleKpis(kpiPresenter.rendre(kpisHost.getWidth())));
     }
 
     /**
@@ -642,17 +615,18 @@ public final class CalculController {
      * @return 4 colonnes au-dessus du seuil, 2 sinon
      */
     static int colonnesKpi(double largeur) {
-        return largeur >= LARGEUR_KPI_QUATRE_COLONNES ? 4 : 2;
+        return CalculKpis.colonnes(largeur);
     }
 
-    private static VBox repartirKpis(List<StatCard> cartes, int colonnes) {
+    private static VBox construireGrilleKpis(List<List<CalculKpis.Valeur>> lignes) {
         VBox grille = new VBox(16);
         grille.setMaxWidth(Double.MAX_VALUE);
-        for (int debut = 0; debut < cartes.size(); debut += colonnes) {
+        for (List<CalculKpis.Valeur> ligneValeurs : lignes) {
             HBox ligne = new HBox(16);
             ligne.setMaxWidth(Double.MAX_VALUE);
-            for (int index = debut; index < Math.min(debut + colonnes, cartes.size()); index++) {
-                StatCard carte = cartes.get(index);
+            for (CalculKpis.Valeur valeur : ligneValeurs) {
+                StatCard carte = new StatCard(valeur.libelle(), valeur.valeur(), valeur.unite(), valeur.indication());
+                carte.setAccent(valeur.accent());
                 carte.setMaxWidth(Double.MAX_VALUE);
                 HBox.setHgrow(carte, Priority.ALWAYS);
                 ligne.getChildren().add(carte);

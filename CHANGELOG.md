@@ -167,8 +167,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
   « A VALIDER ».
 - Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
-  listener, y compris apres recalcul ; le stepper met en evidence l'etape Calcul pendant
-  l'execution.
+  listener ; un recalcul force le remplacement des cartes meme a largeur et colonnes
+  identiques. Le stepper met en evidence l'etape Calcul pendant l'execution.
+- Recu de validation : sans trace d'audit complete, le libelle affiche un fallback
+  explicite au lieu de « Validé par — le — » ; un recu valide affiche toujours zero
+  variance a examiner, meme si les revues en memoire ont disparu au redemarrage.
 - Etat des paies : la revue des variances est desactivee en lecture seule et la modale
   distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
 - Harnais de captures : compilation `clean test-compile` avant capture, apres un echec

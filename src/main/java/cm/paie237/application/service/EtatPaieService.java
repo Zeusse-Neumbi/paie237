@@ -203,11 +203,12 @@ public final class EtatPaieService {
                     true,
                     trace == null ? null : trace.date(),
                     trace == null ? null : trace.nom(),
-                    null);
+                    null,
+                    0);
         }
         ControleCalculDto controle = controlePaieService.controler(periodeId, session);
         String motif = motifBlocage(periode, vue, administrateur, controle);
-        return construireRecu(periode, vue, acteur, administrateur, false, null, null, motif);
+        return construireRecu(periode, vue, acteur, administrateur, false, null, null, motif, vue.variancesNonRevues());
     }
 
     /**
@@ -228,7 +229,8 @@ public final class EtatPaieService {
         EtatPaieVueDto vue = etat(periodeId, session);
         Utilisateur acteur = sessionService.revalider(session);
         LocalDateTime maintenant = LocalDateTime.now(clock);
-        return construireRecu(misAJour, vue, acteur, true, true, maintenant, acteur.nomComplet(), null);
+        return construireRecu(
+                misAJour, vue, acteur, true, true, maintenant, acteur.nomComplet(), null, vue.variancesNonRevues());
     }
 
     /**
@@ -526,7 +528,8 @@ public final class EtatPaieService {
             boolean valide,
             @Nullable LocalDateTime valideLe,
             @Nullable String validePar,
-            @Nullable String motifBlocage) {
+            @Nullable String motifBlocage,
+            int variancesNonRevues) {
         return new RecuValidationDto(
                 PeriodePaieDto.depuis(periode),
                 vue.lignes().size(),
@@ -536,7 +539,7 @@ public final class EtatPaieService {
                 vue.totaux().totalCoutEmployeur(),
                 datePaiement(periode),
                 cutoff(periode),
-                vue.variancesNonRevues(),
+                variancesNonRevues,
                 LocalDateTime.now(clock),
                 acteur.nomComplet(),
                 administrateur,
