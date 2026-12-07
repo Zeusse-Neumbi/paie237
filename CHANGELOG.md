@@ -105,9 +105,21 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
   verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
   passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
+- Installateurs natifs : DEB Linux et image applicative, MSI Windows et image
+  applicative, DMG macOS et image applicative. `-Pdist` choisit le type selon l'OS ;
+  les artefacts sont **non signes par defaut** et des hooks conditionnels `signtool`,
+  `codesign` et `notarytool` s'activent avec les secrets de depot (#40).
+- Canal de mise a jour : port `CanalMiseAJour`, `MiseAJourService` (comparaison SemVer,
+  etat hors ligne sans exception, aucun telechargement automatique) et manifeste
+  `mise-a-jour.properties` attache a chaque release, avec liens HTTPS et SHA256 des
+  installateurs. L'ecran « A propos » reste a livrer (#40).
 
 ### Changed
 
+- Le profil `dist` place l'installateur a la racine de `target/dist/` et l'image
+  applicative dans `target/dist/app-image/` ; les workflows de release renomment les
+  artefacts en noms stables (`paie237-linux.deb`, `paie237-windows.msi`,
+  `paie237-macos.dmg`) (#40).
 - Le jeu de demonstration est desormais opt-in : `PAIE237_DEMO=true` est requis.
   Une base de production n'est plus alimentee en donnees fictives par defaut.
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.

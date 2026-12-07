@@ -23,12 +23,14 @@ infrastructure  ---------+
 | `cm.paie237.domain.repository` | Ports de persistance, independants du SGBD. |
 | `cm.paie237.domain.document` | Port de generation de documents, sans dependance PDF ou tableur. |
 | `cm.paie237.domain.security` | Port de hachage de mot de passe et objet `Session`. |
+| `cm.paie237.domain.miseajour` | Version SemVer, publication et port du canal de mise a jour. |
 | `cm.paie237.application.service` | Cas d'usage : authentification, employes, periodes, calcul, audit. |
 | `cm.paie237.application.dto` | Objets de transport vers JavaFX. |
 | `cm.paie237.infrastructure.persistence.jdbc` | Adaptateur SQLite et schema versionne. |
 | `cm.paie237.infrastructure.security` | Hachage BCrypt. |
 | `cm.paie237.infrastructure.audit` | Journal d'audit (via le port de repository). |
 | `cm.paie237.infrastructure.document` | Adaptateurs de documents : PDFBox pour les bulletins PDF, Apache POI pour les exports Excel. |
+| `cm.paie237.infrastructure.miseajour` | Lecture HTTP du manifeste de mise a jour publie avec les releases. |
 | `cm.paie237.ui.controller` | Controleurs FXML. |
 | `cm.paie237.ui.view` | FXML et CSS. |
 | `cm.paie237.ui.component` | Composants reutilisables. |
@@ -214,6 +216,8 @@ actions UI prevues par l'issue restent a livrer dans un ecran de maintenance ded
   table ou declencheur d'audit manquant, journal chaud et WAL presents, verrou
   inter-processus, reprise apres bascule interrompue, rollback apres echec de
   post-initialisation, sauvegarde de securite et audit des succes et echecs.
+- Tests du canal de mise a jour : comparaison SemVer (preversions comprise), manifeste
+  valide ou incoherent, erreur HTTP, panne reseau, URLs non HTTPS et etat hors ligne.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
 - Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
@@ -241,12 +245,31 @@ Le schema est versionne par `PRAGMA user_version`. Une base neuve applique
 `db/migration/index.txt`, dans l'ordre croissant. Une migration deja appliquee n'est
 jamais rejouee, et une base plus recente que l'application est refusee.
 
-## Packaging
+## Packaging et canal de mise a jour
 
-`./mvnw -Pdist package` cree une image applicative autonome dans `target/dist/` :
+`./mvnw -Pdist package` cree, dans `target/dist/` :
 
-- `target/dist/PAIE237/` sur Linux et Windows ;
-- `target/dist/PAIE237.app` sur macOS.
+- un installateur propre a l'OS : DEB sur Linux, MSI sur Windows, DMG sur macOS ;
+- une image applicative autonome : `target/dist/app-image/PAIE237/` sur Linux et
+  Windows, `PAIE237.app` sur macOS.
 
-L'image contient le runtime Java, JavaFX, SQLite et les dependances. La CI de release
-construit une archive par systeme sur chaque tag `v*`.
+Le type d'installateur vient d'un profil Maven active par OS (`jpackage-installer-*`) ;
+aucune version n'est dupliquee, `jpackage` la derive de `pom.xml`. Le MSI embarque une
+URL de mise a jour et un UUID de mise a niveau stable. Les artefacts sont non signes par
+defaut : `.github/workflows/release.yml` contient des hooks `signtool`, `codesign` et
+`notarytool` actives uniquement par les variables et secrets de depot documentes dans
+[`versioning.md`](versioning.md). La CI de release construit une archive par systeme sur
+chaque tag `v*`, publie `SHA256SUMS`, le manifeste `mise-a-jour.properties` et les
+attestations de provenance.
+
+Le canal de mise a jour suit l'architecture habituelle :
+
+- `domain.miseajour` porte `VersionSemantique`, `PublicationMiseAJour` et le port
+  `CanalMiseAJour` ;
+- `application.service.MiseAJourService` compare la version courante et la publication,
+  retourne un `MiseAJourDto` et transforme une panne en `INDISPONIBLE` sans exception ;
+- `infrastructure.miseajour.CanalMiseAJourGithub` telecharge et valide le manifeste
+  properties publie avec la derniere release, avec delai court et validation HTTPS.
+
+Aucun binaire n'est telecharge ni installe automatiquement. L'ecran « A propos » reste
+a livrer ; le service est pret a etre branche par `config`.

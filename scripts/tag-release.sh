@@ -49,4 +49,5 @@ fi
 
 git tag -a "$TAG" -m "PAIE 237 $TAG"
 git push origin "$TAG"
-echo "Pushed $TAG. The release workflow will build Linux, Windows and macOS archives."
+echo "Pushed $TAG. The release workflow will build Linux DEB, Windows MSI, macOS DMG,"
+echo "their application images, SHA256SUMS and the update manifest (unsigned by default)."
