@@ -14,6 +14,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   le document dans l'application associee. Le telechargement et l'apercu revalident la
   session ; chaque generation reste auditee par les services documentaires.
 
+## [0.2.1] - 2026-12-07
+
 ### Fixed
 
 - Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
