@@ -502,6 +502,7 @@ public final class EtatPaiesController {
             HBox.setHgrow(banniere, Priority.ALWAYS);
             Button fiches = boutonSecondaire("Éditer les fiches");
             fiches.setDisable(true);
+            fiches.setMinWidth(Region.USE_PREF_SIZE);
             String raison = "L'écran Fiches de paie sera livré avec l'export documentaire (#32).";
             fiches.setAccessibleHelp(raison);
             Tooltip.install(fiches, new Tooltip(raison));

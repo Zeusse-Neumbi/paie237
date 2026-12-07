@@ -76,6 +76,12 @@
                 </Label>
             </HBox>
 
+            <HBox fx:id="lectureSeuleHost" spacing="12" alignment="CENTER_LEFT"
+                  visible="false" managed="false"/>
+
+            <VBox fx:id="recuValideHost" styleClass="card" spacing="12"
+                  visible="false" managed="false"/>
+
             <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
                 <StackPane fx:id="rechercheBox" minWidth="260" prefWidth="300" maxWidth="300">
                     <TextField fx:id="rechercheField" promptText="Rechercher un nom, un matricule…"
@@ -169,11 +175,6 @@
                 </VBox>
             </HBox>
 
-            <HBox fx:id="lectureSeuleHost" spacing="12" alignment="CENTER_LEFT"
-                  visible="false" managed="false"/>
-
-            <VBox fx:id="recuValideHost" styleClass="card" spacing="12"
-                  visible="false" managed="false"/>
         </VBox>
 
         <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>

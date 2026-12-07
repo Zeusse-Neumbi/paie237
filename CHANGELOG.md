@@ -171,6 +171,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   l'execution.
 - Etat des paies : la revue des variances est desactivee en lecture seule et la modale
   distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
+- Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
+  d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
+  modification de l'ecran Employes n'etait necessaire.
 - Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
   placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
   et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe

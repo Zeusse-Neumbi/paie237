@@ -66,7 +66,10 @@ nettoyer_base() {
 nettoyer_base
 
 printf '=== Compilation des sources et des tests ===\n'
-./mvnw -q -B -ntp test-compile
+# `clean` evite de reutiliser des classes d'une fusion ou d'une release precedente :
+# l'audit de banniere a deja echoue sur un target incremental obsolete.
+./mvnw -q -B -ntp clean test-compile
+mkdir -p "$SORTIE"
 
 printf '=== Resolution du classpath ===\n'
 ./mvnw -q -B -ntp dependency:build-classpath \
