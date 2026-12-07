@@ -6,8 +6,39 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Added
+
+- Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
+  controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
+  `Task` avec progression par bulletin et annulation cooperative, resultat, recu
+  d'approbation (brut, retenues, net, cout employeur, effectif, date de paiement,
+  cutoff), variance triee contre la periode precedente et marquage revu. Validation
+  reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
+  puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
+  transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
+  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
+  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
+  chargement, erreur, non calcule, calcule, valide et cloture.
+
 ### Fixed
 
+- Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
+  ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
+  reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
+- Recu de validation : apres validation ou cloture, le recu recharge depuis le journal
+  d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
+  « A VALIDER ».
+- Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
+  listener ; un recalcul force le remplacement des cartes meme a largeur et colonnes
+  identiques. Le stepper met en evidence l'etape Calcul pendant l'execution.
+- Recu de validation : sans trace d'audit complete, le libelle affiche un fallback
+  explicite au lieu de « Validé par — le — » ; un recu valide affiche toujours zero
+  variance a examiner, meme si les revues en memoire ont disparu au redemarrage.
+- Etat des paies : la revue des variances est desactivee en lecture seule et la modale
+  distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
+- Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
+  d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
+  modification de l'ecran Employes n'etait necessaire.
 - Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
   (`PRAGMA` invalide, fichier non-SQLite) : sous Windows, le fichier restait verrouille
   et faisait echouer le nettoyage des bases temporaires, le gate `package` et la release
@@ -121,17 +152,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
   verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
   passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
-- Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
-  controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
-  `Task` avec progression par bulletin et annulation cooperative, resultat, recu
-  d'approbation (brut, retenues, net, cout employeur, effectif, date de paiement,
-  cutoff), variance triee contre la periode precedente et marquage revu. Validation
-  reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
-  puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
-  transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
-  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
-  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
-  chargement, erreur, non calcule, calcule, valide et cloture.
 - Installateurs natifs : DEB Linux et image applicative, MSI Windows et image
   applicative, DMG macOS et image applicative. `-Pdist` choisit le type selon l'OS ;
   les artefacts sont **non signes par defaut** et des hooks conditionnels `signtool`,
@@ -167,23 +187,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
-- Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
-  ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
-  reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
-- Recu de validation : apres validation ou cloture, le recu recharge depuis le journal
-  d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
-  « A VALIDER ».
-- Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
-  listener ; un recalcul force le remplacement des cartes meme a largeur et colonnes
-  identiques. Le stepper met en evidence l'etape Calcul pendant l'execution.
-- Recu de validation : sans trace d'audit complete, le libelle affiche un fallback
-  explicite au lieu de « Validé par — le — » ; un recu valide affiche toujours zero
-  variance a examiner, meme si les revues en memoire ont disparu au redemarrage.
-- Etat des paies : la revue des variances est desactivee en lecture seule et la modale
-  distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
-- Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
-  d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
-  modification de l'ecran Employes n'etait necessaire.
 - Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
   placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
   et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe
