@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-07
+
 ### Fixed
 
 - Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
