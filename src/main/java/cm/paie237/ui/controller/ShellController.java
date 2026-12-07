@@ -52,6 +52,8 @@ public final class ShellController {
     private static final Logger LOG = LoggerFactory.getLogger(ShellController.class);
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
     private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
+    private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
+    private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -254,12 +256,18 @@ public final class ShellController {
         try {
             Node vue;
             PeriodePaieDto courante = periodeCourante;
-            if (route == Route.TABLEAU_DE_BORD) {
-                vue = courante == null ? construireSansPeriode() : chargerTableauDeBord(courante);
-            } else if (route == Route.EMPLOYES) {
-                vue = chargerEmployes(courante);
+            if (courante == null) {
+                vue = route == Route.TABLEAU_DE_BORD || route == Route.CALCUL || route == Route.ETAT
+                        ? construireSansPeriode()
+                        : construireEcranAVenir(route);
             } else {
-                vue = construireEcranAVenir(route);
+                vue = switch (route) {
+                    case TABLEAU_DE_BORD -> chargerTableauDeBord(courante);
+                    case EMPLOYES -> chargerEmployes(courante);
+                    case CALCUL -> chargerCalcul(courante);
+                    case ETAT -> chargerEtat(courante);
+                    case ELEMENTS, FICHES, PARAMETRES -> construireEcranAVenir(route);
+                };
             }
             contenuHote.getChildren().setAll(vue);
             defilement.setVvalue(0);
@@ -293,6 +301,49 @@ public final class ShellController {
                 this::mettreAJourDate,
                 this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
+    }
+
+    private Node chargerCalcul(PeriodePaieDto periode) {
+        CalculController controleur = new CalculController(
+                session,
+                periode,
+                config.controlePaieService(),
+                config.paieService(),
+                config.etatPaieService(),
+                this::ouvrirRoute,
+                this::mettreAJourPeriode,
+                this::retourConnexion);
+        return navigation.chargerVue(CALCUL_FXML, controleur);
+    }
+
+    private Node chargerEtat(PeriodePaieDto periode) {
+        EtatPaiesController controleur = new EtatPaiesController(
+                session,
+                periode,
+                config.etatPaieService(),
+                overlayHost,
+                this::ouvrirRoute,
+                this::mettreAJourPeriode,
+                this::retourConnexion);
+        return navigation.chargerVue(ETAT_FXML, controleur);
+    }
+
+    private void mettreAJourPeriode(PeriodePaieDto periode) {
+        periodeCourante = periode;
+        List<PeriodePaieDto> nouvelles;
+        try {
+            nouvelles = new ArrayList<>(config.periodePaieService().lister(session));
+        } catch (AccesRefuseException ex) {
+            retourConnexion();
+            return;
+        }
+        boolean presente = nouvelles.stream().anyMatch(candidate -> Objects.equals(candidate.id(), periode.id()));
+        if (!presente) {
+            nouvelles.add(periode);
+        }
+        periodes = nouvelles;
+        mettreAJourSelecteur();
+        mettreAJourDate();
     }
 
     private Node construireSansPeriode() {

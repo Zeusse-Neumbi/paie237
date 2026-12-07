@@ -7,8 +7,8 @@ public enum Route {
     TABLEAU_DE_BORD("Tableau de bord", IconName.TABLEAU_DE_BORD, true),
     EMPLOYES("Employés", IconName.EMPLOYES, true),
     ELEMENTS("Éléments de paie", IconName.ELEMENTS, false),
-    CALCUL("Calcul de la paie", IconName.CALCUL, false),
-    ETAT("État des paies", IconName.ETAT, false),
+    CALCUL("Calcul de la paie", IconName.CALCUL, true),
+    ETAT("État des paies", IconName.ETAT, true),
     FICHES("Fiches de paie", IconName.FICHES, false),
     PARAMETRES("Paramètres", IconName.PARAMETRES, false);
 

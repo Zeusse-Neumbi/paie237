@@ -46,6 +46,7 @@ public final class Stepper extends HBox {
     private final List<HBox> connecteurs = new ArrayList<>();
     private int courante;
     private int maxAccessible;
+    private boolean selectionnable = true;
     private @Nullable IntConsumer surSelection;
 
     /**
@@ -135,6 +136,18 @@ public final class Stepper extends HBox {
     }
 
     /**
+     * Active ou desactive la selection par l'utilisateur.
+     *
+     * <p>Un stepper purement indicatif reste focusable pour les lecteurs d'ecran mais
+     * ne change pas d'etape au clic.</p>
+     *
+     * @param selectionnable {@code false} pour un indicateur non interactif
+     */
+    public void setSelectionnable(boolean selectionnable) {
+        this.selectionnable = selectionnable;
+    }
+
+    /**
      * Action appelee quand une etape accessible est activee.
      *
      * @param action action ou {@code null}
@@ -178,7 +191,7 @@ public final class Stepper extends HBox {
     }
 
     private void selectionner(int indice) {
-        if (indice <= maxAccessible) {
+        if (selectionnable && indice <= maxAccessible) {
             setEtapeCourante(indice);
             if (surSelection != null) {
                 surSelection.accept(indice);
