@@ -46,12 +46,16 @@ Jobs attendus :
 4. `Checksums et manifeste de mise a jour` : `SHA256SUMS` + `mise-a-jour.properties`.
 5. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
    complete les notes generees avec le resume et les limitations connues (artefacts non
-   signes, #61/#55, packaging Windows/macOS valide en CI, mise a jour manuelle). Le
-   fichier de notes est construit dans le job puis applique avec
-   `gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md`. Si cette etape
-   echoue apres la creation de la release, rejouer l'edition a la main :
-   `gh release view v0.2.0 --json body --jq .body > notes.md` puis
-   `gh release edit v0.2.0 --notes-file notes.md`.
+   signes, #61/#55, packaging Windows/macOS valide en CI, mise a jour manuelle) via
+   `./scripts/complete-release-notes.sh "$GITHUB_REF_NAME"`. Le script lit
+   `.github/release-limitations.md`, utilise `GH_REPO`/`GITHUB_REPOSITORY` (ou le depot
+   du checkout) et est idempotent : si `### Limitations connues` est deja present, il ne
+   modifie rien. Si l'etape echoue apres la creation de la release, la rejouer depuis un
+   checkout pour restaurer les limitations :
+
+   ```bash
+   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v0.2.0
+   ```
 
 Le smoke echoue si le lanceur ne cree pas le schema attendu (`user_version`, tables du
 noyau, integrite SQLite). Il ne teste ni connexion, ni paie, ni installation MSI/DMG.

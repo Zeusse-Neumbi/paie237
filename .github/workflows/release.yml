@@ -356,6 +356,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Telecharger les artefacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -370,30 +375,10 @@ jobs:
           generate_release_notes: true
 
       # Les notes generees listent les PR mais n'expriment pas les limites connues.
-      # On les ajoute explicitement pour que chaque release publiee les contienne.
+      # Le script est idempotent et documente dans docs/release-runbook.md.
       - name: Completer les notes avec le resume et les limitations
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          notes="$(gh release view "${GITHUB_REF_NAME}" --json body --jq .body)"
-          {
-            printf '%s\n\n' "$notes"
-            printf '%s\n' \
-              "## PAIE 237 ${GITHUB_REF_NAME}" \
-              "" \
-              "Detail des changements : https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md" \
-              "" \
-              "### Limitations connues" \
-              "" \
-              "- Installateurs **non signes** par decision (ADR 0006) : SmartScreen et" \
-              "  Gatekeeper avertissent ; verifier les SHA256 et l'attestation de provenance" \
-              "  GitHub." \
-              "- Les ecrans des issues #61 et #55 restent a livrer ; ils ne bloquent pas" \
-              "  cette release." \
-              "- Le packaging Windows et macOS est valide en CI uniquement, sans" \
-              "  verification locale sur ces systemes." \
-              "- La mise a jour est manuelle : aucune installation automatique." \
-              ""
-          } > release-notes.md
-          gh release edit "${GITHUB_REF_NAME}" --notes-file release-notes.md
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/complete-release-notes.sh "${GITHUB_REF_NAME}"
