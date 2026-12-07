@@ -19,10 +19,10 @@ Reference d'implementation des tokens et composants. La source de marque est
     -cp-surface: #FFFFFF;
     -cp-surface-alt: #FAFBFD;
     -cp-border: #E8EDF5;
-    -cp-border-strong: #CAD7E8;
+    -cp-border-strong: #7A8CA3;
     -cp-text: #0B2447;
-    -cp-muted: #64748B;
-    -cp-muted-light: #94A3B8;
+    -cp-muted: #5B6B80;
+    -cp-muted-light: #64748B;
     -cp-success: #15803D;
     -cp-success-bg: #F0FDF4;
     -cp-warning: #8B6121;
@@ -35,7 +35,8 @@ Reference d'implementation des tokens et composants. La source de marque est
     -cp-chart-2: #F28C28;
     -cp-chart-3: #15803D;
     -cp-chart-4: #0B2447;
-    -cp-focus: #F28C28;
+    -cp-focus: #0B2447;
+    -cp-focus-on-dark: #F28C28;
 }
 ```
 
@@ -45,6 +46,9 @@ Regles :
 - Ne jamais utiliser `-fx-text-fill: white` sur orange. Utiliser `-cp-navy`.
 - Les statuts combinent couleur + texte/icone.
 - Contraste : texte 4.5:1, UI 3:1, focus 3:1.
+- `-cp-focus` (navy) est l'anneau par defaut sur les surfaces claires ;
+  `-cp-focus-on-dark` (orange) est reserve aux fonds navy. Sur orange,
+  l'anneau navy passe 6.30:1.
 
 ### 1.2 Typographie
 
@@ -161,14 +165,16 @@ definit uniquement les classes de layout specifiques aux ecrans.
 
 - Hauteur 40, padding 16, rayon 8, poids 600.
 - Primaire : fond `-cp-orange`, texte `-cp-navy`.
-- Focus : anneau 2 px `-cp-focus` (ou navy sur orange).
+- Focus : anneau 2 px `-cp-focus` (navy) ; sur fond navy, `-cp-focus-on-dark`
+  (orange) ; sur orange, navy.
 - Desactive : opacite 0.45, curseur par defaut.
 - Jamais deux boutons primaires dans la meme zone.
 
 ### 3.2 Champs
 
 - Label au-dessus, 12/16 600.
-- Bordure 1 px `-cp-border-strong`; focus `-cp-orange` + anneau.
+- Bordure 1 px `-cp-border-strong` (3.44:1 sur blanc) ; focus `-cp-focus`
+  (anneau navy 2 px).
 - Erreur : bordure `-cp-danger`, message 11/16, valeur preservee.
 - Aide : 11/16 `-cp-muted`.
 - Pas de placeholder comme seul label.

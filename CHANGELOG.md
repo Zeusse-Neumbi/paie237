@@ -18,6 +18,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Profil `-Pdist` jpackage et workflow de release Linux/Windows/macOS.
 - Documentation de gouvernance : flux issue -> branche -> PR, gates, versionning,
   plan de route et Project GitHub.
+- Mode smoke des paquets natifs : `--smoke-test` / `PAIE237_SMOKE=true` initialise une
+  base temporaire, verifie `user_version`, les tables du noyau et l'integrite SQLite
+  sans ouvrir JavaFX ; script `smoke-package.sh`, gate `smoke` et workflows Linux,
+  Windows et macOS (#41).
+- Packaging macOS : le bundle utilise `1.MINEUR.CORRECTIF` car `jpackage` refuse un
+  numero majeur `0`; la version Maven et le manifeste de mise a jour restent la source
+  de verite (#41).
 - Fondation du design system JavaFX : tokens, base et composants CSS, police Inter
   embarquee, icones Lucide maison, composants reutilisables et galerie de validation
   (E7.2, #57).
@@ -116,9 +123,21 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
   en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
   chargement, erreur, non calcule, calcule, valide et cloture.
+- Installateurs natifs : DEB Linux et image applicative, MSI Windows et image
+  applicative, DMG macOS et image applicative. `-Pdist` choisit le type selon l'OS ;
+  les artefacts sont **non signes par defaut** et des hooks conditionnels `signtool`,
+  `codesign` et `notarytool` s'activent avec les secrets de depot (#40).
+- Canal de mise a jour : port `CanalMiseAJour`, `MiseAJourService` (comparaison SemVer,
+  etat hors ligne sans exception, aucun telechargement automatique) et manifeste
+  `mise-a-jour.properties` attache a chaque release, avec liens HTTPS et SHA256 des
+  installateurs. L'ecran « A propos » reste a livrer (#40).
 
 ### Changed
 
+- Le profil `dist` place l'installateur a la racine de `target/dist/` et l'image
+  applicative dans `target/dist/app-image/` ; les workflows de release renomment les
+  artefacts en noms stables (`paie237-linux.deb`, `paie237-windows.msi`,
+  `paie237-macos.dmg`) (#40).
 - Le jeu de demonstration est desormais opt-in : `PAIE237_DEMO=true` est requis.
   Une base de production n'est plus alimentee en donnees fictives par defaut.
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
@@ -139,6 +158,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
+  placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
+  et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe
+  au champ ; bandeau de succes Employes conserve jusqu'a fermeture explicite.
 - Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
   `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
   `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).

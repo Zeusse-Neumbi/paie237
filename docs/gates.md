@@ -17,7 +17,8 @@ d'echec, ce qui permet a un agent de s'arreter et de corriger.
 | `dependencies` | `./scripts/gates.sh dependencies` | Dependances declarees/utilisees | Aucun probleme |
 | `version` | `./scripts/gates.sh version` | `pom.xml`, `CHANGELOG.md`, tag | Version SNAPSHOT sur main, release sur `release/*`, tag coherent |
 | `mutation` | `./scripts/gates.sh mutation` | `domain.calculation` et `application.service.PeriodePaieService` | Score PIT >= 90 % |
-| `package` | `./scripts/gates.sh package` | Image jpackage de l'OS courant | `target/dist/` contient un artefact |
+| `package` | `./scripts/gates.sh package` | Installateur et image applicative de l'OS courant | Installateur attendu + `target/dist/app-image/` presents |
+| `smoke` | `./scripts/gates.sh smoke` | Lanceur du paquet de l'OS courant, base temporaire | Code 0, `user_version` attendu, tables du noyau, integrite SQLite |
 
 ## Agrégats
 
@@ -25,7 +26,7 @@ d'echec, ce qui permet a un agent de s'arreter et de corriger.
 |---|---|---|
 | `fast` | `./scripts/gates.sh fast` | `compile`, `format`, `tests`, `architecture`, `coverage` |
 | `ci` | `./scripts/gates.sh ci` | `fast` + `forbidden`, `dependencies`, `version` |
-| `all` | `./scripts/gates.sh all` | `ci` + `mutation`, `package` |
+| `all` | `./scripts/gates.sh all` | `ci` + `mutation`, `package` + `smoke` |
 
 ## Pourquoi `clean` ?
 
@@ -68,12 +69,16 @@ L'agent doit :
 | `dependency-review.yml` | `actions/dependency-review-action` | PR |
 | `mutation.yml` | `./mvnw -B -ntp -Pmutation verify` | lundi 03:00, PR calcul ou cycle de vie periode, manuel |
 | `release.yml` | `./mvnw -B -ntp -Pdist verify` | tag `v*`, manuel |
+| `smoke-packages.yml` | `./scripts/gates.sh package` puis `./scripts/smoke-package.sh --skip-build` | PR (Linux), push `main`, manuel |
 
 La CI rejoue les gates et bloque la fusion. La protection de `main`, les checks
 requis, les tags et le hook local sont documentes dans [`docs/ci.md`](ci.md).
 
 Le workflow de release verifie que le tag correspond a la version Maven, genere
 les checksums SHA256 et atteste la provenance des archives.
+
+Le smoke des paquets natifs est documente dans [`smoke-packages.md`](smoke-packages.md) :
+il demarre le lanceur avec une base temporaire, verifie le schema puis quitte sans UI.
 
 ## Ajouter un gate
 

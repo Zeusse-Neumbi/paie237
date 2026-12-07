@@ -16,7 +16,7 @@ jobs:
   package:
     name: Paquet (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
@@ -26,11 +26,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            artifact: paie237-linux
+            platform: linux
           - os: windows-latest
-            artifact: paie237-windows
+            platform: windows
           - os: macos-latest
-            artifact: paie237-macos
+            platform: macos
     steps:
       - name: Recuperer le depot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -60,51 +60,260 @@ jobs:
             echo "Manual dispatch: tag/version check skipped."
           fi
 
-      - name: Construire l'image applicative
+      # Le trousseau est prepare avant la signature post-build ; la construction
+      # elle-meme ne signe rien.
+      - name: Importer le certificat Apple (macOS)
+        if: runner.os == 'macOS' && vars.MACOS_SIGNING_ENABLED == 'true'
+        shell: bash
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+        run: |
+          if [[ -z "${APPLE_CERT_P12_BASE64:-}" || -z "${APPLE_CERT_PASSWORD:-}" ]]; then
+            echo "::error::MACOS_SIGNING_ENABLED=true exige APPLE_CERT_P12_BASE64 et APPLE_CERT_PASSWORD."
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/paie237-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          CERTIFICAT="$RUNNER_TEMP/paie237-cert.p12"
+          printf '%s' "$APPLE_CERT_P12_BASE64" | base64 -D > "$CERTIFICAT"
+          security import "$CERTIFICAT" -k "$KEYCHAIN" -P "$APPLE_CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$CERTIFICAT"
+          echo "KEYCHAIN_PATH=$KEYCHAIN" >> "$GITHUB_ENV"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: Ajouter WiX au PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) { exit 0 }
+          $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset*" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "bin\candle.exe") } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if (-not $wix) { throw "WiX Toolset v3 introuvable : le MSI ne peut pas etre construit." }
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $wix.FullName "bin")
+          echo "WiX: $($wix.FullName)"
+
+      - name: Construire installateur et image applicative
         shell: bash
         run: ./mvnw -B -ntp -Pdist verify
+
+      # Smoke avant signature et archivage : le lanceur doit creer le schema SQLite
+      # attendu dans une base temporaire, sans ouvrir JavaFX ni lire de mot de passe.
+      - name: Smoke du paquet (Linux et macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./scripts/smoke-package.sh --skip-build
+
+      - name: Smoke du paquet (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "paie237-smoke"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $env:PAIE237_HOME = Join-Path $work "home"
+          $env:PAIE237_DB = Join-Path $work "paie.db"
+          New-Item -ItemType Directory -Force $env:PAIE237_HOME | Out-Null
+          $exe = "target\dist\app-image\PAIE237\PAIE237.exe"
+          if (-not (Test-Path $exe)) { throw "Lanceur Windows absent : $exe" }
+          $process = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Smoke Windows en echec (exit $($process.ExitCode))" }
+          if (-not (Test-Path $env:PAIE237_DB)) { throw "Base SQLite absente apres le smoke" }
+          $db = Get-Item $env:PAIE237_DB
+          if ($db.Length -le 0) { throw "Base SQLite vide apres le smoke" }
+          Write-Host "SMOKE PACKAGE Windows: PASS (base $($db.Length) octets)"
+          Remove-Item $work -Recurse -Force
+
+      # Les artefacts sont non signes par defaut. La signature ne s'active que si la
+      # variable de depot correspondante vaut true ET si les secrets existent.
+      - name: Signer le MSI (Windows, optionnel)
+        if: runner.os == 'Windows' && vars.WINDOWS_SIGNING_ENABLED == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL || 'http://timestamp.digicert.com' }}
+        run: |
+          if (-not $env:WINDOWS_CERT_PFX_BASE64 -or -not $env:WINDOWS_CERT_PASSWORD) {
+            throw "WINDOWS_SIGNING_ENABLED=true exige WINDOWS_CERT_PFX_BASE64 et WINDOWS_CERT_PASSWORD."
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "paie237.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe introuvable dans Windows Kits." }
+          $msi = Get-ChildItem target/dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { throw "MSI introuvable dans target/dist." }
+          $cibles = @($msi.FullName)
+          $exe = "target/dist/app-image/PAIE237/PAIE237.exe"
+          if (Test-Path $exe) { $cibles += (Resolve-Path $exe).Path }
+          foreach ($cible in $cibles) {
+            & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:WINDOWS_CERT_PASSWORD `
+              /tr $env:WINDOWS_TIMESTAMP_URL /td SHA256 $cible
+            if ($LASTEXITCODE -ne 0) { throw "Signature Authenticode echouee : $cible" }
+            & $signtool.FullName verify /pa /v $cible
+            if ($LASTEXITCODE -ne 0) { throw "Verification Authenticode echouee : $cible" }
+          }
+          Remove-Item $pfx -Force
+
+      - name: Signer et notariser le DMG (macOS, optionnel)
+        if: runner.os == 'macOS' && vars.MACOS_SIGNING_ENABLED == 'true'
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -z "${APPLE_SIGNING_IDENTITY:-}" ]]; then
+            echo "::error::MACOS_SIGNING_ENABLED=true exige APPLE_SIGNING_IDENTITY."
+            exit 1
+          fi
+          APP="target/dist/app-image/PAIE237.app"
+          test -d "$APP" || { echo "Image applicative macOS introuvable."; exit 1; }
+          codesign --force --deep --options runtime \
+            --entitlements packaging/macos/entitlements.plist \
+            --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          rm -f target/dist/*.dmg
+          hdiutil create -volname "PAIE237" -srcfolder "$APP" -ov -format UDZO "paie237-macos.dmg"
+          codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "paie237-macos.dmg"
+          codesign --verify --verbose=2 "paie237-macos.dmg"
+          notarisation="non"
+          if [[ -n "${APPLE_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
+            xcrun notarytool submit "paie237-macos.dmg" \
+              --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple "paie237-macos.dmg"
+            spctl --assess --type open --context context:primary-signature -v "paie237-macos.dmg"
+            notarisation="oui"
+          else
+            echo "::warning::DMG signe mais non notarise : APPLE_ID, APPLE_APP_PASSWORD ou APPLE_TEAM_ID absent."
+          fi
+          echo "NOTARISATION=$notarisation" >> "$GITHUB_ENV"
+
+      - name: Nettoyer le trousseau macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          if [[ -n "${KEYCHAIN_PATH:-}" && -f "$KEYCHAIN_PATH" ]]; then
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          fi
 
       - name: Archiver (Linux)
         if: runner.os == 'Linux'
         shell: bash
-        run: tar -C target/dist -czf "${{ matrix.artifact }}.tar.gz" PAIE237
+        run: |
+          deb="$(find target/dist -maxdepth 1 -name '*.deb' -print -quit)"
+          [[ -n "$deb" ]] || { echo "DEB introuvable"; exit 1; }
+          cp "$deb" paie237-linux.deb
+          tar -C target/dist/app-image -czf paie237-linux-app.tar.gz PAIE237
 
       - name: Archiver (macOS)
         if: runner.os == 'macOS'
         shell: bash
-        run: tar -C target/dist -czf "${{ matrix.artifact }}.tar.gz" PAIE237.app
+        run: |
+          if [[ ! -f paie237-macos.dmg ]]; then
+            dmg="$(find target/dist -maxdepth 1 -name '*.dmg' -print -quit)"
+            [[ -n "$dmg" ]] || { echo "DMG introuvable"; exit 1; }
+            cp "$dmg" paie237-macos.dmg
+          fi
+          tar -C target/dist/app-image -czf paie237-macos-app.tar.gz PAIE237.app
 
       - name: Archiver (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path target/dist/PAIE237 -DestinationPath "${{ matrix.artifact }}.zip"
+        run: |
+          $msi = Get-ChildItem target/dist -Filter *.msi | Select-Object -First 1
+          if (-not $msi) { throw "MSI introuvable dans target/dist." }
+          Copy-Item $msi.FullName paie237-windows.msi
+          Compress-Archive -Path target/dist/app-image/PAIE237 -DestinationPath paie237-windows-app.zip
+
+      - name: Resume de signature
+        shell: bash
+        env:
+          WINDOWS_SIGNING_ENABLED: ${{ vars.WINDOWS_SIGNING_ENABLED }}
+          MACOS_SIGNING_ENABLED: ${{ vars.MACOS_SIGNING_ENABLED }}
+        run: |
+          {
+            echo "### Statut de signature - $RUNNER_OS"
+            case "$RUNNER_OS" in
+              Linux)
+                echo "- DEB et image applicative : **non signes** (pas de signature Linux dans ce lot)."
+                ;;
+              Windows)
+                if [[ "${WINDOWS_SIGNING_ENABLED}" == "true" ]]; then
+                  echo "- MSI et PAIE237.exe : **signes Authenticode** et verifies par signtool."
+                else
+                  echo "- MSI et PAIE237.exe : **non signes** (WINDOWS_SIGNING_ENABLED absent)."
+                fi
+                ;;
+              macOS)
+                if [[ "${MACOS_SIGNING_ENABLED}" == "true" ]]; then
+                  echo "- App et DMG : **signes Developer ID** et verifies par codesign."
+                  echo "- Notarisation : **${NOTARISATION:-non}** (secrets APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID requis)."
+                else
+                  echo "- App et DMG : **non signes** (MACOS_SIGNING_ENABLED absent)."
+                fi
+                ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Attester la provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-path: "${{ matrix.artifact }}.*"
+          subject-path: "paie237-${{ matrix.platform }}.*"
 
       - name: Publier l'artefact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ${{ matrix.artifact }}
-          path: |
-            ${{ matrix.artifact }}.tar.gz
-            ${{ matrix.artifact }}.zip
+          name: paie237-${{ matrix.platform }}
+          path: paie237-${{ matrix.platform }}.*
           if-no-files-found: error
           retention-days: 14
 
   checksums:
-    name: Checksums
+    name: Checksums et manifeste de mise a jour
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Telecharger les artefacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
+
+      - name: Lire la version publiee
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").getroot().find("{http://maven.apache.org/POM/4.0.0}version").text)')"
+          fi
+          echo "version=$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Generer SHA256SUMS
         shell: bash
@@ -113,11 +322,28 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
 
-      - name: Publier les checksums
+      - name: Generer le manifeste de mise a jour
+        shell: bash
+        run: |
+          ./scripts/genere-manifeste-maj.sh \
+            "${{ steps.version.outputs.version }}" dist "${{ github.repository }}" \
+            dist/mise-a-jour.properties
+          cat dist/mise-a-jour.properties
+
+      - name: Attester les checksums et le manifeste
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            dist/SHA256SUMS
+            dist/mise-a-jour.properties
+
+      - name: Publier les checksums et le manifeste
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: checksums
-          path: dist/SHA256SUMS
+          path: |
+            dist/SHA256SUMS
+            dist/mise-a-jour.properties
           if-no-files-found: error
           retention-days: 14
 

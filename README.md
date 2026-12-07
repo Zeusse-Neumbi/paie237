@@ -102,6 +102,7 @@ haches avec BCrypt (cout 12), jamais en clair.
 | `PAIE237_HOME` | Dossier de donnees (defaut : `~/.paie237`) |
 | `PAIE237_DB` | Chemin complet du fichier SQLite (prioritaire) |
 | `PAIE237_DEMO=true` | Active la fixture de demonstration (desactivee par defaut) |
+| `PAIE237_SMOKE=true` | Mode smoke non interactif du lanceur (equivalent a `--smoke-test`) |
 | `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` ; aucune valeur par defaut |
 | `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` ; aucune valeur par defaut |
 
@@ -116,7 +117,8 @@ haches avec BCrypt (cout 12), jamais en clair.
 ./mvnw test -Dtest=MoteurPaieStandardTest   # un seul test
 ./mvnw spotless:apply             # formater le code
 ./mvnw javafx:run                 # lancer l'application
-./scripts/gates.sh package        # image applicative native
+./scripts/gates.sh package        # installateur + image applicative de l'OS
+./scripts/gates.sh smoke          # demarrage du paquet, base temporaire, schema
 ./scripts/gates.sh mutation       # mutation testing PIT du moteur
 ```
 
@@ -141,22 +143,35 @@ release). La PR doit contenir `Closes #<issue>` et les verdicts des gates.
 
 ## Packaging natif
 
-`./mvnw -Pdist package` produit une image applicative autonome (runtime Java inclus)
-dans `target/dist/` :
+`./mvnw -Pdist package` produit, sur le systeme courant, un installateur et une image
+applicative autonome (runtime Java inclus) dans `target/dist/` :
 
-- Linux/macOS : `target/dist/PAIE237/` (ou `PAIE237.app` sur macOS) ;
-- Windows : `target\dist\PAIE237\`.
+| Systeme | Installateur | Image applicative |
+|---|---|---|
+| Linux | `paie237_<version>_amd64.deb` | `target/dist/app-image/PAIE237/` |
+| Windows | `PAIE237-<version>.msi` (WiX 3 requis) | `target/dist/app-image/PAIE237/` |
+| macOS | `PAIE237-<version>.dmg` | `target/dist/app-image/PAIE237.app` |
 
-L'application peut ensuite etre lancee sans Java installe. Pour un installateur du systeme
-courant, surcharger le type :
+Le type d'installateur est choisi automatiquement par un profil Maven active selon
+l'OS. L'application peut ensuite etre lancee sans Java installe.
+
+Le lanceur accepte `--smoke-test` (ou `PAIE237_SMOKE=true`) : il initialise une base
+temporaire designee par `PAIE237_DB`, verifie `user_version`, les tables du noyau et
+`PRAGMA integrity_check`, puis quitte sans JavaFX. Sous Linux :
 
 ```bash
-./mvnw -Pdist package -Djpackage.type=DEB   # Debian/Ubuntu
-./mvnw -Pdist package -Djpackage.type=MSI   # Windows (WiX requis)
-./mvnw -Pdist package -Djpackage.type=DMG   # macOS
+./scripts/gates.sh package
+./scripts/smoke-package.sh --skip-build
 ```
 
-La CI publie une archive par systeme (Linux, Windows, macOS) sur chaque tag `v*`.
+Commandes Windows/macOS et limites : [`docs/smoke-packages.md`](docs/smoke-packages.md).
+
+Les artefacts sont **non signes par defaut**. Les hooks de signature Windows
+(`signtool`) et macOS (`codesign`, `notarytool`) sont documentes dans
+[`docs/versioning.md`](docs/versioning.md) et ne s'activent qu'avec les variables et
+secrets de depot. La CI publie DEB, MSI, DMG, images applicatives, `SHA256SUMS` et le
+manifeste `mise-a-jour.properties` sur chaque tag `v*` ; la procedure complete est dans
+[`docs/release-runbook.md`](docs/release-runbook.md).
 
 ## Structure
 
@@ -223,16 +238,11 @@ employeur 346 350 FCFA (voir `MoteurPaieStandardTest`).
 
 ## Integration continue
 
-GitHub Actions execute `./mvnw verify` sur Linux et Windows a chaque push et pull request
-vers `main`, puis publie les rapports Surefire et JaCoCo. Un workflow hebdomadaire execute
-PIT sur le moteur de paie. Un workflow de release verifie le tag, construit une image
-applicative pour Linux, Windows et macOS, puis publie les archives.
-
-> Le compte GitHub utilisé pour ce depot a actuellement un blocage de facturation qui
-> empeche le demarrage des jobs Actions. La variable `CI_BILLING_BLOCKED=true` fait
-> sauter les jobs au lieu de produire des echecs rouges. Les gates locaux
-> (`./scripts/gates.sh`) sont la source de verite jusqu'a resolution. Pour reactiver :
-> `gh variable set CI_BILLING_BLOCKED --body false`.
+GitHub Actions execute `./scripts/gates.sh ci` sur Linux a chaque pull request vers
+`main`, et les tests sur Windows et macOS au push sur `main`. Un workflow hebdomadaire
+execute PIT sur le moteur de paie. Un workflow de release verifie le tag, construit les
+installateurs DEB/MSI/DMG, les images applicatives, les checksums et le manifeste de
+mise a jour, puis publie la GitHub Release.
 
 ## Developpement assiste par IA
 

@@ -226,6 +226,20 @@
     -fx-stroke: -cp-surface;
 }
 
+.card-navy .btn-link:focused {
+    -fx-border-color: -cp-focus-on-dark;
+    -fx-border-width: 2px;
+    -fx-border-insets: -3px;
+    -fx-border-radius: 10px;
+}
+
+.step:focused {
+    -fx-border-color: -cp-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: 2px;
+    -fx-border-radius: 10px;
+}
+
 .check-row {
     -fx-min-height: 56px;
     -fx-padding: 8px 0 8px 0;

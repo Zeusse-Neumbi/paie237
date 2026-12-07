@@ -12,7 +12,8 @@ restent la reference d'execution ; la CI les rejoue et bloque la fusion.
 | `PR title` | `.github/workflows/pr-title.yml` | PR | Conventional Commits |
 | `Dependency review` | `.github/workflows/dependency-review.yml` | PR | vulnerabilites hautes |
 | `Mutation testing` | `.github/workflows/mutation.yml` | lundi 03:00, PR calcul, manuel | PIT >= 90 % |
-| `Release` | `.github/workflows/release.yml` | tag `v*`, manuel | jpackage, checksums, attestations |
+| `Release` | `.github/workflows/release.yml` | tag `v*`, manuel | installateurs DEB/MSI/DMG, checksums, manifeste, attestations |
+| `Smoke packages` | `.github/workflows/smoke-packages.yml` | PR (Linux), push `main`, manuel | demarrage des images natives en mode smoke |
 
 Les actions sont epinglees par SHA de commit. Dependabot met a jour les pins
 (`github-actions`) et les dependances Maven chaque semaine.
@@ -99,3 +100,47 @@ gh api -X PUT repos/Zeusse-Neumbi/paie237/branches/main/protection \
 ```
 
 4. Mettre a jour ce document et `docs/gates.md`.
+
+## 8. Release, installateurs et signature
+
+Le workflow `release.yml` ne tourne pas sur les PR : il part d'un tag `v*` ou d'un
+declenchement manuel. Il construit, par systeme :
+
+| Job | Sortie |
+|---|---|
+| `Paquet (ubuntu-latest)` | `paie237-linux.deb`, `paie237-linux-app.tar.gz` |
+| `Paquet (windows-latest)` | `paie237-windows.msi`, `paie237-windows-app.zip` |
+| `Paquet (macos-latest)` | `paie237-macos.dmg`, `paie237-macos-app.tar.gz` |
+
+Chaque job publie un resume de signature. **Par defaut, tous les artefacts sont non
+signes.** Les hooks de signature ne s'activent que si `WINDOWS_SIGNING_ENABLED` ou
+`MACOS_SIGNING_ENABLED` vaut `true` et si les secrets correspondants existent :
+`signtool` + `signtool verify` pour le MSI et `PAIE237.exe`, `codesign --verify`,
+`notarytool`, `stapler` et `spctl` pour l'app et le DMG. Le detail des secrets et des
+commandes d'activation est dans [`versioning.md`](versioning.md#activer-la-signature).
+
+Le job `checksums` genere `SHA256SUMS` et `mise-a-jour.properties`, le manifeste lu par
+`MiseAJourService`, et atteste leur provenance. Le job `release` attache les six
+archives, les checksums et le manifeste a la GitHub Release. Les archives, les checksums
+et le manifeste sont attestes par `actions/attest-build-provenance`.
+
+Le job `package` execute aussi le smoke du lanceur natif avant de signer et d'archiver :
+`./scripts/smoke-package.sh --skip-build` sur Linux et macOS, `Start-Process -Wait` sur
+Windows. Le workflow `smoke-packages.yml` rejoue ce controle sur les PR (Linux) et sur
+`main` (Linux, Windows, macOS). Voir [`smoke-packages.md`](smoke-packages.md).
+
+Limites :
+
+- `./scripts/gates.sh package` ne valide que le DEB et l'image applicative Linux ;
+  Windows et macOS ne sont verifiables que par le workflow de release, sur un tag ou
+  un dispatch manuel.
+- Le smoke des paquets natifs ne teste que le demarrage et le schema SQLite : pas de
+  connexion, pas de paie, pas d'installation MSI/DMG, pas de verification de signature.
+  Voir [`smoke-packages.md`](smoke-packages.md).
+- macOS : le bundle est construit avec `1.MINEUR.CORRECTIF` car `jpackage` refuse un
+  majeur `0`; la version Maven et le manifeste de mise a jour restent en `0.x.y`.
+- Aucun secret de signature n'existe dans le depot : les artefacts publies resteront
+  non signes tant que les variables et secrets ne sont pas configures.
+- Le manifeste de mise a jour est servi en HTTPS et atteste par GitHub Actions, mais
+  n'est pas signe par une cle du projet ; voir la limite documentee dans
+  `versioning.md`.

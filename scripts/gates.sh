@@ -27,9 +27,10 @@ Gates:
   version       Coherence version Maven, CHANGELOG, tag
   mutation      PIT moteur + cycle de vie periode (profil mutation)
   package       Image jpackage de l'OS courant
+  smoke         Paquet de l'OS courant : lanceur en mode smoke, base temporaire
   fast          compile + format + tests + architecture + coverage
   ci            fast + forbidden + dependencies + version
-  all           ci + mutation + package
+  all           ci + mutation + package + smoke
   list          Affiche la matrice des gates
   help          Cette aide
 
@@ -52,10 +53,11 @@ forbidden     Bytecode principal contre les APIs interdites            ./mvnw -B
 dependencies  Dependances declarees/utilisees                          ./mvnw -B -ntp clean compile dependency:analyze-only
 version       Version Maven + CHANGELOG + tag                          ./scripts/check-version.sh
 mutation      domain.calculation + PeriodePaieService, seuil 90 %      ./mvnw -B -ntp -Pmutation clean verify
-package       Image applicative de l'OS courant                        ./mvnw -B -ntp -Pdist clean -DskipTests package
+package       Installateur + image applicative de l'OS courant      ./mvnw -B -ntp -Pdist clean -DskipTests package
+smoke         Lanceur du paquet, base temporaire, schema verifie    ./scripts/smoke-package.sh
 fast          compile + format + tests + architecture + coverage       (aggregat)
 ci            fast + forbidden + dependencies + version                (aggregat)
-all           ci + mutation + package                                  (aggregat)
+all           ci + mutation + package + smoke                          (aggregat)
 EOF
 }
 
@@ -126,15 +128,34 @@ gate_mutation() {
 }
 
 gate_package() {
-    run_gate "package" "image jpackage de l'OS courant" \
+    run_gate "package" "installateur et image applicative de l'OS courant" \
         ./mvnw -B -ntp -Pdist clean -DskipTests package || return 1
 
-    if ! find target/dist -type f -print -quit 2>/dev/null | grep -q .; then
-        printf 'GATE package: FAIL (aucun artefact dans target/dist)\n'
+    local motif
+    case "$(uname -s)" in
+        Linux*) motif="*.deb" ;;
+        Darwin*) motif="*.dmg" ;;
+        MINGW*|MSYS*|CYGWIN*) motif="*.msi" ;;
+        *) motif="" ;;
+    esac
+
+    if [[ -n "$motif" ]] && ! find target/dist -type f -name "$motif" -print -quit | grep -q .; then
+        printf 'GATE package: FAIL (aucun installateur %s dans target/dist)\n' "$motif"
         FAILED+=("package-artifact")
         return 1
     fi
-    printf 'GATE package: PASS (artefact dans target/dist)\n'
+    if [[ ! -d target/dist/app-image ]]; then
+        printf 'GATE package: FAIL (image applicative absente de target/dist/app-image)\n'
+        FAILED+=("package-artifact")
+        return 1
+    fi
+    printf 'GATE package: PASS (installateur %s + image applicative)\n' "${motif:-non defini}"
+    return 0
+}
+
+gate_smoke() {
+    run_gate "smoke" "lanceur du paquet de l'OS courant en mode smoke, base temporaire" \
+        ./scripts/smoke-package.sh
 }
 
 gate_fast() {
@@ -159,6 +180,7 @@ gate_all() {
     gate_ci || true
     gate_mutation || true
     gate_package || true
+    gate_smoke || true
 }
 
 summary() {
@@ -189,6 +211,7 @@ for gate in "$@"; do
         version) gate_version ;;
         mutation) gate_mutation ;;
         package) gate_package ;;
+        smoke) gate_smoke ;;
         fast) gate_fast ;;
         ci) gate_ci ;;
         all) gate_all ;;
