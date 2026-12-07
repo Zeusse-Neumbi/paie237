@@ -1,5 +1,6 @@
 package cm.paie237.config;
 
+import cm.paie237.application.service.ApercuDocumentService;
 import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
@@ -32,6 +33,7 @@ import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
 import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
+import cm.paie237.infrastructure.document.LecteurApercuDocumentLocal;
 import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
@@ -77,6 +79,7 @@ public final class AppConfig {
     private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
     private final EtatPaieDocumentService etatPaieDocumentService;
+    private final ApercuDocumentService apercuDocumentService;
     private final SauvegardeService sauvegardeService;
     private final AuditService auditService;
 
@@ -142,6 +145,7 @@ public final class AppConfig {
                 generateurEtatPaieExcel,
                 auditService,
                 sessionService);
+        this.apercuDocumentService = new ApercuDocumentService(new LecteurApercuDocumentLocal(), sessionService);
         this.sauvegardeService = new SauvegardeService(
                 new SauvegardeSqlite(database), utilisateurRepository, auditService, sessionService);
     }
@@ -260,6 +264,10 @@ public final class AppConfig {
 
     public EtatPaieDocumentService etatPaieDocumentService() {
         return etatPaieDocumentService;
+    }
+
+    public ApercuDocumentService apercuDocumentService() {
+        return apercuDocumentService;
     }
 
     public SauvegardeService sauvegardeService() {

@@ -9,7 +9,7 @@ public enum Route {
     ELEMENTS("Éléments de paie", IconName.ELEMENTS, false),
     CALCUL("Calcul de la paie", IconName.CALCUL, false),
     ETAT("État des paies", IconName.ETAT, false),
-    FICHES("Fiches de paie", IconName.FICHES, false),
+    FICHES("Fiches de paie", IconName.FICHES, true),
     PARAMETRES("Paramètres", IconName.PARAMETRES, false);
 
     private final String libelle;

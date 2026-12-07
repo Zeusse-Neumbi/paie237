@@ -15,6 +15,11 @@ import cm.paie237.ui.component.IconName;
 import cm.paie237.ui.component.NavItem;
 import cm.paie237.ui.component.PeriodSelector;
 import cm.paie237.ui.component.TopBar;
+import cm.paie237.ui.document.AtelierDocuments;
+import cm.paie237.ui.document.DesktopOuvreurDocument;
+import cm.paie237.ui.document.FileChooserSelecteur;
+import cm.paie237.ui.document.GenerateurDocumentsServices;
+import cm.paie237.ui.document.SelecteurFichier;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -28,6 +33,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -41,6 +47,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,6 +59,7 @@ public final class ShellController {
     private static final Logger LOG = LoggerFactory.getLogger(ShellController.class);
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
     private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
+    private static final String DOCUMENTS_FXML = "/cm/paie237/ui/view/documents.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -258,6 +266,8 @@ public final class ShellController {
                 vue = courante == null ? construireSansPeriode() : chargerTableauDeBord(courante);
             } else if (route == Route.EMPLOYES) {
                 vue = chargerEmployes(courante);
+            } else if (route == Route.FICHES) {
+                vue = chargerDocuments(courante);
             } else {
                 vue = construireEcranAVenir(route);
             }
@@ -293,6 +303,23 @@ public final class ShellController {
                 this::mettreAJourDate,
                 this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
+    }
+
+    private Node chargerDocuments(@Nullable PeriodePaieDto periode) {
+        SelecteurFichier selecteur = new FileChooserSelecteur(this::fenetre);
+        AtelierDocuments atelier = new AtelierDocuments(
+                config.paieService()::bulletinsPeriode,
+                new GenerateurDocumentsServices(config.bulletinDocumentService(), config.etatPaieDocumentService()),
+                config.apercuDocumentService(),
+                selecteur,
+                new DesktopOuvreurDocument());
+        DocumentsController controleur = new DocumentsController(session, periode, atelier, this::retourConnexion);
+        return navigation.chargerVue(DOCUMENTS_FXML, controleur);
+    }
+
+    private @Nullable Window fenetre() {
+        Scene scene = racine.getScene();
+        return scene == null ? null : scene.getWindow();
     }
 
     private Node construireSansPeriode() {

@@ -283,7 +283,21 @@ public final class SnapshotApp extends Application {
         if (route == Route.EMPLOYES) {
             return employesPrete();
         }
+        if (route == Route.FICHES) {
+            return documentsPrets();
+        }
         return true;
+    }
+
+    private boolean documentsPrets() {
+        Node contenu = chercher("#contenuBox");
+        Node table = chercher("#tableDocuments");
+        return contenu != null
+                && contenu.isVisible()
+                && contenu.isManaged()
+                && table instanceof TableView<?> vue
+                && !vue.getItems().isEmpty()
+                && chercher(".document-preview-ready") != null;
     }
 
     private boolean employesPrete() {
