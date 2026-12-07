@@ -18,20 +18,22 @@ public final class Banner extends HBox {
     /** Variantes de bandeau. */
     public enum Variante {
         /** Succes. */
-        SUCCES("success", IconName.COCHE_CERCLE),
+        SUCCES("success", IconName.COCHE_CERCLE, "Message de succes"),
         /** Avertissement. */
-        AVERTISSEMENT("warning", IconName.ALERTE_TRIANGLE),
+        AVERTISSEMENT("warning", IconName.ALERTE_TRIANGLE, "Message d'avertissement"),
         /** Erreur. */
-        DANGER("danger", IconName.ALERTE_CERCLE),
+        DANGER("danger", IconName.ALERTE_CERCLE, "Message d'erreur"),
         /** Information. */
-        INFO("info", IconName.INFO);
+        INFO("info", IconName.INFO, "Message d'information");
 
         private final String classe;
         private final IconName icone;
+        private final String description;
 
-        Variante(String classe, IconName icone) {
+        Variante(String classe, IconName icone, String description) {
             this.classe = classe;
             this.icone = icone;
+            this.description = description;
         }
 
         /**
@@ -51,6 +53,15 @@ public final class Banner extends HBox {
         public IconName icone() {
             return icone;
         }
+
+        /**
+         * Description accessible de la variante.
+         *
+         * @return description en francais
+         */
+        public String description() {
+            return description;
+        }
     }
 
     private final Label message;
@@ -67,6 +78,8 @@ public final class Banner extends HBox {
     public Banner(Variante variante, String texte) {
         getStyleClass().addAll("banner", "banner-" + variante.classe());
         setAlignment(Pos.CENTER_LEFT);
+        setAccessibleRoleDescription(variante.description());
+        setAccessibleText(texte);
 
         this.message = new Label(texte);
         this.message.getStyleClass().add("banner-message");
@@ -125,6 +138,7 @@ public final class Banner extends HBox {
      */
     public void setMessage(String texte) {
         message.setText(texte);
+        setAccessibleText(texte);
     }
 
     private void fermer() {

@@ -30,7 +30,7 @@
             </VBox>
 
             <VBox spacing="8">
-                <Label text="Identifiant" styleClass="field-label" labelFor="$loginField"/>
+                <Label fx:id="identifiantLabel" text="Identifiant" styleClass="field-label"/>
                 <TextField fx:id="loginField" styleClass="field" promptText="Votre identifiant"
                            maxWidth="Infinity"/>
             </VBox>

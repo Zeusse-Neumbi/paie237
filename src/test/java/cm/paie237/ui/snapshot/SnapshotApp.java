@@ -456,15 +456,25 @@ public final class SnapshotApp extends Application {
             if (initial == null) {
                 signalerEchecAudit(journal, "aucun focus initial sur la connexion.");
             }
+            String associationIdentifiant = associationLabel(loginScene.getRoot(), "Identifiant");
             journal.append("Libelle « Identifiant » associé : ")
-                    .append(associationLabel(loginScene.getRoot(), "Identifiant"))
+                    .append(associationIdentifiant)
                     .append('\n');
+            if (!associationIdentifiant.endsWith("(PASS)")) {
+                signalerEchecAudit(journal, "le libelle « Identifiant » n'est pas associé au champ.");
+            }
+            String associationMotDePasse = associationLabel(loginScene.getRoot(), "Mot de passe");
             journal.append("Libelle « Mot de passe » associé : ")
-                    .append(associationLabel(loginScene.getRoot(), "Mot de passe"))
+                    .append(associationMotDePasse)
                     .append('\n');
-            journal.append("Champs sans nom accessible : ")
-                    .append(champsSansNom(loginScene.getRoot()))
-                    .append('\n');
+            if (!associationMotDePasse.endsWith("(PASS)")) {
+                signalerEchecAudit(journal, "le libelle « Mot de passe » n'est pas associé au champ.");
+            }
+            String sansNom = champsSansNom(loginScene.getRoot());
+            journal.append("Champs sans nom accessible : ").append(sansNom).append('\n');
+            if (!"aucun".equals(sansNom)) {
+                signalerEchecAudit(journal, "des champs de connexion n'ont pas de nom accessible.");
+            }
             capturerAudit(loginScene, "audit-focus-connexion.png");
             for (int index = 1; index <= 5; index++) {
                 Node avant = loginScene.getFocusOwner();
@@ -536,7 +546,7 @@ public final class SnapshotApp extends Application {
                     .append(decrire(shellScene.getFocusOwner()))
                     .append(" · anneau focused=")
                     .append(anneauFocus(shellScene.getFocusOwner()))
-                    .append(" · anneau orange sur fond orange = 1.00:1 (invisible)\n");
+                    .append(" · anneau navy sur fond orange = 6.30:1\n");
             Optional<Button> inactif = panneAudit("employes")
                     ? Optional.empty()
                     : trouverBouton(shellRacine, bouton -> "Employés".equals(bouton.getAccessibleText()));
@@ -780,6 +790,9 @@ public final class SnapshotApp extends Application {
         journal.append("- VoiceOver (macOS) : indisponible sur cette machine Linux.\n");
         journal.append("- Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.\n");
         journal.append("- Pieges de focus des modales et Ctrl+S : verifies par les controleurs, pas rejoues ici.\n");
+        journal.append("- Annonce automatique des bandeaux : JavaFX 21 n'expose pas de live region ;\n");
+        journal.append("  le bandeau reste jusqu'a fermeture explicite et son texte est expose, mais\n");
+        journal.append("  l'annonce NVDA/VoiceOver n'a pas ete verifiee.\n");
         journal.append("\n5. Verdict\n");
         journal.append("AUDIT_CLAVIER: ").append(echec ? "FAIL" : "PASS").append('\n');
         try {
@@ -796,6 +809,8 @@ public final class SnapshotApp extends Application {
                 new PaireContraste("Texte principal sur surface", "-cp-text", "-cp-surface", 4.5),
                 new PaireContraste("Texte secondaire sur surface", "-cp-muted", "-cp-surface", 4.5),
                 new PaireContraste("Texte secondaire sur page", "-cp-muted", "-cp-page", 4.5),
+                new PaireContraste("Texte secondaire sur surface-alt", "-cp-muted", "-cp-surface-alt", 4.5),
+                new PaireContraste("Texte secondaire sur orange-soft", "-cp-muted", "-cp-orange-soft", 4.5),
                 new PaireContraste("Texte discret sur surface", "-cp-muted-light", "-cp-surface", 4.5),
                 new PaireContraste("Texte de bouton primaire", "-cp-text", "-cp-orange", 4.5),
                 new PaireContraste("Sidebar navy", "-cp-surface", "-cp-navy", 4.5),
@@ -805,9 +820,10 @@ public final class SnapshotApp extends Application {
                 new PaireContraste("Information", "-cp-info", "-cp-info-bg", 4.5),
                 new PaireContraste("Anneau focus sur surface", "-cp-focus", "-cp-surface", 3.0),
                 new PaireContraste("Anneau focus sur page", "-cp-focus", "-cp-page", 3.0),
-                new PaireContraste("Anneau focus sur navy", "-cp-focus", "-cp-navy", 3.0),
-                new PaireContraste("Anneau focus primaire (navy)", "-cp-navy", "-cp-orange", 3.0),
-                new PaireContraste("Bordure de champ sur surface", "-cp-border-strong", "-cp-surface", 3.0));
+                new PaireContraste("Anneau focus sur orange", "-cp-focus", "-cp-orange", 3.0),
+                new PaireContraste("Anneau focus sur navy", "-cp-focus-on-dark", "-cp-navy", 3.0),
+                new PaireContraste("Bordure de champ sur surface", "-cp-border-strong", "-cp-surface", 3.0),
+                new PaireContraste("Bordure de champ sur page", "-cp-border-strong", "-cp-page", 3.0));
         StringBuilder rapport = new StringBuilder();
         rapport.append("4. Audit de contraste WCAG 2.2 AA (valeurs lues dans tokens.css)\n");
         rapport.append("Seuils : texte 4.5:1, composants et focus 3:1.\n\n");
@@ -839,6 +855,7 @@ public final class SnapshotApp extends Application {
                     verdict,
                     paire.seuil()));
             if (!"PASS".equals(verdict)) {
+                echec = true;
                 ecarts.add(String.format(
                         Locale.FRANCE,
                         "- %s : %s / %s = %.2f:1 < %.1f:1.",
@@ -856,7 +873,7 @@ public final class SnapshotApp extends Application {
         } else {
             ecarts.forEach(ecart -> rapport.append(ecart).append('\n'));
         }
-        rapport.append("Correctifs a arbitrer hors #61 : voir #87.\n");
+        rapport.append("Seuils rejoues a chaque campagne ; un FAIL fait echouer le harnais (#87).\n");
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-contraste.txt"), rapport.toString());
         } catch (IOException ex) {
