@@ -51,8 +51,10 @@ acteur est relu en base dans la transaction.
 Effets :
 
 - un changement de role, une desactivation ou une reinitialisation invalident les
-  sessions ouvertes du compte cible ;
-- reactiver un compte ne restaure pas l'ancienne session : il faut se reconnecter ;
+  sessions ouvertes du compte cible tant que le role, l'activation ou le hash ne
+  redeviennent pas identiques a ceux de l'ouverture ;
+- une reactivation avec le meme hash et le meme role peut donc rendre valide une session
+  non expiree : pour une revocation definitive, reinitialiser le mot de passe ;
 - le dernier administrateur actif ne peut etre ni desactive ni retrograde ; l'erreur est
   « Impossible de retirer le dernier administrateur actif. » ;
 - une operation refusee pour role insuffisant, session expiree, compte desactive ou

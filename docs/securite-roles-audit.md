@@ -55,8 +55,10 @@ Regles communes :
   base doit rester identique a celui de l'ouverture.
 - Une reinitialisation de mot de passe invalide toutes les sessions du compte cible :
   le hash en base doit rester identique a celui de l'ouverture.
-- Une desactivation invalide immediatement la session ; la reactivation ne la rend pas
-  valide pour autant, il faut se reconnecter.
+- Une desactivation invalide la session tant que le compte reste desactive. Une
+  reactivation avec le meme hash et le meme role peut rendre une session non expiree de
+  nouveau valide : pour une revocation definitive, reinitialiser le mot de passe (ou
+  attendre l'expiration). Voir les risques residuels en section 7.
 - Le dernier administrateur actif ne peut etre ni desactive ni retrograde. La garde est
   une mise a jour conditionnelle atomique (`BEGIN IMMEDIATE`), pas un simple comptage
   applicatif.
@@ -219,6 +221,11 @@ contient les donnees de paie et les hashes de mots de passe.
 - **Lectures non auditees** : la consultation de l'audit, les listes et les dossiers ne
   creent pas d'entree ; seules les mutations et les evenements d'authentification sont
   traces.
+- **Reactivation d'une session non expiree** : la validite d'une session repose sur
+  l'etat courant du compte (activation, hash, role). Desactiver un compte invalide sa
+  session, mais le reactiver avec le meme hash et le meme role rend de nouveau valide
+  une session qui n'a pas encore expire. Pour une revocation definitive, reinitialiser
+  le mot de passe, qui change le hash et invalide toutes les sessions du compte.
 - **Pas de MFA ni de limitation par IP** : la protection contre le vol de mot de passe
   repose sur la politique, le verrouillage 5 echecs / 15 minutes et la revocation de
   session. Le verrouillage peut etre exploite pour generer un deni de service temporaire.
