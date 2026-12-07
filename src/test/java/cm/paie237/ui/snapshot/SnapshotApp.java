@@ -10,6 +10,8 @@ import cm.paie237.ui.theme.Theme;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -17,12 +19,16 @@ import java.time.ZoneId;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -41,6 +47,7 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.util.Duration;
 import javax.imageio.ImageIO;
 import org.jspecify.annotations.Nullable;
@@ -62,6 +69,9 @@ public final class SnapshotApp extends Application {
 
     private static final String SHELL_FXML = "/cm/paie237/ui/view/shell.fxml";
     private static final String LOGIN_FXML = "/cm/paie237/ui/view/login.fxml";
+    private static final String TOKENS_CSS = "/cm/paie237/ui/theme/tokens.css";
+    private static final Pattern TOKEN_COULEUR =
+            Pattern.compile("(?m)^\\s*(-cp-[a-z0-9-]+):\\s*(#[0-9A-Fa-f]{6})\\s*;");
     private static final String ADMIN = "Admin@237!2026";
     private static final String COMPTABLE = "Comptable@237!2026";
     private static final int DELAI_ENTRE_ESSAIS_MS = 100;
@@ -94,12 +104,33 @@ public final class SnapshotApp extends Application {
      * @param args {@code --sortie=<dossier>} et {@code --base=<fichier.db>} optionnels
      */
     public static void main(String[] args) {
+        Thread.setDefaultUncaughtExceptionHandler((thread, erreur) -> {
+            erreur.printStackTrace();
+            System.err.println("SNAPSHOTS_PARTIELS");
+            System.exit(1);
+        });
         launch(args);
     }
 
     @Override
     public void start(Stage stage) {
         this.stage = stage;
+        // La fenetre n'est montree que pour l'audit clavier. Sans decorations, sa
+        // taille est exactement celle de la scene : les captures d'audit restent en
+        // 1280x800, quel que soit le gestionnaire de fenetres.
+        stage.initStyle(StageStyle.UNDECORATED);
+        stage.setResizable(false);
+        try {
+            demarrer(stage);
+        } catch (RuntimeException ex) {
+            ex.printStackTrace();
+            System.err.println("SNAPSHOTS_PARTIELS");
+            Platform.exit();
+            System.exit(1);
+        }
+    }
+
+    private void demarrer(Stage stage) {
         String sortie = argument("--sortie=", "target/ui-snapshots");
         String base = argument("--base=", sortie + "/demo/demo.db");
         dossierSortie = new File(sortie);
@@ -360,8 +391,17 @@ public final class SnapshotApp extends Application {
     private void terminer() {
         config.fermer();
         stage.close();
-        System.out.println(echec ? "SNAPSHOTS_PARTIELS" : "SNAPSHOTS_OK");
+        if (echec) {
+            System.out.println("SNAPSHOTS_PARTIELS");
+            System.out.flush();
+            Platform.exit();
+            System.exit(1);
+            return;
+        }
+        System.out.println("SNAPSHOTS_OK");
+        System.out.flush();
         Platform.exit();
+        System.exit(0);
     }
 
     // ------------------------------------------------------------------------
@@ -383,8 +423,13 @@ public final class SnapshotApp extends Application {
         Scene loginScene = new Scene(loginRacine, 1280, 800);
         Theme.appliquer(loginScene);
         stage.setScene(loginScene);
+        stage.setWidth(1280);
+        stage.setHeight(800);
         stage.show();
-        stage.sizeToScene();
+        stage.setWidth(1280);
+        stage.setHeight(800);
+        stage.setX(0);
+        stage.setY(0);
         stage.requestFocus();
         StringBuilder journal = new StringBuilder();
         journal.append("PAIE 237 - audit clavier, focus et tailles\n");
@@ -446,8 +491,11 @@ public final class SnapshotApp extends Application {
         Scene shellScene = new Scene(shellRacine, 1280, 800);
         Theme.appliquer(shellScene);
         stage.setScene(shellScene);
+        stage.setWidth(1280);
+        stage.setHeight(800);
         stage.show();
-        stage.sizeToScene();
+        stage.setWidth(1280);
+        stage.setHeight(800);
         stage.requestFocus();
         racine = shellRacine;
         scene = shellScene;
@@ -647,13 +695,20 @@ public final class SnapshotApp extends Application {
         actuelle.applyCss();
         actuelle.layout();
         WritableImage image = sceneAudit.snapshot(null);
+        int largeur = (int) Math.round(image.getWidth());
+        int hauteur = (int) Math.round(image.getHeight());
+        if (largeur != 1280 || hauteur != 800) {
+            echec = true;
+            throw new IllegalStateException(
+                    "Capture d'audit " + nom + " en " + largeur + "x" + hauteur + " au lieu de 1280x800.");
+        }
         ecrirePng(image, new File(dossierSortie, nom));
     }
 
     private void ecrireAuditClavier(StringBuilder journal) {
         journal.append("\n3. Tailles et equivalents de zoom\n");
-        journal.append("1440x1024 : 9 captures reelles, scene forcee, dimensions verifiees.\n");
-        journal.append("1280x800  : 9 captures reelles, taille de repli exigee par le contrat.\n");
+        journal.append("1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.\n");
+        journal.append("1280x800  : 9 captures produites, taille de repli exigee par le contrat.\n");
         journal.append("Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,\n");
         journal.append("150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.\n");
         journal.append("Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.\n");
@@ -671,54 +726,93 @@ public final class SnapshotApp extends Application {
     }
 
     private void ecrireAuditContraste() {
+        Map<String, String> tokens = lireTokens();
         List<PaireContraste> paires = List.of(
-                new PaireContraste("Texte principal sur surface", "#0B2447", "#FFFFFF", 4.5),
-                new PaireContraste("Texte secondaire sur surface", "#64748B", "#FFFFFF", 4.5),
-                new PaireContraste("Texte secondaire sur page", "#64748B", "#F5F7FB", 4.5),
-                new PaireContraste("Texte discret sur surface", "#94A3B8", "#FFFFFF", 4.5),
-                new PaireContraste("Texte de bouton primaire", "#0B2447", "#F28C28", 4.5),
-                new PaireContraste("Sidebar navy", "#FFFFFF", "#0B2447", 4.5),
-                new PaireContraste("Succes", "#15803D", "#F0FDF4", 4.5),
-                new PaireContraste("Danger", "#B91C1C", "#FEF2F2", 4.5),
-                new PaireContraste("Avertissement", "#8B6121", "#FFF7E8", 4.5),
-                new PaireContraste("Information", "#1D4ED8", "#EFF6FF", 4.5),
-                new PaireContraste("Anneau focus sur surface", "#F28C28", "#FFFFFF", 3.0),
-                new PaireContraste("Anneau focus sur page", "#F28C28", "#F5F7FB", 3.0),
-                new PaireContraste("Anneau focus sur navy", "#F28C28", "#0B2447", 3.0),
-                new PaireContraste("Anneau focus primaire (navy)", "#0B2447", "#F28C28", 3.0),
-                new PaireContraste("Bordure de champ sur surface", "#CAD7E8", "#FFFFFF", 3.0));
+                new PaireContraste("Texte principal sur surface", "-cp-text", "-cp-surface", 4.5),
+                new PaireContraste("Texte secondaire sur surface", "-cp-muted", "-cp-surface", 4.5),
+                new PaireContraste("Texte secondaire sur page", "-cp-muted", "-cp-page", 4.5),
+                new PaireContraste("Texte discret sur surface", "-cp-muted-light", "-cp-surface", 4.5),
+                new PaireContraste("Texte de bouton primaire", "-cp-text", "-cp-orange", 4.5),
+                new PaireContraste("Sidebar navy", "-cp-surface", "-cp-navy", 4.5),
+                new PaireContraste("Succes", "-cp-success", "-cp-success-bg", 4.5),
+                new PaireContraste("Danger", "-cp-danger", "-cp-danger-bg", 4.5),
+                new PaireContraste("Avertissement", "-cp-warning", "-cp-warning-bg", 4.5),
+                new PaireContraste("Information", "-cp-info", "-cp-info-bg", 4.5),
+                new PaireContraste("Anneau focus sur surface", "-cp-focus", "-cp-surface", 3.0),
+                new PaireContraste("Anneau focus sur page", "-cp-focus", "-cp-page", 3.0),
+                new PaireContraste("Anneau focus sur navy", "-cp-focus", "-cp-navy", 3.0),
+                new PaireContraste("Anneau focus primaire (navy)", "-cp-navy", "-cp-orange", 3.0),
+                new PaireContraste("Bordure de champ sur surface", "-cp-border-strong", "-cp-surface", 3.0));
         StringBuilder rapport = new StringBuilder();
-        rapport.append("4. Audit de contraste WCAG 2.2 AA (execute sur les tokens)\n");
+        rapport.append("4. Audit de contraste WCAG 2.2 AA (valeurs lues dans tokens.css)\n");
         rapport.append("Seuils : texte 4.5:1, composants et focus 3:1.\n\n");
         rapport.append(String.format(
                 Locale.FRANCE, "%-36s %-10s %-10s %-8s %s%n", "COMBINAISON", "AVANT", "ARRIERE", "RATIO", "VERDICT"));
+        List<String> ecarts = new ArrayList<>();
         for (PaireContraste paire : paires) {
-            double ratio = contraste(paire.avant(), paire.arriere());
+            String avant = tokens.get(paire.avantToken());
+            String arriere = tokens.get(paire.arriereToken());
+            if (avant == null || arriere == null) {
+                echec = true;
+                rapport.append(String.format(
+                        Locale.FRANCE,
+                        "%-36s TOKEN INTROUVABLE (%s / %s)%n",
+                        paire.nom(),
+                        paire.avantToken(),
+                        paire.arriereToken()));
+                continue;
+            }
+            double ratio = contraste(avant, arriere);
             String verdict = ratio + 1e-9 >= paire.seuil() ? "PASS" : "FAIL";
             rapport.append(String.format(
                     Locale.FRANCE,
                     "%-36s %-10s %-10s %-8.2f %s (seuil %.1f)%n",
                     paire.nom(),
-                    paire.avant(),
-                    paire.arriere(),
+                    avant,
+                    arriere,
                     ratio,
                     verdict,
                     paire.seuil()));
+            if (!"PASS".equals(verdict)) {
+                ecarts.add(String.format(
+                        Locale.FRANCE,
+                        "- %s : %s / %s = %.2f:1 < %.1f:1.",
+                        paire.nom(),
+                        avant,
+                        arriere,
+                        ratio,
+                        paire.seuil()));
+            }
         }
         rapport.append('\n');
         rapport.append("Ecarts constates :\n");
-        rapport.append("- Texte secondaire #64748B sur page #F5F7FB : 4.44 < 4.5 (AA).\n");
-        rapport.append("- Texte discret #94A3B8 sur surface #FFFFFF : 2.56 < 4.5 (AA).\n");
-        rapport.append("- Anneau focus orange #F28C28 sur surface/page : 2.45/2.29 < 3.0.\n");
-        rapport.append("- Bordure de champ #CAD7E8 sur surface : 1.46 < 3.0.\n");
-        rapport.append("Les anneaux navy sur orange et orange sur navy passent (6.30).\n");
-        rapport.append("Correctifs a arbitrer hors #61 : voir les issues de contraste ouvertes.\n");
+        if (ecarts.isEmpty()) {
+            rapport.append("- Aucun.\n");
+        } else {
+            ecarts.forEach(ecart -> rapport.append(ecart).append('\n'));
+        }
+        rapport.append("Correctifs a arbitrer hors #61 : voir #87.\n");
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-contraste.txt"), rapport.toString());
         } catch (IOException ex) {
             echec = true;
             System.err.println("[snapshots] ecriture de l'audit contraste impossible : " + ex.getMessage());
         }
+    }
+
+    private Map<String, String> lireTokens() {
+        Map<String, String> tokens = new HashMap<>();
+        try (InputStream flux = Theme.ressource(TOKENS_CSS).openStream()) {
+            String css = new String(flux.readAllBytes(), StandardCharsets.UTF_8);
+            Matcher matcher = TOKEN_COULEUR.matcher(css);
+            while (matcher.find()) {
+                tokens.put(matcher.group(1), matcher.group(2));
+            }
+        } catch (IOException ex) {
+            echec = true;
+            System.err.println("[snapshots] lecture de tokens.css impossible : " + ex.getMessage());
+        }
+        return tokens;
     }
 
     /** Ratio de contraste WCAG entre deux couleurs hexadecimale {@code #RRGGBB}. */
@@ -741,7 +835,7 @@ public final class SnapshotApp extends Application {
         return canal <= 0.03928 ? canal / 12.92 : Math.pow((canal + 0.055) / 1.055, 2.4);
     }
 
-    private record PaireContraste(String nom, String avant, String arriere, double seuil) {}
+    private record PaireContraste(String nom, String avantToken, String arriereToken, double seuil) {}
 
     private static Optional<Button> trouverBouton(@Nullable Node depart, Predicate<Button> filtre) {
         if (depart == null) {

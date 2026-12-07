@@ -3,9 +3,14 @@
 # PAIE 237 - captures des vrais ecrans, planche contact et rapport de fidelite.
 #
 # Le harnais JavaFX (SnapshotApp) charge les vrais FXML et controleurs sur une base
-# de demonstration temporaire. La fenetre n'est jamais affichee : la scene est forcee
-# a 1440x1024 puis 1280x800. Les PNG, la planche contact, les diffs ImageMagick et le
-# rapport sont ecrits dans target/ui-snapshots/ (jamais versionne).
+# de demonstration temporaire. Les captures sont forcees a 1440x1024 puis 1280x800.
+# La fenetre n'est montree que pour l'audit clavier, dans une scene 1280x800.
+# Les PNG, planches contact, diffs ImageMagick et rapports sont ecrits dans
+# target/ui-snapshots/ (jamais versionne).
+#
+# Le script est volontairement strict : code de sortie de SnapshotApp, presence de
+# SNAPSHOTS_OK, 18 captures, 2 planches, 9 diffs et 5 fichiers d'audit sont verifies
+# avant d'afficher PASS. Un compare en erreur fait echouer la campagne.
 #
 # Prerequis : un affichage reel (DISPLAY), ImageMagick 6 (convert, montage, compare)
 # et le JDK du projet. Xvfb n'est pas installe : ce harnais n'est pas un prerequis CI.
@@ -18,10 +23,27 @@ cd "$ROOT_DIR"
 SORTIE="target/ui-snapshots"
 BASE="$SORTIE/demo/demo.db"
 REFERENCE="design/reference"
+LOG="$SORTIE/snapshot-app.log"
+ECRANS=(
+    connexion
+    tableau-de-bord
+    employes
+    dossier-employe
+    elements-de-paie
+    calcul-de-la-paie
+    etat-des-paies
+    fiches-de-paie
+    parametres
+)
+TAILLES=(1440x1024 1280x800)
 
 die() {
     printf 'ERREUR: %s\n' "$*" >&2
     exit 1
+}
+
+verifier_fichier() {
+    [[ -s "$1" ]] || die "Fichier manquant ou vide : $1"
 }
 
 [[ -n "${DISPLAY:-}" ]] || die "DISPLAY est vide. Lancer sur un affichage reel (DISPLAY=:0)."
@@ -31,9 +53,10 @@ done
 
 mkdir -p "$SORTIE"
 
-# Repartir d'un dossier propre : aucune capture, planche ou diff perime ne doit
-# pouvoir satisfaire les verifications de dimensions ou de nombre de fichiers.
-rm -f "$SORTIE"/*.png "$SORTIE"/rapport-captures.txt "$SORTIE"/audit-*.txt "$SORTIE"/classpath.txt
+# Repartir d'un dossier propre : aucune capture, planche, diff ou log perime ne
+# doit pouvoir satisfaire les verifications de dimensions ou de nombre de fichiers.
+rm -f "$SORTIE"/*.png "$SORTIE"/rapport-captures.txt "$SORTIE"/audit-*.txt \
+    "$SORTIE"/classpath.txt "$SORTIE"/snapshot-app.log
 
 # #83 ajoute un verrou <base>.lock : le retirer avec les fichiers SQLite annexes.
 nettoyer_base() {
@@ -64,36 +87,41 @@ CLASSPATH="$(
 )"
 
 printf '=== Captures JavaFX (1440x1024 et 1280x800) ===\n'
+statut_java=0
 java -Dfile.encoding=UTF-8 \
     --module-path "$JFX_MODULE_PATH" \
     --add-modules javafx.controls,javafx.fxml \
     -cp "target/classes:target/test-classes:$CLASSPATH" \
     cm.paie237.ui.snapshot.SnapshotApp \
-    --sortie="$SORTIE" --base="$BASE"
+    --sortie="$SORTIE" --base="$BASE" 2>&1 | tee "$LOG" || statut_java=$?
+if ((statut_java != 0)); then
+    die "SnapshotApp a echoue (exit $statut_java). Voir $LOG."
+fi
+grep -qx 'SNAPSHOTS_OK' "$LOG" || die "SnapshotApp n'a pas signale SNAPSHOTS_OK. Voir $LOG."
 
 # Le harnais doit produire exactement les dimensions annoncees, sans dependre du WM.
-for taille in 1440x1024 1280x800; do
-    for capture in "$SORTIE"/*-"$taille".png; do
-        [[ -e "$capture" ]] || die "Aucune capture $taille."
+for ecran in "${ECRANS[@]}"; do
+    for taille in "${TAILLES[@]}"; do
+        capture="$SORTIE/$ecran-$taille.png"
+        verifier_fichier "$capture"
         dimensions="$(identify -format '%wx%h' "$capture")"
         [[ "$dimensions" == "$taille" ]] || die "$capture fait $dimensions au lieu de $taille."
     done
 done
-[[ "$(find "$SORTIE" -maxdepth 1 -name '*-1440x1024.png' | wc -l)" -eq 9 ]] \
-    || die "9 captures 1440x1024 attendues."
-[[ "$(find "$SORTIE" -maxdepth 1 -name '*-1280x800.png' | wc -l)" -eq 9 ]] \
-    || die "9 captures 1280x800 attendues."
 
 printf '=== Planches contact ===\n'
-for taille in 1440x1024 1280x800; do
+for taille in "${TAILLES[@]}"; do
     args=()
-    for capture in $(find "$SORTIE" -maxdepth 1 -name "*-$taille.png" | sort); do
+    while IFS= read -r capture; do
         args+=(-label "$(basename "$capture")" "$capture")
-    done
+    done < <(find "$SORTIE" -maxdepth 1 -name "*-$taille.png" -print | sort)
+    (( ${#args[@]} > 0 )) || die "Aucune capture pour la planche $taille."
+    planche="$SORTIE/planche-contact-$taille.png"
     montage "${args[@]}" \
         -tile 3x -geometry 480x341+12+12 \
         -background '#0B2447' -fill '#FFFFFF' -pointsize 18 -depth 8 \
-        "$SORTIE/planche-contact-$taille.png"
+        "$planche"
+    verifier_fichier "$planche"
 done
 
 printf '=== Diffs RMSE contre design/reference ===\n'
@@ -121,24 +149,33 @@ declare -A STATUTS=(
 )
 
 lignes_diff=()
-for ecran in connexion tableau-de-bord employes dossier-employe elements-de-paie \
-    calcul-de-la-paie etat-des-paies fiches-de-paie parametres; do
+for ecran in "${ECRANS[@]}"; do
     reference="$REFERENCE/${REFERENCES[$ecran]}"
     capture="$SORTIE/$ecran-1440x1024.png"
     diff="$SORTIE/diff-$ecran.png"
-    [[ -f "$reference" ]] || die "Reference absente : $reference"
+    verifier_fichier "$reference"
     metric_file="$(mktemp)"
-    compare -metric RMSE "$capture" "$reference" "$diff" 2> "$metric_file" || true
+    code_compare=0
+    LC_ALL=C compare -metric RMSE "$capture" "$reference" "$diff" 2> "$metric_file" || code_compare=$?
+    # compare retourne 0 (identiques) ou 1 (difference) ; 2+ est une erreur reelle.
+    if ((code_compare > 1)); then
+        rm -f "$metric_file"
+        die "compare a echoue pour $ecran (exit $code_compare)."
+    fi
     metrique="$(cat "$metric_file")"
     rm -f "$metric_file"
+    verifier_fichier "$diff"
+    [[ "$metrique" =~ ^[0-9]+([.][0-9]+)?[[:space:]]+\([0-9.]+\)$ ]] \
+        || die "Metrique RMSE illisible pour $ecran : '$metrique'."
     absolu="${metrique%% (*}"
     normalise="$(sed -n 's/.*(\(.*\))/\1/p' <<< "$metrique")"
-    [[ -n "$normalise" ]] || normalise="0"
     pourcentage="$(awk -v n="$normalise" 'BEGIN { printf "%.2f", n * 100 }')"
     lignes_diff+=("$ecran|${STATUTS[$ecran]}|${REFERENCES[$ecran]}|$absolu|$normalise|$pourcentage")
 done
 
 printf '=== Rapport ===\n'
+verifier_fichier "$SORTIE/audit-contraste.txt"
+verifier_fichier "$SORTIE/audit-clavier.txt"
 RAPPORT="$SORTIE/rapport-captures.txt"
 {
     echo "PAIE 237 - rapport de captures et de fidelite"
@@ -154,8 +191,7 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "Les captures 1280x800 n'ont pas de reference : design/reference est en 1440x1024."
     echo
     printf '%-22s %-20s %s\n' "ECRAN" "STATUT" "FICHIERS"
-    for ecran in connexion tableau-de-bord employes dossier-employe elements-de-paie \
-        calcul-de-la-paie etat-des-paies fiches-de-paie parametres; do
+    for ecran in "${ECRANS[@]}"; do
         printf '%-22s %-20s %s\n' "$ecran" "${STATUTS[$ecran]}" "$ecran-{1440x1024,1280x800}.png"
     done
     echo
@@ -182,21 +218,30 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "- Aucune fidelite n'est revendiquee pour ces cinq routes : le placeholder est"
     echo "  la preuve du perimetre reellement livre."
     echo
-    if [[ -f "$SORTIE/audit-contraste.txt" ]]; then
-        cat "$SORTIE/audit-contraste.txt"
-    else
-        echo "4. Audit de contraste : non execute (audit-contraste.txt absent)."
-    fi
+    cat "$SORTIE/audit-contraste.txt"
     echo
     echo "5. Fichiers generes (non versionnes)"
     echo "-------------------------------------"
     echo "- 18 captures PNG"
     echo "- planche-contact-1440x1024.png et planche-contact-1280x800.png"
     echo "- 9 diffs PNG nommes diff-<ecran>.png"
-    echo "- rapport-captures.txt (ce fichier), classpath.txt, demo/demo.db"
+    echo "- audit-contraste.txt, audit-clavier.txt, audit-focus-*.png"
+    echo "- rapport-captures.txt (ce fichier), snapshot-app.log"
 } > "$RAPPORT"
 
-# Le fichier de classpath n'est pas une preuve de fidelite.
+# Preuves d'audit : toutes doivent exister, et les captures de focus doivent etre
+# exactement en 1280x800 comme annonce dans les documents.
+verifier_fichier "$RAPPORT"
+for image in audit-focus-connexion.png audit-focus-navigation.png audit-focus-nav-actif.png; do
+    verifier_fichier "$SORTIE/$image"
+    dimensions="$(identify -format '%wx%h' "$SORTIE/$image")"
+    [[ "$dimensions" == "1280x800" ]] || die "$SORTIE/$image fait $dimensions au lieu de 1280x800."
+done
+for ecran in "${ECRANS[@]}"; do
+    verifier_fichier "$SORTIE/diff-$ecran.png"
+done
+
+# Le fichier de classpath et la base ne sont pas des preuves de fidelite.
 rm -f "$SORTIE/classpath.txt"
 nettoyer_base
 

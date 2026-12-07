@@ -43,14 +43,20 @@ Le script :
 3. lance `cm.paie237.ui.snapshot.SnapshotApp` avec les vrais FXML et
    controleurs (`Navigation`, `LoginController`, `ShellController`) sur une base
    temporaire : 42 employes, 42 contrats, 6 periodes, 234 bulletins ;
-4. force la `Scene` a 1440x1024 puis 1280x800, sans jamais dimensionner la
-   fenetre ni dependre du gestionnaire de fenetres ;
+4. force la `Scene` a 1440x1024 puis 1280x800 pour les captures, sans jamais
+   dimensionner la fenetre ni dependre du gestionnaire de fenetres ; l'audit
+   clavier utilise une fenetre non decoree de 1280x800, jamais redimensionnee ;
 5. capture la scene apres `applyCss()` et `layout()`, puis verifie chaque PNG
    avec `identify` ;
 6. produit deux planches contact et les diffs RMSE avec ImageMagick 6
    (`convert`, `montage`, `compare`, jamais `magick`) ;
-7. execute l'audit de contraste, l'audit clavier/focus et les controles de
-   taille, puis ecrit `target/ui-snapshots/rapport-captures.txt`.
+7. execute l'audit de contraste en lisant les valeurs dans `tokens.css`, puis
+   l'audit clavier/focus et les controles de taille, et ecrit
+   `target/ui-snapshots/rapport-captures.txt` ;
+8. echoue si `SnapshotApp` ne rend pas `SNAPSHOTS_OK`, si une capture, une
+   planche, un diff ou un fichier d'audit manque, ou si `compare` retourne une
+   erreur (code > 1). Un PNG de secours produit apres un timeout ne peut donc
+   jamais donner un faux `PASS`.
 
 Les sorties sont non versionnees :
 

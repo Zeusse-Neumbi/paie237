@@ -141,10 +141,10 @@ JavaFX 21.0.13.1, ImageMagick 6.9.12.
 
 Preuves dans `target/ui-snapshots/` :
 
-- `audit-contraste.txt` : calcul WCAG sur les tokens ;
+- `audit-contraste.txt` : calcul WCAG, valeurs lues dans `tokens.css` ;
 - `audit-clavier.txt` : ordre de tabulation, activation, Echap, F5 ;
 - `audit-focus-connexion.png`, `audit-focus-navigation.png`,
-  `audit-focus-nav-actif.png` : focus visible ;
+  `audit-focus-nav-actif.png` : focus visible, chacun exactement en 1280x800 ;
 - 18 captures 1440x1024 et 1280x800, dimensions verifiees ;
 - deux planches contact et neuf diffs RMSE.
 
@@ -200,8 +200,8 @@ Les correctifs sont hors #61 et suivis dans **#87**.
 
 ### 10.3 Tailles et zoom (execute)
 
-- 1440x1024 : 9 captures reelles, scene forcee, dimensions verifiees.
-- 1280x800 : 9 captures reelles, taille de repli exigee par le contrat.
+- 1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.
+- 1280x800 : 9 captures produites, taille de repli exigee par le contrat.
 - Aucune barre horizontale sur le shell ; les tableaux et le contenu defilent
   verticalement.
 - Le viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000, 150 %
