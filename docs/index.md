@@ -12,6 +12,7 @@ Point d'entree pour les developpeurs et les agents.
 | [CI](ci.md) | Workflows, checks requis, protection de main, tags et hooks. |
 | [UI/UX](ui/README.md) | Contrat de design, tokens, ecrans, UX, accessibilite, fidelite. |
 | [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
+| [Runbook release](release-runbook.md) | Installateurs, signature, verification et manifeste de mise a jour. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
 | [Contribution](../CONTRIBUTING.md) | Branches, commits, verification, revue. |

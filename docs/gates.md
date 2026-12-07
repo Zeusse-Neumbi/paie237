@@ -17,7 +17,7 @@ d'echec, ce qui permet a un agent de s'arreter et de corriger.
 | `dependencies` | `./scripts/gates.sh dependencies` | Dependances declarees/utilisees | Aucun probleme |
 | `version` | `./scripts/gates.sh version` | `pom.xml`, `CHANGELOG.md`, tag | Version SNAPSHOT sur main, release sur `release/*`, tag coherent |
 | `mutation` | `./scripts/gates.sh mutation` | `domain.calculation` et `application.service.PeriodePaieService` | Score PIT >= 90 % |
-| `package` | `./scripts/gates.sh package` | Image jpackage de l'OS courant | `target/dist/` contient un artefact |
+| `package` | `./scripts/gates.sh package` | Installateur et image applicative de l'OS courant | Installateur attendu + `target/dist/app-image/` presents |
 
 ## Agrégats
 
