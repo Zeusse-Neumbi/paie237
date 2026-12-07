@@ -137,6 +137,9 @@ Limites :
 - Le smoke des paquets natifs ne teste que le demarrage et le schema SQLite : pas de
   connexion, pas de paie, pas d'installation MSI/DMG, pas de verification de signature.
   Voir [`smoke-packages.md`](smoke-packages.md).
+- macOS : `jpackage` refuse une version majeure `0` pour le DMG. Le smoke construit
+  l'image applicative ; le DMG de release est bloque tant que la version majeure vaut
+  `0`.
 - Aucun secret de signature n'existe dans le depot : les artefacts publies resteront
   non signes tant que les variables et secrets ne sont pas configures.
 - Le manifeste de mise a jour est servi en HTTPS et atteste par GitHub Actions, mais
