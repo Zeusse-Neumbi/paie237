@@ -33,6 +33,11 @@ aucun SQL, aucune entite de persistance.
 PAIE237_DB=/tmp/paie237-ui.db PAIE237_DEMO=true ./mvnw javafx:run
 ```
 
+Le parcours complet creation -> modification -> changement de contrat -> archivage est
+couvert sans JavaFX par `EmployeContratScenarioTest`. La recette
+[scenario-employe-contrat.md](scenario-employe-contrat.md) detaille les donnees,
+la piste d'audit attendue et les valeurs de reference a preserver.
+
 ## 5. Verifier
 
 ```bash
