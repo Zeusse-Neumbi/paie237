@@ -52,7 +52,7 @@ forbidden     Bytecode principal contre les APIs interdites            ./mvnw -B
 dependencies  Dependances declarees/utilisees                          ./mvnw -B -ntp clean compile dependency:analyze-only
 version       Version Maven + CHANGELOG + tag                          ./scripts/check-version.sh
 mutation      domain.calculation + PeriodePaieService, seuil 90 %      ./mvnw -B -ntp -Pmutation clean verify
-package       Image applicative de l'OS courant                        ./mvnw -B -ntp -Pdist clean -DskipTests package
+package       Installateur + image applicative de l'OS courant      ./mvnw -B -ntp -Pdist clean -DskipTests package
 fast          compile + format + tests + architecture + coverage       (aggregat)
 ci            fast + forbidden + dependencies + version                (aggregat)
 all           ci + mutation + package                                  (aggregat)
@@ -126,15 +126,29 @@ gate_mutation() {
 }
 
 gate_package() {
-    run_gate "package" "image jpackage de l'OS courant" \
+    run_gate "package" "installateur et image applicative de l'OS courant" \
         ./mvnw -B -ntp -Pdist clean -DskipTests package || return 1
 
-    if ! find target/dist -type f -print -quit 2>/dev/null | grep -q .; then
-        printf 'GATE package: FAIL (aucun artefact dans target/dist)\n'
+    local motif
+    case "$(uname -s)" in
+        Linux*) motif="*.deb" ;;
+        Darwin*) motif="*.dmg" ;;
+        MINGW*|MSYS*|CYGWIN*) motif="*.msi" ;;
+        *) motif="" ;;
+    esac
+
+    if [[ -n "$motif" ]] && ! find target/dist -type f -name "$motif" -print -quit | grep -q .; then
+        printf 'GATE package: FAIL (aucun installateur %s dans target/dist)\n' "$motif"
         FAILED+=("package-artifact")
         return 1
     fi
-    printf 'GATE package: PASS (artefact dans target/dist)\n'
+    if [[ ! -d target/dist/app-image ]]; then
+        printf 'GATE package: FAIL (image applicative absente de target/dist/app-image)\n'
+        FAILED+=("package-artifact")
+        return 1
+    fi
+    printf 'GATE package: PASS (installateur %s + image applicative)\n' "${motif:-non defini}"
+    return 0
 }
 
 gate_fast() {

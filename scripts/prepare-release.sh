@@ -89,7 +89,9 @@ cat > /tmp/paie237-release-pr.md <<EOF
 - [x] \`CHANGELOG.md\` contient la section [$VERSION].
 - [ ] Merge via PR.
 - [ ] Apres merge : \`./scripts/tag-release.sh v$VERSION\`.
-- [ ] Verifier la release GitHub et les archives Linux/Windows/macOS.
+- [ ] Verifier la release GitHub : DEB, MSI, DMG, images applicatives, SHA256SUMS,
+      \`mise-a-jour.properties\` et statut de signature (non signe par defaut).
+- [ ] Lire \`docs/release-runbook.md\` pour les verifications et la signature optionnelle.
 
 EOF
 
