@@ -6,6 +6,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
+  (`PRAGMA` invalide, fichier non-SQLite) : sous Windows, le fichier restait verrouille
+  et faisait echouer le nettoyage des bases temporaires, le gate `package` et la release
+  (#101).
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
