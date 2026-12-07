@@ -54,9 +54,11 @@ Le script :
    l'audit clavier/focus et les controles de taille, et ecrit
    `target/ui-snapshots/rapport-captures.txt` ;
 8. echoue si `SnapshotApp` ne rend pas `SNAPSHOTS_OK`, si une capture, une
-   planche, un diff ou un fichier d'audit manque, ou si `compare` retourne une
-   erreur (code > 1). Un PNG de secours produit apres un timeout ne peut donc
-   jamais donner un faux `PASS`.
+   planche, un diff ou un fichier d'audit manque, si `compare` retourne une
+   erreur (code > 1), ou si l'audit clavier ne rend pas `AUDIT_CLAVIER: PASS`.
+   Un bouton introuvable, un Echap qui laisse le panneau ouvert ou un F5 qui
+   laisse zero ligne font donc echouer la campagne. Un PNG de secours produit
+   apres un timeout ne peut jamais donner un faux `PASS`.
 
 Les sorties sont non versionnees :
 

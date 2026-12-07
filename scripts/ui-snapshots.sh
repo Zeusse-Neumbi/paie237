@@ -176,6 +176,8 @@ done
 printf '=== Rapport ===\n'
 verifier_fichier "$SORTIE/audit-contraste.txt"
 verifier_fichier "$SORTIE/audit-clavier.txt"
+grep -qx 'AUDIT_CLAVIER: PASS' "$SORTIE/audit-clavier.txt" \
+    || die "L'audit clavier n'a pas rendu AUDIT_CLAVIER: PASS."
 RAPPORT="$SORTIE/rapport-captures.txt"
 {
     echo "PAIE 237 - rapport de captures et de fidelite"

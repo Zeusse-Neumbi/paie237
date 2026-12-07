@@ -178,6 +178,10 @@ Constats :
 - L'anneau des champs et boutons secondaires est visible mais sous 3:1 (#87).
 - Le panneau dossier capture le focus, ferme sur Echap et rend le focus au
   declencheur : conforme.
+- Verdict genere : `AUDIT_CLAVIER: PASS`. Le script refuse `PASS` si un bouton
+  manque, si Echap laisse le panneau ouvert, si F5 laisse zero ligne ou si un
+  pas de tabulation ne deplace pas le focus. Un seam
+  `--audit-panne=<accueil|employes|dossier>` verifie ces echecs en execution.
 
 ### 10.2 Contrastes (execute)
 

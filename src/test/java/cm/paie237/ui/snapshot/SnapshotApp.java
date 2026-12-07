@@ -101,7 +101,9 @@ public final class SnapshotApp extends Application {
     /**
      * Point d'entree du harnais.
      *
-     * @param args {@code --sortie=<dossier>} et {@code --base=<fichier.db>} optionnels
+     * @param args {@code --sortie=<dossier>} et {@code --base=<fichier.db>} optionnels ;
+     *     {@code --audit-seulement} et {@code --audit-panne=<accueil|employes|dossier>}
+     *     sont des seams de verification du fail-fast, sans captures
      */
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, erreur) -> {
@@ -144,6 +146,10 @@ public final class SnapshotApp extends Application {
         session = Objects.requireNonNull(
                 config.authentificationService().connecter("admin", ADMIN), "session de capture");
         navigation = new Navigation(stage, config);
+        if (getParameters().getRaw().contains("--audit-seulement")) {
+            lancerAuditAccessibilite();
+            return;
+        }
         planifierCaptures();
         capturerSuivante();
     }
@@ -179,6 +185,11 @@ public final class SnapshotApp extends Application {
             }
         }
         return defaut;
+    }
+
+    /** Seam deterministe : force l'absence d'un bouton pour verifier l'echec de l'audit. */
+    private boolean panneAudit(String etape) {
+        return getParameters().getRaw().contains("--audit-panne=" + etape);
     }
 
     private void planifierCaptures() {
@@ -442,6 +453,9 @@ public final class SnapshotApp extends Application {
         attendreFixe(500, () -> {
             Node initial = loginScene.getFocusOwner();
             journal.append("Focus initial : ").append(decrire(initial)).append('\n');
+            if (initial == null) {
+                signalerEchecAudit(journal, "aucun focus initial sur la connexion.");
+            }
             journal.append("Libelle « Identifiant » associé : ")
                     .append(associationLabel(loginScene.getRoot(), "Identifiant"))
                     .append('\n');
@@ -455,21 +469,29 @@ public final class SnapshotApp extends Application {
             for (int index = 1; index <= 5; index++) {
                 Node avant = loginScene.getFocusOwner();
                 touche(loginScene, KeyCode.TAB, false);
+                Node apres = loginScene.getFocusOwner();
                 journal.append("Tab ")
                         .append(index)
                         .append(" : ")
                         .append(decrire(avant))
                         .append(" -> ")
-                        .append(decrire(loginScene.getFocusOwner()))
+                        .append(decrire(apres))
                         .append('\n');
+                if (apres == null || Objects.equals(apres, avant)) {
+                    signalerEchecAudit(journal, "Tab " + index + " n'a pas deplace le focus.");
+                }
             }
             Node avant = loginScene.getFocusOwner();
             touche(loginScene, KeyCode.TAB, true);
+            Node apres = loginScene.getFocusOwner();
             journal.append("Shift+Tab : ")
                     .append(decrire(avant))
                     .append(" -> ")
-                    .append(decrire(loginScene.getFocusOwner()))
+                    .append(decrire(apres))
                     .append('\n');
+            if (apres == null || Objects.equals(apres, avant)) {
+                signalerEchecAudit(journal, "Shift+Tab n'a pas deplace le focus.");
+            }
             auditerShell(journal);
         });
     }
@@ -501,36 +523,46 @@ public final class SnapshotApp extends Application {
         scene = shellScene;
         attendreJusqua("audit du tableau de bord", this::tableauPret, () -> {
             journal.append("\n2. Shell - navigation au clavier (scene 1280x800)\n");
-            Optional<Button> accueil =
-                    trouverBouton(shellRacine, bouton -> "Tableau de bord".equals(bouton.getAccessibleText()));
+            Optional<Button> accueil = panneAudit("accueil")
+                    ? Optional.empty()
+                    : trouverBouton(shellRacine, bouton -> "Tableau de bord".equals(bouton.getAccessibleText()));
             if (accueil.isEmpty()) {
-                journal.append("Entree « Tableau de bord » introuvable.\n");
-            } else {
-                accueil.get().requestFocus();
-                capturerAudit(shellScene, "audit-focus-nav-actif.png");
-                journal.append("Focus nav actif : ")
-                        .append(decrire(shellScene.getFocusOwner()))
-                        .append(" · anneau focused=")
-                        .append(anneauFocus(shellScene.getFocusOwner()))
-                        .append(" · anneau orange sur fond orange = 1.00:1 (invisible)\n");
-                Optional<Button> inactif =
-                        trouverBouton(shellRacine, bouton -> "Employés".equals(bouton.getAccessibleText()));
-                inactif.ifPresent(bouton -> bouton.requestFocus());
-                capturerAudit(shellScene, "audit-focus-navigation.png");
-                journal.append("Focus nav inactif : ")
-                        .append(decrire(shellScene.getFocusOwner()))
-                        .append(" · anneau orange sur navy = 6.30:1\n");
-                accueil.get().requestFocus();
-                for (int index = 1; index <= 6; index++) {
-                    Node avant = shellScene.getFocusOwner();
-                    touche(shellScene, KeyCode.TAB, false);
-                    journal.append("Tab ")
-                            .append(index)
-                            .append(" : ")
-                            .append(decrire(avant))
-                            .append(" -> ")
-                            .append(decrire(shellScene.getFocusOwner()))
-                            .append('\n');
+                abandonnerAudit(journal, "Entree « Tableau de bord » introuvable.");
+                return;
+            }
+            accueil.get().requestFocus();
+            capturerAudit(shellScene, "audit-focus-nav-actif.png");
+            journal.append("Focus nav actif : ")
+                    .append(decrire(shellScene.getFocusOwner()))
+                    .append(" · anneau focused=")
+                    .append(anneauFocus(shellScene.getFocusOwner()))
+                    .append(" · anneau orange sur fond orange = 1.00:1 (invisible)\n");
+            Optional<Button> inactif = panneAudit("employes")
+                    ? Optional.empty()
+                    : trouverBouton(shellRacine, bouton -> "Employés".equals(bouton.getAccessibleText()));
+            if (inactif.isEmpty()) {
+                abandonnerAudit(journal, "Entree « Employés » (focus inactif) introuvable.");
+                return;
+            }
+            inactif.get().requestFocus();
+            capturerAudit(shellScene, "audit-focus-navigation.png");
+            journal.append("Focus nav inactif : ")
+                    .append(decrire(shellScene.getFocusOwner()))
+                    .append(" · anneau orange sur navy = 6.30:1\n");
+            accueil.get().requestFocus();
+            for (int index = 1; index <= 6; index++) {
+                Node avant = shellScene.getFocusOwner();
+                touche(shellScene, KeyCode.TAB, false);
+                Node apres = shellScene.getFocusOwner();
+                journal.append("Tab ")
+                        .append(index)
+                        .append(" : ")
+                        .append(decrire(avant))
+                        .append(" -> ")
+                        .append(decrire(apres))
+                        .append('\n');
+                if (apres == null || Objects.equals(apres, avant)) {
+                    signalerEchecAudit(journal, "Tab " + index + " n'a pas deplace le focus dans le shell.");
                 }
             }
             testerActivationClavier(shellScene, journal);
@@ -538,56 +570,75 @@ public final class SnapshotApp extends Application {
     }
 
     private void testerActivationClavier(Scene shellScene, StringBuilder journal) {
-        Optional<Button> employes =
-                trouverBouton(shellScene.getRoot(), bouton -> "Employés".equals(bouton.getAccessibleText()));
+        Optional<Button> employes = panneAudit("employes")
+                ? Optional.empty()
+                : trouverBouton(shellScene.getRoot(), bouton -> "Employés".equals(bouton.getAccessibleText()));
         if (employes.isEmpty()) {
-            journal.append("Entree « Employés » introuvable.\n");
-            ecrireAuditClavier(journal);
-            terminer();
+            abandonnerAudit(journal, "Entree « Employés » introuvable pour l'activation.");
             return;
         }
         employes.get().requestFocus();
         touche(shellScene, KeyCode.SPACE, false);
         relacher(shellScene, KeyCode.SPACE, false);
         attendreJusqua("audit de la liste employes", this::employesPrete, () -> {
+            long lignes = compteLignes();
             journal.append("Espace sur « Employés » : liste chargee, ")
-                    .append(compteLignes())
+                    .append(lignes)
                     .append(" lignes visibles.\n");
+            if (lignes <= 0) {
+                abandonnerAudit(journal, "Espace sur « Employés » n'a charge aucune ligne.");
+                return;
+            }
             testerEchap(shellScene, journal);
         });
     }
 
     private void testerEchap(Scene shellScene, StringBuilder journal) {
-        Optional<Button> dossier = trouverBouton(racine, bouton -> {
-            String texte = bouton.getAccessibleText();
-            return texte != null && texte.startsWith("Ouvrir le dossier de");
-        });
+        Optional<Button> dossier = panneAudit("dossier")
+                ? Optional.empty()
+                : trouverBouton(racine, bouton -> {
+                    String texte = bouton.getAccessibleText();
+                    return texte != null && texte.startsWith("Ouvrir le dossier de");
+                });
         if (dossier.isEmpty()) {
-            journal.append("Aucun bouton de dossier pour tester Echap.\n");
-            ecrireAuditClavier(journal);
-            terminer();
+            abandonnerAudit(journal, "Aucun bouton de dossier pour tester Echap.");
             return;
         }
         dossier.get().requestFocus();
         dossier.get().fire();
         attendreJusqua("audit du dossier employe", this::dossierPret, () -> {
+            boolean panneauOuvert = chercher(".drawer") != null;
             journal.append("Ouverture du dossier : panneau ")
-                    .append(chercher(".drawer") != null ? "present" : "absent")
+                    .append(panneauOuvert ? "present" : "absent")
                     .append(", focus=")
                     .append(decrire(shellScene.getFocusOwner()))
                     .append('\n');
+            if (!panneauOuvert) {
+                abandonnerAudit(journal, "Le dossier employe ne s'est pas ouvert.");
+                return;
+            }
             touche(shellScene, KeyCode.ESCAPE, false);
             attendreFixe(250, () -> {
+                boolean ferme = chercher(".drawer") == null;
                 journal.append("Echap : panneau ")
-                        .append(chercher(".drawer") == null ? "ferme" : "encore ouvert")
+                        .append(ferme ? "ferme" : "encore ouvert")
                         .append(", focus rendu a ")
                         .append(decrire(shellScene.getFocusOwner()))
                         .append('\n');
+                if (!ferme) {
+                    abandonnerAudit(journal, "Echap n'a pas ferme le panneau dossier.");
+                    return;
+                }
                 touche(shellScene, KeyCode.F5, false);
                 attendreFixe(300, () -> {
+                    long lignes = compteLignes();
                     journal.append("F5 : route « Employés » rechargee, ")
-                            .append(compteLignes())
+                            .append(lignes)
                             .append(" lignes visibles.\n");
+                    if (lignes <= 0) {
+                        abandonnerAudit(journal, "F5 a laisse la liste Employes vide.");
+                        return;
+                    }
                     ecrireAuditClavier(journal);
                     terminer();
                 });
@@ -598,6 +649,18 @@ public final class SnapshotApp extends Application {
     private long compteLignes() {
         Node table = chercher("#table");
         return table instanceof TableView<?> vue ? vue.getItems().size() : 0;
+    }
+
+    private void signalerEchecAudit(StringBuilder journal, String message) {
+        echec = true;
+        journal.append("ECHEC AUDIT : ").append(message).append('\n');
+        System.err.println("[audit] " + message);
+    }
+
+    private void abandonnerAudit(StringBuilder journal, String message) {
+        signalerEchecAudit(journal, message);
+        ecrireAuditClavier(journal);
+        terminer();
     }
 
     private static void touche(Scene scene, KeyCode code, boolean shift) {
@@ -717,6 +780,8 @@ public final class SnapshotApp extends Application {
         journal.append("- VoiceOver (macOS) : indisponible sur cette machine Linux.\n");
         journal.append("- Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.\n");
         journal.append("- Pieges de focus des modales et Ctrl+S : verifies par les controleurs, pas rejoues ici.\n");
+        journal.append("\n5. Verdict\n");
+        journal.append("AUDIT_CLAVIER: ").append(echec ? "FAIL" : "PASS").append('\n');
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-clavier.txt"), journal.toString());
         } catch (IOException ex) {
