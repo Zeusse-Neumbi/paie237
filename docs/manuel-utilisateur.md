@@ -42,8 +42,8 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 ### 2.1 Verifier le fichier telecharge
 
 Les releases sont publiees sur
-<https://github.com/Zeusse-Neumbi/paie237/releases>. Telechargez l'installateur de votre
-systeme et les fichiers `SHA256SUMS` et `mise-a-jour.properties` :
+<https://github.com/Zeusse-Neumbi/paie237/releases>. Telechargez tous les artefacts de la
+release (installateurs, `SHA256SUMS` et `mise-a-jour.properties`) :
 
 | Systeme | Fichier publie |
 |---|---|
@@ -52,12 +52,25 @@ systeme et les fichiers `SHA256SUMS` et `mise-a-jour.properties` :
 | macOS | `paie237-macos.dmg` |
 
 ```bash
+gh release download v1.0.0 --dir paie237-v1.0.0
 cd paie237-v1.0.0
 sha256sum -c SHA256SUMS
 gh attestation verify paie237-linux.deb --repo Zeusse-Neumbi/paie237
 ```
 
-Sous macOS, remplacer `sha256sum -c SHA256SUMS` par `shasum -a 256 -c SHA256SUMS`.
+Si vous n'avez telecharge qu'un installateur, verifiez uniquement sa ligne :
+
+```bash
+grep ' paie237-linux.deb$' SHA256SUMS | sha256sum -c -
+```
+
+Sous macOS, remplacer `sha256sum -c SHA256SUMS` par
+`shasum -a 256 -c SHA256SUMS`, et la verification filtree par :
+
+```bash
+grep ' paie237-macos.dmg$' SHA256SUMS | shasum -a 256 -c -
+```
+
 Sous Windows PowerShell, comparer le resultat de :
 
 ```powershell
@@ -95,12 +108,15 @@ supprimees par la desinstallation.
 2. Si SmartScreen affiche « Windows a protege votre PC », choisissez
    **Informations complementaires**, verifiez l'editeur et l'empreinte SHA256, puis
    **Executer quand meme**. N'utilisez cette option que si l'empreinte est correcte.
-3. Suivez l'assistant. L'installation est faite pour l'utilisateur courant et un
-   raccourci **PAIE237** est ajoute au menu Demarrer.
+3. Suivez l'assistant. L'installation est **par machine** (tous les utilisateurs) et
+   demande les droits administrateur (invite UAC). Un raccourci **PAIE237** est ajoute au
+   menu Demarrer. Les donnees de paie restent dans le profil de l'utilisateur qui lance
+   l'application.
 4. Lancez PAIE 237 depuis le menu Demarrer.
 
 Desinstallation : **Parametres > Applications > Applications installees > PAIE237 >
-Desinstaller**. Le dossier de donnees `%USERPROFILE%\.paie237` est conserve.
+Desinstaller** (droits administrateur requis). Le dossier de donnees
+`%USERPROFILE%\.paie237` est conserve.
 
 ### 2.4 macOS (DMG)
 
@@ -213,7 +229,9 @@ demonstration et une base de production.
 2. **Entree** soumet le formulaire ; l'icone d'oeil affiche ou masque le mot de passe.
 3. Un echec affiche « Identifiants invalides. » sans preciser si le compte existe.
 4. Apres **cinq** echecs, le compte est verrouille **quinze minutes**. Attendez la fin du
-   verrou ou demandez a un administrateur de reinitialiser le mot de passe.
+   verrou. La reinitialisation du mot de passe par un administrateur necessite l'ecran
+   #34, non livre ; en cas de mot de passe oublie, restaurez une sauvegarde dont le
+   compte est connu.
 5. Une session expire au plus tard apres **huit heures** ou apres une deconnexion. Une
    operation sensible revalide le compte en base ; une session expiree ramene a l'ecran
    de connexion.
@@ -483,6 +501,10 @@ Les operations de compte sont reservees a un administrateur actif :
 - activation et desactivation ;
 - reinitialisation du mot de passe.
 
+**Aucune n'est exposee dans l'interface tant que #34 n'est pas livre.** Tant que cet
+ecran manque, la reinitialisation d'un mot de passe perdu se fait par restauration d'une
+sauvegarde, pas par un autre compte.
+
 Le dernier administrateur actif ne peut etre ni desactive ni retrograde. Un compte
 desactive ne peut pas se connecter. Chaque mutation est auditee et un echec d'audit
 annule la mutation.
@@ -516,7 +538,7 @@ en attendant, l'exploitant peut interroger la base en lecture seule selon
 | Symptome | Cause probable | Action |
 |---|---|---|
 | « Identifiants invalides. » | Login ou mot de passe incorrect | Verifier la casse, recommencer. Le message ne revele pas si le compte existe. |
-| « Compte temporairement verrouille. » | Cinq echecs en moins de quinze minutes | Attendre quinze minutes ou demander une reinitialisation a un administrateur. |
+| « Compte temporairement verrouille. » | Cinq echecs en moins de quinze minutes | Attendre quinze minutes ; la reinitialisation necessite l'ecran #34, non livre. |
 | Aucun compte apres le premier demarrage | Variables de bootstrap absentes | Definir `PAIE237_ADMIN_PASSWORD`, relancer, puis retirer la variable. |
 | La connexion echoue apres une reinitialisation | Ancienne session ou ancien mot de passe | Fermer la session, se reconnecter avec le nouveau mot de passe. |
 | « Ecran a venir » | Fonction non livree dans cette version | Consulter le tableau du debut de ce manuel et [`release-1.0.md`](release-1.0.md). |

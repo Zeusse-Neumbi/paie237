@@ -269,7 +269,8 @@ reelle.
   persistees entre sessions (#62).
 - Aucun ecran de gestion des sauvegardes planifiees, de retention ou de chiffrement.
 - Aucune reinitialisation officielle du mot de passe d'un administrateur hors session
-  administrateur. Prévoir au moins deux comptes `ADMIN`.
+  administrateur ni d'ecran de gestion des comptes (#34). La recuperation 1.0 se fait par
+  restauration d'une sauvegarde dont le mot de passe `admin` est connu.
 
 ### 7.2 Securite et exploitation
 
