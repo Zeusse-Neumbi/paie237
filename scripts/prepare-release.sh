@@ -54,7 +54,10 @@ fi
 echo "Running all gates before release..."
 ./scripts/gates.sh all
 
-./mvnw -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+# Keep project.build.outputTimestamp deterministic: versions:set defaults to
+# updateBuildOutputTimestampPolicy=onchange and would stamp the bump time in the POM.
+./mvnw -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false \
+    -DupdateBuildOutputTimestampPolicy=never
 
 TODAY="$(date +%Y-%m-%d)"
 python3 - "$VERSION" "$TODAY" <<'PY'
