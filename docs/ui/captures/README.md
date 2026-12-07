@@ -19,3 +19,17 @@ java --module-path "$JFX" --add-modules javafx.controls,javafx.fxml \
   -cp target/classes:target/test-classes cm.paie237.ui.gallery.GalleryApp \
   --capture --sortie=target/ui-snapshots
 ```
+
+## Captures des ecrans applicatifs
+
+Les captures des vrais ecrans (connexion, tableau de bord, employes, dossier et
+routes placeholders) ne sont pas versionnees. Elles sont generees par le harnais
+E7.6 (#61) sur un affichage reel :
+
+```bash
+./scripts/ui-snapshots.sh
+```
+
+Sorties dans `target/ui-snapshots/` : 18 PNG (1440x1024 et 1280x800), planches
+contact, diffs RMSE contre `design/reference/` et rapports d'audit. Voir
+[`../fidelity.md`](../fidelity.md) et [`../accessibility.md`](../accessibility.md).
