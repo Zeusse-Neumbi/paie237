@@ -43,7 +43,8 @@
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <forbiddenapis.version>3.11</forbiddenapis.version>
         <jpackage.version>1.8.0</jpackage.version>
-        <jpackage.type>APP_IMAGE</jpackage.type>
+        <jpackage.installer.type>APP_IMAGE</jpackage.installer.type>
+        <paie237.update.page>https://github.com/Zeusse-Neumbi/paie237/releases/latest</paie237.update.page>
         <build.helper.version>3.9.0</build.helper.version>
         <versions.plugin.version>2.25.3</versions.plugin.version>
 
@@ -472,6 +473,7 @@
                     <archive>
                         <manifest>
                             <mainClass>cm.paie237.Launcher</mainClass>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                     </archive>
                 </configuration>
@@ -570,11 +572,11 @@
                             <name>PAIE237</name>
                             <appVersion>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</appVersion>
                             <vendor>PAIE 237</vendor>
+                            <description>Gestion de la paie camerounaise</description>
                             <input>${project.build.directory}/jpackage-input</input>
                             <mainJar>paie237.jar</mainJar>
                             <mainClass>cm.paie237.Launcher</mainClass>
                             <destination>${project.build.directory}/dist</destination>
-                            <type>${jpackage.type}</type>
                             <removeDestination>true</removeDestination>
                             <javaOptions>
                                 <option>-Dfile.encoding=UTF-8</option>
@@ -586,22 +588,84 @@
                                 <module>java.desktop</module>
                                 <module>java.scripting</module>
                                 <module>java.xml</module>
+                                <module>java.net.http</module>
                                 <module>jdk.crypto.ec</module>
                                 <module>jdk.unsupported</module>
                             </addModules>
                         </configuration>
                         <executions>
                             <execution>
-                                <id>package-app</id>
+                                <id>package-installer</id>
                                 <phase>package</phase>
                                 <goals>
                                     <goal>jpackage</goal>
                                 </goals>
+                                <configuration>
+                                    <type>${jpackage.installer.type}</type>
+                                    <destination>${project.build.directory}/dist</destination>
+                                    <removeDestination>true</removeDestination>
+                                    <winMenu>true</winMenu>
+                                    <winShortcut>true</winShortcut>
+                                    <winUpdateUrl>${paie237.update.page}</winUpdateUrl>
+                                    <winUpgradeUuid>7f2e9d3a-6c41-4b58-9e0d-6a1f5c8b2d47</winUpgradeUuid>
+                                    <linuxShortcut>true</linuxShortcut>
+                                    <linuxDebMaintainer>paie237@users.noreply.github.com</linuxDebMaintainer>
+                                    <macPackageIdentifier>cm.paie237.app</macPackageIdentifier>
+                                    <macPackageName>PAIE237</macPackageName>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>package-app-image</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jpackage</goal>
+                                </goals>
+                                <configuration>
+                                    <type>APP_IMAGE</type>
+                                    <destination>${project.build.directory}/dist/app-image</destination>
+                                    <removeDestination>true</removeDestination>
+                                </configuration>
                             </execution>
                         </executions>
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+
+        <profile>
+            <id>jpackage-installer-linux</id>
+            <activation>
+                <os>
+                    <name>linux</name>
+                </os>
+            </activation>
+            <properties>
+                <jpackage.installer.type>DEB</jpackage.installer.type>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>jpackage-installer-windows</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <jpackage.installer.type>MSI</jpackage.installer.type>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>jpackage-installer-macos</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                </os>
+            </activation>
+            <properties>
+                <jpackage.installer.type>DMG</jpackage.installer.type>
+            </properties>
         </profile>
     </profiles>
 </project>

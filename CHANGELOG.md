@@ -102,15 +102,32 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   de cloture futures sont refusees (horloge injectee dans le service) ; la date de
   fin d'un CDD peut rester future. Les erreurs metier et l'expiration de session sont
   gerees sans `Dialog` natif.
+- Harnais de captures UI reproductible : `SnapshotApp` et `scripts/ui-snapshots.sh`
+  chargent les vrais ecrans et controleurs sur une base de demonstration, forcent
+  1440x1024 et 1280x800, produisent planches contact, diffs ImageMagick et audits
+  contraste/clavier (E7.6, #61). Les cinq routes non livrees sont capturees comme
+  placeholders et documentees (#28, #62, #32, #63).
 - Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
   fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
   deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,
   cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
   verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
   passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
+- Installateurs natifs : DEB Linux et image applicative, MSI Windows et image
+  applicative, DMG macOS et image applicative. `-Pdist` choisit le type selon l'OS ;
+  les artefacts sont **non signes par defaut** et des hooks conditionnels `signtool`,
+  `codesign` et `notarytool` s'activent avec les secrets de depot (#40).
+- Canal de mise a jour : port `CanalMiseAJour`, `MiseAJourService` (comparaison SemVer,
+  etat hors ligne sans exception, aucun telechargement automatique) et manifeste
+  `mise-a-jour.properties` attache a chaque release, avec liens HTTPS et SHA256 des
+  installateurs. L'ecran « A propos » reste a livrer (#40).
 
 ### Changed
 
+- Le profil `dist` place l'installateur a la racine de `target/dist/` et l'image
+  applicative dans `target/dist/app-image/` ; les workflows de release renomment les
+  artefacts en noms stables (`paie237-linux.deb`, `paie237-windows.msi`,
+  `paie237-macos.dmg`) (#40).
 - Le jeu de demonstration est desormais opt-in : `PAIE237_DEMO=true` est requis.
   Une base de production n'est plus alimentee en donnees fictives par defaut.
 - Build strict : Error Prone, NullAway, `-Werror`, Spotless, ArchUnit.
