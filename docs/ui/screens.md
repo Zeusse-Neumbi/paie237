@@ -287,6 +287,20 @@ periode validee.
 - [ ] Aucun total en dur ; tout vient du moteur.
 - [ ] 1440x1024 et 1280x800.
 
+**Implementation #62** : l'ecran charge `ControlePaieService.controler` avant le calcul.
+Les blocages (aucun employe actif, periode fermee, employe sans contrat en vigueur,
+elements refuses par `ValidateurElementsPaie`) sont listes dans la carte navy avec la
+personne, la cause et la correction ; les avertissements (CNPS manquant, fin de contrat
+a 30 jours, salaire sous le SMIG si `SMIG_MENSUEL` est configure) restent consultables
+sans bloquer le bouton. Le calcul tourne dans un `Task` JavaFX : `PaieService` signale
+un `ProgressionCalculDto` par bulletin, l'annulation est cooperative et laisse les
+bulletins et le statut inchanges. Le resultat affiche les KPI, la repartition, le recu
+d'approbation et les trois principaux ecarts ; le recalcul est possible tant que la
+periode reste `CALCULEE`. Apres `VALIDEE` ou `CLOTUREE`, l'ecran passe en lecture seule,
+ne propose aucune reouverture et desactive le CTA « Editer les fiches » tant que #32
+n'est pas livre. La progression utilise les tokens du design system et se replie en
+deux colonnes a 1280x800.
+
 ---
 
 ## 7. Etat des paies
@@ -317,6 +331,22 @@ chargement, erreur.
 - [ ] Apres validation : lecture seule.
 - [ ] Aucune action "Valider" avec un blocker.
 - [ ] 1440x1024 et 1280x800.
+
+**Implementation #62** : la table vient des bulletins figes (`EtatPaieService`), avec
+recherche, filtre de service, compteur et reinitialisation. La vue Variance classe les
+ecarts par montant absolu, explique les causes en langage clair (prime, heures
+supplementaires, absence, avance, nouvel employe, bulletin supprime) et permet de
+marquer chaque ecart revu ; le marquage est invalide si le montant change apres un
+recalcul. Les totaux viennent de `EtatPaieDto`. La validation ouvre le recu
+`ApprovalReceipt` : brut, retenues, net, cout employeur, effectif, date de paiement
+(fin de periode) et cutoff (date de fin moins cinq jours). Le bouton est desactive pour
+un comptable et un bandeau explique l'acces reserve ; un compte administrateur est
+revalide en base au moment de confirmer. Toute variance non revue bloque la validation.
+Apres validation ou cloture, l'ecran est en lecture seule : aucune reouverture ni
+regularisation n'est proposee. L'export affiche un message explicite et ne genere aucun
+fichier : les documents restent la propriete de #32. Les etats vide, chargement, erreur,
+non calcule, calcule et lecture seule sont couverts. Les captures 1440x1024 et 1280x800
+sont produites par `scripts/ui-snapshots.sh`.
 
 ---
 

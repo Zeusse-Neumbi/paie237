@@ -97,14 +97,25 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Harnais de captures UI reproductible : `SnapshotApp` et `scripts/ui-snapshots.sh`
   chargent les vrais ecrans et controleurs sur une base de demonstration, forcent
   1440x1024 et 1280x800, produisent planches contact, diffs ImageMagick et audits
-  contraste/clavier (E7.6, #61). Les cinq routes non livrees sont capturees comme
-  placeholders et documentees (#28, #62, #32, #63).
+  contraste/clavier (E7.6, #61). Les routes non livrees sont capturees comme
+  placeholders et documentees (#28, #32, #63).
 - Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
   fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
   deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,
   cout 346 350), archivage refuse au comptable puis realise par l'administrateur. Le test
   verifie une entree d'audit par mutation, l'absence de doublon et l'absence de mot de
   passe ou de hash dans le journal. Recette : `docs/recipes/scenario-employe-contrat.md`.
+- Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
+  controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
+  `Task` avec progression par bulletin et annulation cooperative, resultat, recu
+  d'approbation (brut, retenues, net, cout employeur, effectif, date de paiement,
+  cutoff), variance triee contre la periode precedente et marquage revu. Validation
+  reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
+  puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
+  transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
+  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
+  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
+  chargement, erreur, non calcule, calcule, valide et cloture.
 
 ### Changed
 
