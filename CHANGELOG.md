@@ -39,6 +39,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
   d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
   modification de l'ecran Employes n'etait necessaire.
+
+## [0.2.1] - 2026-12-07
+
+### Fixed
+
 - Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
   (`PRAGMA` invalide, fichier non-SQLite) : sous Windows, le fichier restait verrouille
   et faisait echouer le nettoyage des bases temporaires, le gate `package` et la release
