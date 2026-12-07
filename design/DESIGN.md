@@ -27,17 +27,17 @@ pressure. The interface must feel **calm, exact and auditable**, not playful.
 |---|---|---|
 | `navy` | `#0B2447` | Sidebar, headings, primary text, chart primary |
 | `navy-soft` | `#12325C` | Sidebar hover, secondary dark surface |
-| `orange` | `#F28C28` | Primary CTA, active nav, focus accent, selected bar |
+| `orange` | `#F28C28` | Primary CTA, active nav, selected bar |
 | `orange-hover` | `#E07B1A` | Primary CTA hover |
 | `orange-soft` | `#FFF1DF` | Selected row tint, soft accent background |
 | `page` | `#F5F7FB` | App background |
 | `surface` | `#FFFFFF` | Cards, tables, modals |
 | `surface-alt` | `#FAFBFD` | Table header, subtle bands |
 | `border` | `#E8EDF5` | Card and table borders |
-| `border-strong` | `#CAD7E8` | Inputs, focus-adjacent borders |
+| `border-strong` | `#7A8CA3` | Inputs, focus-adjacent borders |
 | `text` | `#0B2447` | Body and headings |
-| `muted` | `#64748B` | Secondary text, labels, metadata |
-| `muted-light` | `#94A3B8` | Disabled text, placeholders |
+| `muted` | `#5B6B80` | Secondary text, labels, metadata |
+| `muted-light` | `#64748B` | Placeholders, subtle dots |
 | `success` | `#15803D` | Success text |
 | `success-bg` | `#F0FDF4` | Success banner |
 | `warning` | `#8B6121` | Warning text |
@@ -50,11 +50,12 @@ pressure. The interface must feel **calm, exact and auditable**, not playful.
 | `chart-2` | `#F28C28` | Current month bar |
 | `chart-3` | `#15803D` | Net / positive line |
 | `chart-4` | `#0B2447` | Gross / totals |
-| `focus` | `#F28C28` | Focus ring on light surfaces |
+| `focus` | `#0B2447` | Focus ring on light surfaces |
+| `focus-on-dark` | `#F28C28` | Focus ring on navy surfaces |
 
-Contrast rules: body text on white ≥ 4.5:1; UI borders and focus ≥ 3:1; never
-white text on orange; use navy text on orange. Status is never color-only: pair
-it with a label or icon.
+Contrast rules: body text on white ≥ 4.5:1; secondary text on `page` ≥ 4.5:1;
+UI borders and focus ≥ 3:1; never white text on orange; use navy text on
+orange. Status is never color-only: pair it with a label or icon.
 
 ## 3. Typography
 
@@ -95,7 +96,8 @@ the column header, not repeated in every cell. Dates `dd/MM/yyyy`.
   - modal: `0 24px 48px rgba(11,36,71,.18)`
   - sidebar: none (flat navy)
 - Borders: 1 px `border`; inputs 1 px `border-strong`.
-- Focus: 2 px solid `focus`, offset 2 px; on orange backgrounds use navy.
+- Focus: 2 px solid `focus` (navy); on navy backgrounds use `focus-on-dark`
+  (orange); on orange backgrounds use navy.
 
 ## 5. Shell
 
@@ -144,7 +146,8 @@ loading, error, selected (where relevant). No component may rely on color alone.
 - Label above: 12/16 600 navy; required `*` in danger.
 - Field 40 px, white, 1 px `border-strong`, 8 px radius, 12 px padding.
 - Placeholder `muted-light`; never use placeholder as the only label.
-- Focus: border orange + 2 px orange ring (offset 0).
+- Focus: keep the 1 px `border-strong` border + 2 px navy `focus` ring
+  (offset 0).
 - Error: border danger + 11/16 danger message below; preserve the value.
 - Helper: 11/16 muted below.
 - Money: right aligned, thousands separated, FCFA suffix inside the field or in

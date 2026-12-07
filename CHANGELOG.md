@@ -147,6 +147,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
+  placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
+  et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe
+  au champ ; bandeau de succes Employes conserve jusqu'a fermeture explicite.
 - Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
   `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
   `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).

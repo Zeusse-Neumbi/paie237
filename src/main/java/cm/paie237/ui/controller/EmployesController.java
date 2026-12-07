@@ -1084,14 +1084,10 @@ public final class EmployesController {
     private void afficherSucces(String message) {
         Banner banniere = new Banner(Banner.Variante.SUCCES, message);
         banniere.setFermable(true);
+        banniere.setSurFermeture(() -> messageHost.getChildren().remove(banniere));
+        // Le message reste jusqu'a fermeture explicite : pas de disparition
+        // automatique, qui rendrait le retour inaccessible (#87).
         messageHost.getChildren().setAll(banniere);
-        PauseTransition disparition = new PauseTransition(Duration.seconds(6));
-        disparition.setOnFinished(evenement -> {
-            if (messageHost.getChildren().contains(banniere)) {
-                messageHost.getChildren().remove(banniere);
-            }
-        });
-        disparition.play();
     }
 
     private boolean filtresActifs() {

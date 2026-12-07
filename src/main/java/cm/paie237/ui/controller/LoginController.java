@@ -32,6 +32,9 @@ public final class LoginController {
     private TextField loginField;
 
     @FXML
+    private Label identifiantLabel;
+
+    @FXML
     private PasswordField motDePasseField;
 
     @FXML
@@ -66,6 +69,8 @@ public final class LoginController {
         loginField.setOnAction(evenement -> onConnexion());
         motDePasseField.setOnAction(evenement -> onConnexion());
         motDePasseVisibleField.setOnAction(evenement -> onConnexion());
+        loginField.setAccessibleText("Identifiant");
+        identifiantLabel.setLabelFor(loginField);
         motDePasseField.setAccessibleText("Mot de passe");
         motDePasseVisibleField.setAccessibleText("Mot de passe");
         motDePasseLabel.setLabelFor(motDePasseField);
