@@ -61,6 +61,19 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Ajouter WiX au PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) { exit 0 }
+          $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset*" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "bin\candle.exe") } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if (-not $wix) { throw "WiX Toolset v3 introuvable : le MSI ne peut pas etre construit." }
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $wix.FullName "bin")
+          echo "WiX: $($wix.FullName)"
+
       - name: Construire le paquet natif
         shell: bash
         run: ./mvnw -B -ntp -Pdist clean -DskipTests package
