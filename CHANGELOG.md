@@ -18,6 +18,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   defaut. Reference : `docs/securite-roles-audit.md` ; recette :
   `docs/recipes/administrer-la-securite.md`.
 
+## [0.2.1] - 2026-12-07
+
 ### Fixed
 
 - Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
