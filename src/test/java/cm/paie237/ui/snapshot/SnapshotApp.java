@@ -40,7 +40,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
@@ -502,8 +504,48 @@ public final class SnapshotApp extends Application {
             if (apres == null || Objects.equals(apres, avant)) {
                 signalerEchecAudit(journal, "Shift+Tab n'a pas deplace le focus.");
             }
+            testerBasculeMotDePasse(loginScene, journal);
             auditerShell(journal);
         });
+    }
+
+    private void testerBasculeMotDePasse(Scene loginScene, StringBuilder journal) {
+        Button oeil = loginScene.getRoot().lookup("#afficherMotDePasseButton") instanceof Button bouton ? bouton : null;
+        Label libelle = loginScene.getRoot().lookup("#motDePasseLabel") instanceof Label label ? label : null;
+        PasswordField masque =
+                loginScene.getRoot().lookup("#motDePasseField") instanceof PasswordField champ ? champ : null;
+        TextField visible =
+                loginScene.getRoot().lookup("#motDePasseVisibleField") instanceof TextField champ ? champ : null;
+        if (oeil == null || libelle == null || masque == null || visible == null) {
+            abandonnerAudit(journal, "les controles du mot de passe sont introuvables.");
+            return;
+        }
+        oeil.fire();
+        boolean affiche = visible.isVisible() && !masque.isVisible();
+        boolean cibleVisible = Objects.equals(libelle.getLabelFor(), visible);
+        boolean nomVisible = visible.getAccessibleText() != null
+                && !visible.getAccessibleText().isBlank();
+        journal.append("Oeil, mot de passe affiche : champ visible=")
+                .append(affiche)
+                .append(", labelFor=")
+                .append(cibleVisible ? "TextField visible (PASS)" : "cible incorrecte (FAIL)")
+                .append(", nom accessible=")
+                .append(nomVisible ? "present" : "absent")
+                .append('\n');
+        if (!affiche || !cibleVisible || !nomVisible) {
+            signalerEchecAudit(journal, "le libelle ne cible pas le champ visible apres l'affichage du mot de passe.");
+        }
+        oeil.fire();
+        boolean masqueApres = masque.isVisible() && !visible.isVisible();
+        boolean cibleMasquee = Objects.equals(libelle.getLabelFor(), masque);
+        journal.append("Oeil, mot de passe masque : champ masque=")
+                .append(masqueApres)
+                .append(", labelFor=")
+                .append(cibleMasquee ? "PasswordField (PASS)" : "cible incorrecte (FAIL)")
+                .append('\n');
+        if (!masqueApres || !cibleMasquee) {
+            signalerEchecAudit(journal, "le libelle ne cible pas le champ masque apres la bascule inverse.");
+        }
     }
 
     private void auditerShell(StringBuilder journal) {
@@ -649,8 +691,75 @@ public final class SnapshotApp extends Application {
                         abandonnerAudit(journal, "F5 a laisse la liste Employes vide.");
                         return;
                     }
-                    ecrireAuditClavier(journal);
-                    terminer();
+                    testerBanniereSucces(journal);
+                });
+            });
+        });
+    }
+
+    private void testerBanniereSucces(StringBuilder journal) {
+        journal.append("\nBandeau de succes Employes : persistance et fermeture\n");
+        Optional<Button> dossier = trouverBouton(racine, bouton -> {
+            String texte = bouton.getAccessibleText();
+            return texte != null && texte.startsWith("Ouvrir le dossier de");
+        });
+        if (dossier.isEmpty()) {
+            abandonnerAudit(journal, "aucun dossier pour tester le bandeau de succes.");
+            return;
+        }
+        dossier.get().fire();
+        attendreJusqua("dossier pour le bandeau", this::dossierPret, () -> {
+            Optional<Button> archiver = trouverBoutonTexte(racine, "Archiver");
+            if (archiver.isEmpty()) {
+                abandonnerAudit(journal, "le bouton « Archiver » du dossier est introuvable.");
+                return;
+            }
+            archiver.get().fire();
+            attendreJusqua("modale d'archivage", () -> chercher(".modal-overlay") != null, () -> {
+                Node modale = chercher(".modal-overlay");
+                Optional<Button> confirmer =
+                        trouverBouton(modale, bouton -> "Archiver la fiche".equals(bouton.getText()));
+                if (confirmer.isEmpty()) {
+                    abandonnerAudit(journal, "le bouton de confirmation d'archivage est introuvable.");
+                    return;
+                }
+                confirmer.get().fire();
+                attendreJusqua("banniere de succes", () -> chercher(".banner-success") != null, () -> {
+                    Node banniere = chercher(".banner-success");
+                    if (banniere == null || !banniere.isVisible()) {
+                        journal.append("Bandeau de succes Employes : affiche=non (FAIL)\n");
+                        abandonnerAudit(journal, "le bandeau de succes n'est pas visible apres l'archivage.");
+                        return;
+                    }
+                    Node cible = banniere;
+                    journal.append("Bandeau de succes Employes : affiche=oui\n");
+                    attendreFixe(6500, () -> {
+                        boolean encore = cible.getScene() != null
+                                && cible.isVisible()
+                                && Objects.equals(chercher(".banner-success"), cible);
+                        journal.append("Bandeau de succes apres 6.5 s : ")
+                                .append(encore ? "present (PASS)" : "disparu (FAIL)")
+                                .append('\n');
+                        if (!encore) {
+                            signalerEchecAudit(journal, "le bandeau de succes a disparu sans fermeture explicite.");
+                        }
+                        Optional<Button> fermer =
+                                trouverBouton(cible, bouton -> "Fermer le message".equals(bouton.getAccessibleText()));
+                        if (fermer.isEmpty()) {
+                            abandonnerAudit(journal, "le bouton de fermeture du bandeau est introuvable.");
+                            return;
+                        }
+                        fermer.get().fire();
+                        boolean retire = chercher(".banner-success") == null;
+                        journal.append("Fermeture explicite du bandeau : ")
+                                .append(retire ? "retire (PASS)" : "encore present (FAIL)")
+                                .append('\n');
+                        if (!retire) {
+                            signalerEchecAudit(journal, "le bandeau reste present apres fermeture explicite.");
+                        }
+                        ecrireAuditClavier(journal);
+                        terminer();
+                    });
                 });
             });
         });
@@ -931,6 +1040,11 @@ public final class SnapshotApp extends Application {
             }
         }
         return Optional.empty();
+    }
+
+    private static Optional<Button> trouverBoutonTexte(@Nullable Node depart, String texte) {
+        return trouverBouton(
+                depart, bouton -> texte.equals(bouton.getText()) || texte.equals(bouton.getAccessibleText()));
     }
 
     private static void collecter(Node racine, List<Node> resultat) {

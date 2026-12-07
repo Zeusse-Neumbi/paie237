@@ -109,13 +109,13 @@ campagne #87 du 2026-12-07 :
 |---|---|---|---|---|
 | Connexion | page-1-001 | 20599 | 0.31 | 31.43 % |
 | Tableau de bord | page-2-002 | 11802 | 0.18 | 18.01 % |
-| Employes | page-3-003 | 10094 | 0.15 | 15.40 % |
+| Employes | page-3-003 | 10093.3 | 0.15 | 15.40 % |
 | Dossier employe | page-53-053 | 22940 | 0.35 | 35.00 % |
 | Elements de paie | page-4-004 | 10669 | 0.16 | 16.28 % |
 | Calcul de la paie | page-5-005 | 19887 | 0.30 | 30.35 % |
 | Etat des paies | page-6-006 | 18760 | 0.29 | 28.63 % |
-| Fiches de paie | page-7-007 | 10630 | 0.16 | 16.22 % |
-| Parametres | page-8-008 | 10479 | 0.16 | 15.99 % |
+| Fiches de paie | page-7-007 | 10629.3 | 0.16 | 16.22 % |
+| Parametres | page-8-008 | 10478.3 | 0.16 | 15.99 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
 campagne courante.

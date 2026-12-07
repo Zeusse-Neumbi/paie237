@@ -118,7 +118,11 @@ Le libelle « Identifiant » cible donc effectivement le champ, et
 vers le champ masque.
 
 Le harnais echoue desormais si l'un des deux libelles n'a pas de cible ou si un
-champ de connexion n'a pas de nom accessible (section 10.1).
+champ de connexion n'a pas de nom accessible. Il active aussi le bouton oeil
+dans les deux sens et verifie que `labelFor` suit le champ visible ou masque
+(section 10.1). Ces regressions sont executees sur `DISPLAY=:0` ; le toolkit
+JavaFX n'ayant pas de mode headless dans les gates CI, elles ne sont pas
+rejouees par JUnit.
 
 ## 6. Tables
 
@@ -174,7 +178,11 @@ la regle ci-dessus. Avant #87, il disparaissait apres 6 s, ce qui retirait le
 retour avant qu'un utilisateur lent ou un lecteur d'ecran puisse le lire. Le
 texte et la variante sont exposes via `accessibleText` et
 `accessibleRoleDescription`; l'annonce automatique reste non verifiee avec
-NVDA/VoiceOver (JavaFX 21 n'a pas de live region).
+NVDA/VoiceOver (JavaFX 21 n'a pas de live region). Le harnais declenche un
+archivage reel sur la base de demonstration, attend 6.5 s, verifie que le
+bandeau est toujours la, puis le ferme et verifie sa disparition (section
+10.1). Ce controle n'est pas rejoue par JUnit faute de toolkit JavaFX headless
+dans les gates CI.
 
 ## 10. Verification executee (#61 puis #87)
 
@@ -197,7 +205,7 @@ generes ne sont pas versionnes ; ils restent dans `target/ui-snapshots/`.
 
 ```text
 PAIE 237 - audit clavier, focus et tailles
-Genere le : 2026-12-07T02:51:55.182408067
+Genere le : 2026-12-07T03:33:33.056624574
 Affichage : DISPLAY=:0
 
 1. Connexion - ordre de tabulation (scene 1280x800)
@@ -211,6 +219,8 @@ Tab 3 : Button [Afficher le mot de passe] -> Button [Se connecter →]
 Tab 4 : Button [Se connecter →] -> TextField [Identifiant]
 Tab 5 : TextField [Identifiant] -> PasswordField [Mot de passe]
 Shift+Tab : PasswordField [Mot de passe] -> TextField [Identifiant]
+Oeil, mot de passe affiche : champ visible=true, labelFor=TextField visible (PASS), nom accessible=present
+Oeil, mot de passe masque : champ masque=true, labelFor=PasswordField (PASS)
 
 2. Shell - navigation au clavier (scene 1280x800)
 Focus nav actif : NavItem [Tableau de bord] · anneau focused=true · anneau navy sur fond orange = 6.30:1
@@ -225,6 +235,11 @@ Espace sur « Employés » : liste chargee, 42 lignes visibles.
 Ouverture du dossier : panneau present, focus=Button [Fermer le panneau]
 Echap : panneau ferme, focus rendu a Button [Ouvrir le dossier de ABENA Alice]
 F5 : route « Employés » rechargee, 42 lignes visibles.
+
+Bandeau de succes Employes : persistance et fermeture
+Bandeau de succes Employes : affiche=oui
+Bandeau de succes apres 6.5 s : present (PASS)
+Fermeture explicite du bandeau : retire (PASS)
 
 3. Tailles et equivalents de zoom
 1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.
@@ -254,13 +269,22 @@ Constats :
   surface, 14.42:1 sur page.
 - « Identifiant » et « Mot de passe » sont associes a leur champ
   (`TextField (PASS)`, `PasswordField (PASS)`) et aucun champ n'est sans nom.
+- La bascule oeil est activee deux fois : `labelFor` cible le `TextField`
+  visible, puis le `PasswordField` masque, avec un nom accessible present.
+- Le bandeau de succes Employes est encore present apres 6.5 s et n'est retire
+  que par une fermeture explicite : pas de disparition automatique.
 - Le panneau dossier capture le focus, ferme sur Echap et rend le focus au
   declencheur : conforme.
 - Verdict genere : `AUDIT_CLAVIER: PASS`. Le script refuse `PASS` si un bouton
-  manque, si un libelle n'est pas associe, si un champ n'a pas de nom, si Echap
-  laisse le panneau ouvert, si F5 laisse zero ligne ou si un pas de tabulation
-  ne deplace pas le focus. Un seam
-  `--audit-panne=<accueil|employes|dossier>` verifie ces echecs en execution.
+  manque, si un libelle n'est pas associe, si un champ n'a pas de nom, si la
+  bascule du mot de passe ne suit pas le champ cible, si le bandeau de succes
+  disparait avant 6.5 s ou survit a sa fermeture, si Echap laisse le panneau
+  ouvert, si F5 laisse zero ligne ou si un pas de tabulation ne deplace pas le
+  focus. Un seam `--audit-panne=<accueil|employes|dossier>` verifie ces echecs
+  en execution.
+- Ces deux regressions sont executees par le harnais sur `DISPLAY=:0`, pas par
+  un test JUnit : le toolkit JavaFX n'a pas de mode headless dans les gates CI
+  (pas de Monocle, pas de Xvfb). Le harnais n'est donc pas un check CI.
 
 ### 10.2 Contrastes (execute)
 
