@@ -99,6 +99,7 @@ public final class ElementsController implements GardeModifications {
     private final Runnable surOuvrirEmployes;
     private final ObservableList<LigneElement> lignes = FXCollections.observableArrayList();
     private final List<LigneElement> toutesLesLignes = new ArrayList<>();
+    private final List<DetailCell> detailCells = new ArrayList<>();
     private final Set<String> servicesConnus = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     private final PauseTransition attenteRecherche = new PauseTransition(Duration.millis(200));
 
@@ -1086,11 +1087,19 @@ public final class ElementsController implements GardeModifications {
         fil.start();
     }
 
+    private void rafraichirActions() {
+        for (DetailCell cell : detailCells) {
+            cell.rafraichir();
+        }
+    }
+
     private void ouvrirDetails(LigneElement ligne) {
-        List<ElementPaieDto> elements = ligne.elements();
-        if (elements.isEmpty()) {
+        List<LigneElement.LigneDetail> details = ligne.lignesDetail();
+        if (details.isEmpty()) {
             return;
         }
+        long enAttente =
+                details.stream().filter(LigneElement.LigneDetail::enAttente).count();
         ModalOverlay modal = new ModalOverlay("Détails de la saisie");
         VBox contenu = new VBox(18);
         contenu.getStyleClass().add("detail-contenu");
@@ -1098,22 +1107,24 @@ public final class ElementsController implements GardeModifications {
         Label employe =
                 new Label(ligne.employe().nomComplet() + " · " + ligne.employe().matricule());
         employe.getStyleClass().add("detail-employe");
-        Label sousTitre = new Label("Période " + (periode == null ? "" : periode.libelle()) + " · " + elements.size()
-                + (elements.size() == 1 ? " ligne enregistrée" : " lignes enregistrées"));
+        Label sousTitre = new Label("Période " + (periode == null ? "" : periode.libelle()) + " · "
+                + details.size() + (details.size() == 1 ? " ligne visible" : " lignes visibles")
+                + (enAttente == 0 ? "" : " dont " + enAttente + " en attente"));
         sousTitre.getStyleClass().add("text-small");
         contenu.getChildren().addAll(employe, sousTitre);
 
         VBox lignesElements = new VBox(10);
-        for (ElementPaieDto element : elements) {
+        for (LigneElement.LigneDetail detail : details) {
             VBox bloc = new VBox(2);
-            Label titre = new Label(libelleRubrique(element.rubrique().code()) + " · ligne " + element.ligneNo());
+            String position = detail.enAttente() ? " · en attente" : " · ligne " + detail.ligneNo();
+            Label titre = new Label(libelleRubrique(detail.code()) + position);
             titre.getStyleClass().add("detail-line-title");
-            Label valeurs = new Label("Montant " + MoneyCell.formater(element.montant()) + " FCFA · Quantité "
-                    + afficherQuantite(element.quantite()) + " · Base "
-                    + MoneyCell.formater(element.base()) + " FCFA"
-                    + (element.taux() == null
+            Label valeurs = new Label("Montant " + MoneyCell.formater(detail.montant()) + " FCFA · Quantité "
+                    + afficherQuantite(detail.quantite()) + " · Base "
+                    + MoneyCell.formater(detail.base()) + " FCFA"
+                    + (detail.taux() == null
                             ? ""
-                            : " · Taux " + element.taux().stripTrailingZeros().toPlainString()));
+                            : " · Taux " + detail.taux().stripTrailingZeros().toPlainString()));
             valeurs.getStyleClass().add("text-small");
             valeurs.setWrapText(true);
             bloc.getChildren().addAll(titre, valeurs);
@@ -1153,14 +1164,26 @@ public final class ElementsController implements GardeModifications {
             historique.getChildren().setAll(permission);
             return;
         }
-        chargerHistorique(historique, elements);
+        chargerHistorique(historique, details);
     }
 
-    private void chargerHistorique(VBox historique, List<ElementPaieDto> elements) {
+    private void chargerHistorique(VBox historique, List<LigneElement.LigneDetail> details) {
+        List<Long> identifiants = details.stream()
+                .map(LigneElement.LigneDetail::elementId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (identifiants.isEmpty()) {
+            Label attente = new Label("Les lignes en attente n'ont pas encore d'historique : "
+                    + "il sera disponible apres l'enregistrement.");
+            attente.getStyleClass().add("text-small");
+            attente.setWrapText(true);
+            historique.getChildren().setAll(attente);
+            return;
+        }
         Label chargement = new Label("Chargement de l'historique…");
         chargement.getStyleClass().add("text-small");
         historique.getChildren().setAll(chargement);
-        List<Long> identifiants = elements.stream().map(ElementPaieDto::id).toList();
         Task<List<JournalAuditDto>> tache = new Task<>() {
             @Override
             protected List<JournalAuditDto> call() {
@@ -1220,7 +1243,7 @@ public final class ElementsController implements GardeModifications {
             echec.getStyleClass().add("text-small");
             Button reessayer = new Button("Réessayer");
             reessayer.getStyleClass().add("btn-link");
-            reessayer.setOnAction(action -> chargerHistorique(historique, elements));
+            reessayer.setOnAction(action -> chargerHistorique(historique, details));
             historique.getChildren().setAll(echec, reessayer);
         });
         demarrer(tache, "historique-elements-paie237");
@@ -1328,6 +1351,60 @@ public final class ElementsController implements GardeModifications {
                 }
             }
             return Math.max(0, total);
+        }
+
+        List<LigneDetail> lignesDetail() {
+            List<LigneDetail> details = new ArrayList<>();
+            Map<String, List<ElementPaieDto>> parCode = new LinkedHashMap<>();
+            for (ElementPaieDto element : elements) {
+                parCode.computeIfAbsent(element.rubrique().code(), cle -> new ArrayList<>())
+                        .add(element);
+            }
+            for (Map.Entry<String, List<ElementPaieDto>> entree : parCode.entrySet()) {
+                CelluleSaisie cellule = cellules.get(entree.getKey());
+                List<ElementPaieDto> groupe = entree.getValue();
+                if (cellule == null || cellule.verrouillee() || !cellule.estModifiee()) {
+                    for (ElementPaieDto element : groupe) {
+                        details.add(LigneDetail.depuis(element));
+                    }
+                } else if (cellule.estRenseignee()) {
+                    details.add(cellule.versDetail(groupe.getFirst()));
+                }
+            }
+            for (CelluleSaisie cellule : cellules.values()) {
+                if (cellule.elements().isEmpty() && cellule.estModifiee() && cellule.estRenseignee()) {
+                    details.add(cellule.versDetail(null));
+                }
+            }
+            return List.copyOf(details);
+        }
+
+        boolean detailsDisponibles() {
+            return !lignesDetail().isEmpty();
+        }
+
+        /** Ligne visible dans le detail : persistee ou en attente d'enregistrement. */
+        record LigneDetail(
+                @Nullable Long elementId,
+                String code,
+                int ligneNo,
+                BigDecimal base,
+                BigDecimal quantite,
+                @Nullable BigDecimal taux,
+                BigDecimal montant,
+                boolean enAttente) {
+
+            static LigneDetail depuis(ElementPaieDto element) {
+                return new LigneDetail(
+                        element.id(),
+                        element.rubrique().code(),
+                        element.ligneNo(),
+                        element.base(),
+                        element.quantite(),
+                        element.taux(),
+                        element.montant(),
+                        false);
+            }
         }
     }
 
@@ -1464,6 +1541,30 @@ public final class ElementsController implements GardeModifications {
             return libelleRubrique(code);
         }
 
+        LigneElement.LigneDetail versDetail(@Nullable ElementPaieDto existant) {
+            BigDecimal nouvelleValeur = Objects.requireNonNull(valeur, "Valeur de cellule absente.");
+            if (quantite) {
+                return new LigneElement.LigneDetail(
+                        existant == null ? null : existant.id(),
+                        code,
+                        existant == null ? 0 : existant.ligneNo(),
+                        existant == null ? BigDecimal.ZERO : existant.base(),
+                        nouvelleValeur,
+                        existant == null ? null : existant.taux(),
+                        BigDecimal.ZERO,
+                        true);
+            }
+            return new LigneElement.LigneDetail(
+                    existant == null ? null : existant.id(),
+                    code,
+                    existant == null ? 0 : existant.ligneNo(),
+                    existant == null ? BigDecimal.ZERO : existant.base(),
+                    existant == null ? BigDecimal.ONE : existant.quantite(),
+                    existant == null ? null : existant.taux(),
+                    nouvelleValeur,
+                    true);
+        }
+
         SaisieElementPaieDto saisie(@Nullable ElementPaieDto existant, long employeId, long periodeId) {
             BigDecimal nouvelleValeur = Objects.requireNonNull(valeur, "Valeur de cellule absente.");
             if (quantite) {
@@ -1577,6 +1678,7 @@ public final class ElementsController implements GardeModifications {
                 mettreAJourStyleDirty(cellule);
                 mettreAJourEtatModifie();
                 mettreAJourTotaux();
+                rafraichirActions();
             });
             champ.focusedProperty().addListener((observable, ancien, focus) -> {
                 if (!focus) {
@@ -1663,6 +1765,7 @@ public final class ElementsController implements GardeModifications {
         private final Button bouton = new Button("Détails");
 
         DetailCell() {
+            detailCells.add(this);
             bouton.getStyleClass().add("btn-link");
             bouton.setMnemonicParsing(false);
             bouton.setOnAction(evenement -> {
@@ -1683,16 +1786,22 @@ public final class ElementsController implements GardeModifications {
                 setAccessibleText(null);
                 return;
             }
-            boolean disponible = !item.elements().isEmpty();
-            bouton.setDisable(!disponible);
-            bouton.setAccessibleText(
-                    disponible
-                            ? "Ouvrir les détails et l'historique de "
-                                    + item.employe().nomComplet()
-                            : "Aucune ligne enregistrée pour " + item.employe().nomComplet());
             setText(null);
             setGraphic(bouton);
-            setAccessibleText(bouton.getAccessibleText());
+            rafraichir();
+        }
+
+        void rafraichir() {
+            LigneElement item = getItem();
+            boolean disponible = !isEmpty() && item != null && item.detailsDisponibles();
+            bouton.setDisable(!disponible);
+            String texte = disponible
+                    ? "Ouvrir les détails et l'historique de "
+                            + Objects.requireNonNull(item).employe().nomComplet()
+                    : "Aucune ligne visible pour "
+                            + (item == null ? "cet employé" : item.employe().nomComplet());
+            bouton.setAccessibleText(texte);
+            setAccessibleText(texte);
         }
     }
 }

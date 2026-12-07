@@ -75,6 +75,52 @@ class ElementsControllerTest {
 
         assertThat(ligne.aUneSaisie()).isFalse();
         assertThat(ligne.nombreElements()).isZero();
+        assertThat(ligne.detailsDisponibles()).isFalse();
+        assertThat(ligne.lignesDetail()).isEmpty();
+    }
+
+    @Test
+    void uneCreationEnAttenteApparaitDansLesDetails() {
+        ElementsController.LigneElement ligne = new ElementsController.LigneElement(employe(), List.of());
+
+        ligne.cellule("PRIME").appliquer(new BigDecimal("50000"));
+
+        assertThat(ligne.nombreElements()).isEqualTo(1);
+        assertThat(ligne.detailsDisponibles()).isTrue();
+        assertThat(ligne.lignesDetail()).singleElement().satisfies(detail -> {
+            assertThat(detail.code()).isEqualTo("PRIME");
+            assertThat(detail.enAttente()).isTrue();
+            assertThat(detail.elementId()).isNull();
+            assertThat(detail.montant()).isEqualByComparingTo("50000");
+        });
+    }
+
+    @Test
+    void uneModificationEnAttenteRemplaceLaLignePersisteeDansLesDetails() {
+        ElementsController.LigneElement ligne =
+                new ElementsController.LigneElement(employe(), List.of(element("PRIME", "50000")));
+
+        ligne.cellule("PRIME").appliquer(new BigDecimal("60000"));
+
+        assertThat(ligne.lignesDetail()).singleElement().satisfies(detail -> {
+            assertThat(detail.code()).isEqualTo("PRIME");
+            assertThat(detail.enAttente()).isTrue();
+            assertThat(detail.elementId()).isEqualTo(1L);
+            assertThat(detail.montant()).isEqualByComparingTo("60000");
+        });
+    }
+
+    @Test
+    void uneSuppressionEnAttenteEstExclueDesDetails() {
+        ElementsController.LigneElement ligne = new ElementsController.LigneElement(
+                employe(), List.of(element("PRIME", "50000"), element("INDEMNITE", "20000")));
+
+        ligne.cellule("PRIME").appliquer(null);
+
+        assertThat(ligne.lignesDetail()).singleElement().satisfies(detail -> {
+            assertThat(detail.code()).isEqualTo("INDEMNITE");
+            assertThat(detail.enAttente()).isFalse();
+        });
     }
 
     @Test

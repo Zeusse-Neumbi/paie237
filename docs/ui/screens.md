@@ -257,7 +257,11 @@ enregistrement, une valeur nulle ou vide la supprime, et le bouton « Enregistre
 saisie » (ou Ctrl+S) envoie tout le lot dans une transaction. Aucune modification n'est
 ecrite avant cet enregistrement ni pendant la frappe. Le detail d'une ligne ouvre une
 modale en lecture seule avec le commentaire (non conserve dans cette version) et
-l'historique d'audit ; il ne reprend jamais les champs de la grille.
+l'historique d'audit ; il ne reprend jamais les champs de la grille. Le bouton
+« Details » et la modale suivent l'etat visible du lot : creations et modifications
+en attente incluses, suppressions en attente exclues, lignes persistees inchangees
+conservees. L'historique ne porte que sur les lignes persistees ; une ligne encore
+en attente l'indique explicitement.
 
 La recherche et le filtre portent sur tous les employes non archives fournis par
 `EmployeService.lister`, y compris les suspendus, marques par un badge. Le compteur, le
