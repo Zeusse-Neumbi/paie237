@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - Fondation agent-ready : `AGENTS.md`, glossaire paie, recettes, ADR, guide de contribution.
