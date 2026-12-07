@@ -119,10 +119,15 @@ signes.** Les hooks de signature ne s'activent que si `WINDOWS_SIGNING_ENABLED` 
 `notarytool`, `stapler` et `spctl` pour l'app et le DMG. Le detail des secrets et des
 commandes d'activation est dans [`versioning.md`](versioning.md#activer-la-signature).
 
-Le job `checksums` genere `SHA256SUMS` et `mise-a-jour.properties`, le manifeste lu par
-`MiseAJourService`, et atteste leur provenance. Le job `release` attache les six
-archives, les checksums et le manifeste a la GitHub Release. Les archives, les checksums
-et le manifeste sont attestes par `actions/attest-build-provenance`.
+Le job `checksums` verifie les six archives, genere `SHA256SUMS` et
+`mise-a-jour.properties`, le manifeste lu par `MiseAJourService`, et atteste leur
+provenance. Le job `release` attache les six archives, les checksums et le manifeste a la
+GitHub Release. Les archives, les checksums et le manifeste sont attestes par
+`actions/attest-build-provenance`.
+
+Un `workflow_dispatch` avec l'entree `release_tag` reconstruit et publie un tag existant
+sans le deplacer ; sans cette entree, il construit les artefacts sans publier. Procedure :
+[`release-runbook.md`](release-runbook.md#reprendre-un-tag-existant).
 
 Le job `package` execute aussi le smoke du lanceur natif avant de signer et d'archiver :
 `./scripts/smoke-package.sh --skip-build` sur Linux et macOS, `Start-Process -Wait` sur

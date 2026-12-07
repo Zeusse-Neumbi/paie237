@@ -6,6 +6,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Publication des releases : les six archives (trois installateurs et trois images
+  applicatives) sont televersees, attestees et couvertes par `SHA256SUMS`; une reprise
+  `workflow_dispatch` avec `release_tag` reconstruit et publie un tag existant sans le
+  deplacer (#107).
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed
