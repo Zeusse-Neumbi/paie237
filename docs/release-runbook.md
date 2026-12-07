@@ -4,6 +4,9 @@ Procedure operatoire pour publier PAIE 237, verifier les installateurs et alimen
 canal de mise a jour. Les gates locaux restent la reference ; le workflow de release
 rejoue le packaging sur chaque systeme.
 
+Pour la release 1.0, la checklist de sortie, les limites connues et la procedure de tag
+sont detaillees dans [`release-1.0.md`](release-1.0.md).
+
 ## 1. Prerequis
 
 - `main` propre, a jour, avec tous les checks verts.

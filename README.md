@@ -23,7 +23,9 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
 | Packaging natif jpackage (Linux, Windows, macOS) | Disponible via `-Pdist` et la CI |
 | Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
-| CRUD complet de l'interface | Increment suivant |
+| Ecrans Employes, dossier et contrats | Disponibles (#22, #23) |
+| Saisie, calcul, etat des paies, parametres, documents, maintenance | En cours (#28, #62, #32, #35, #63, #86) |
+| Manuel utilisateur et runbook d'exploitation | Disponibles (`docs/manuel-utilisateur.md`, `docs/exploitation.md`) |
 
 Le premier increment utilise un adaptateur **JDBC/SQLite** derriere les interfaces de
 repository. La conception prevoit Hibernate ORM 6 : l'adaptateur JPA pourra remplacer
@@ -48,8 +50,6 @@ Sur Windows, remplacer `./mvnw` par `mvnw.cmd`.
 
 Au premier demarrage, l'application :
 
-1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
-2. applique `db/schema.sql` si le schema est absent ;
 1. cree la base dans `~/.paie237/paie.db` (ou dans `PAIE237_DB`) ;
 2. applique `db/schema.sql` si le schema est absent ;
 3. insere le referentiel de paie et les rubriques ;
@@ -105,6 +105,18 @@ haches avec BCrypt (cout 12), jamais en clair.
 | `PAIE237_SMOKE=true` | Mode smoke non interactif du lanceur (equivalent a `--smoke-test`) |
 | `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` ; aucune valeur par defaut |
 | `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` ; aucune valeur par defaut |
+
+## Documentation utilisateur et exploitation
+
+| Document | Public | Contenu |
+|---|---|---|
+| [`docs/manuel-utilisateur.md`](docs/manuel-utilisateur.md) | Utilisateurs | Installation DEB/MSI/DMG, bootstrap, connexion, employes, contrats, paie, documents, sauvegarde, depannage. |
+| [`docs/exploitation.md`](docs/exploitation.md) | Exploitants | Emplacements, sauvegarde/restauration, mise a jour, journaux, verrou, smoke, signature, surveillance. |
+| [`docs/release-1.0.md`](docs/release-1.0.md) | Mainteneurs | Checklist de release, procedure de tag, verification des artefacts, limites et rollback. |
+
+Le manuel signale honnetement les ecrans encore en cours (#28, #62, #32, #35, #63,
+#86) : les services existent, mais une fonction sans ecran n'est pas presentee comme
+disponible.
 
 ## Commandes
 
