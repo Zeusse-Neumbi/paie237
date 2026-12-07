@@ -6,7 +6,7 @@
 
     <groupId>cm.paie237</groupId>
     <artifactId>paie237</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0</version>
     <packaging>jar</packaging>
 
     <name>PAIE 237</name>
@@ -15,7 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-07T03:59:29Z</project.build.outputTimestamp>
         <maven.compiler.release>21</maven.compiler.release>
 
         <javafx.version>21.0.13.1</javafx.version>
