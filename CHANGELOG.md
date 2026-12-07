@@ -19,6 +19,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
   en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
   chargement, erreur, non calcule, calcule, valide et cloture.
+- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
+  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
+  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
+  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
+  numerote les lignes par rubrique et valide le lot projete avec
+  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
+  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
+  limitee au detail, au commentaire non disponible et a l'historique d'audit.
 
 ### Fixed
 
@@ -39,6 +47,17 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
   d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
   modification de l'ecran Employes n'etait necessaire.
+- Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
+  compteur incluant les lignes hors grille et excluant les suppressions en attente,
+  totaux au perimetre calculable (employes actifs, rubriques actives) avec cellules
+  inactives verrouillees, edition verrouillee pendant l'enregistrement, garde de
+  navigation pour F5, changements de periode, deconnexion et fermeture de fenetre.
+  Le bouton et la modale Details suivent le lot visible : creations et modifications
+  en attente incluses, suppressions en attente exclues.
+- Publication des releases : les six archives (trois installateurs et trois images
+  applicatives) sont televersees, attestees et couvertes par `SHA256SUMS`; une reprise
+  `workflow_dispatch` avec `release_tag` reconstruit et publie un tag existant sans le
+  deplacer (#107).
 
 ## [0.2.1] - 2026-12-07
 

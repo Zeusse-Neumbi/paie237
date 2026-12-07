@@ -6,7 +6,7 @@ import cm.paie237.ui.component.IconName;
 public enum Route {
     TABLEAU_DE_BORD("Tableau de bord", IconName.TABLEAU_DE_BORD, true),
     EMPLOYES("Employés", IconName.EMPLOYES, true),
-    ELEMENTS("Éléments de paie", IconName.ELEMENTS, false),
+    ELEMENTS("Éléments de paie", IconName.ELEMENTS, true),
     CALCUL("Calcul de la paie", IconName.CALCUL, true),
     ETAT("État des paies", IconName.ETAT, true),
     FICHES("Fiches de paie", IconName.FICHES, false),

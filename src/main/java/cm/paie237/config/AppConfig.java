@@ -6,6 +6,7 @@ import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.ConsultationAuditService;
 import cm.paie237.application.service.ContratService;
 import cm.paie237.application.service.ControlePaieService;
+import cm.paie237.application.service.ElementPaieService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EntrepriseService;
 import cm.paie237.application.service.EtatPaieDocumentService;
@@ -30,6 +31,7 @@ import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.ParametreApplicationRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
+import cm.paie237.domain.repository.RubriqueRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
@@ -49,6 +51,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcParametreApplicationRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcRubriqueRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.io.IOException;
@@ -70,6 +73,7 @@ public final class AppConfig {
     private final AuthentificationService authentificationService;
     private final EmployeService employeService;
     private final ContratService contratService;
+    private final ElementPaieService elementPaieService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
     private final ControlePaieService controlePaieService;
@@ -93,6 +97,7 @@ public final class AppConfig {
         ContratRepository contratRepository = new JdbcContratRepository(database);
         PeriodePaieRepository periodeRepository = new JdbcPeriodePaieRepository(database);
         ElementPaieRepository elementRepository = new JdbcElementPaieRepository(database);
+        RubriqueRepository rubriqueRepository = new JdbcRubriqueRepository(database);
         BulletinRepository bulletinRepository = new JdbcBulletinRepository(database);
         ReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
         EntrepriseRepository entrepriseRepository = new JdbcEntrepriseRepository(database);
@@ -109,6 +114,14 @@ public final class AppConfig {
         this.contratService =
                 new ContratService(contratRepository, employeRepository, auditService, sessionService, database);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
+        this.elementPaieService = new ElementPaieService(
+                elementRepository,
+                rubriqueRepository,
+                employeService,
+                periodePaieService,
+                auditService,
+                sessionService,
+                database);
         this.utilisateurService =
                 new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);
         this.consultationAuditService =
@@ -247,6 +260,10 @@ public final class AppConfig {
 
     public ContratService contratService() {
         return contratService;
+    }
+
+    public ElementPaieService elementPaieService() {
+        return elementPaieService;
     }
 
     public PeriodePaieService periodePaieService() {

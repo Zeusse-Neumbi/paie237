@@ -4,17 +4,78 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: >-
+          Tag de release existant a reconstruire et publier (ex. v0.2.1).
+          Laisser vide pour construire sans publier.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  # Une reprise sur vX.Y.Z partage le groupe du push de tag correspondant.
+  group: release-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: Preparer la release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      # Le tag vient du push de tag, de l'entree release_tag, ou du ref si le
+      # dispatch vise directement un tag. Un dispatch vide depuis main ne publie rien.
+      - name: Determiner le tag a construire
+        id: release
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          tag=""
+          publish=false
+          if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "tag" ]]; then
+            tag="$REF_NAME"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -n "${INPUT_TAG:-}" ]]; then
+              tag="$INPUT_TAG"
+            elif [[ "$REF_TYPE" == "tag" ]]; then
+              tag="$REF_NAME"
+            fi
+          fi
+          if [[ -n "$tag" ]]; then
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Tag invalide : $tag (attendu vX.Y.Z, sans deplacement de tag)."
+              exit 1
+            fi
+            publish=true
+            version="${tag#v}"
+            echo "Release $tag ($version) : publication activee."
+          else
+            version=""
+            echo "Dispatch sans release_tag depuis ${REF_NAME} : construction sans publication."
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+
   package:
     name: Paquet (${{ matrix.os }})
+    needs: prepare
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     permissions:
@@ -27,14 +88,23 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
+            installer: paie237-linux.deb
+            application: paie237-linux-app.tar.gz
           - os: windows-latest
             platform: windows
+            installer: paie237-windows.msi
+            application: paie237-windows-app.zip
           - os: macos-latest
             platform: macos
+            installer: paie237-macos.dmg
+            application: paie237-macos-app.tar.gz
     steps:
       - name: Recuperer le depot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          # En reprise, le workflow vient de main mais le contenu construit est
+          # celui du tag demande : le tag lui-meme n'est jamais deplace.
+          ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
 
       - name: Installer Java 21
@@ -46,18 +116,20 @@ jobs:
 
       - name: Verifier la version et le CHANGELOG
         shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           version="$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version)"
           echo "project.version=$version"
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            test "v$version" = "${GITHUB_REF_NAME}" || {
-              echo "Tag ${GITHUB_REF_NAME} does not match v$version"; exit 1;
+          if [[ -n "$RELEASE_TAG" ]]; then
+            test "v$version" = "$RELEASE_TAG" || {
+              echo "Tag $RELEASE_TAG does not match v$version"; exit 1;
             }
             grep -q "^## \[$version\]" CHANGELOG.md || {
               echo "CHANGELOG.md has no section for $version"; exit 1;
             }
           else
-            echo "Manual dispatch: tag/version check skipped."
+            echo "Dispatch sans tag : verification tag/CHANGELOG ignoree."
           fi
 
       # Le trousseau est prepare avant la signature post-build ; la construction
@@ -213,31 +285,40 @@ jobs:
       - name: Archiver (Linux)
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          INSTALLATEUR: ${{ matrix.installer }}
+          APPLICATION: ${{ matrix.application }}
         run: |
           deb="$(find target/dist -maxdepth 1 -name '*.deb' -print -quit)"
           [[ -n "$deb" ]] || { echo "DEB introuvable"; exit 1; }
-          cp "$deb" paie237-linux.deb
-          tar -C target/dist/app-image -czf paie237-linux-app.tar.gz PAIE237
+          cp "$deb" "$INSTALLATEUR"
+          tar -C target/dist/app-image -czf "$APPLICATION" PAIE237
 
       - name: Archiver (macOS)
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          INSTALLATEUR: ${{ matrix.installer }}
+          APPLICATION: ${{ matrix.application }}
         run: |
-          if [[ ! -f paie237-macos.dmg ]]; then
+          if [[ ! -f "$INSTALLATEUR" ]]; then
             dmg="$(find target/dist -maxdepth 1 -name '*.dmg' -print -quit)"
             [[ -n "$dmg" ]] || { echo "DMG introuvable"; exit 1; }
-            cp "$dmg" paie237-macos.dmg
+            cp "$dmg" "$INSTALLATEUR"
           fi
-          tar -C target/dist/app-image -czf paie237-macos-app.tar.gz PAIE237.app
+          tar -C target/dist/app-image -czf "$APPLICATION" PAIE237.app
 
       - name: Archiver (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          INSTALLATEUR: ${{ matrix.installer }}
+          APPLICATION: ${{ matrix.application }}
         run: |
           $msi = Get-ChildItem target/dist -Filter *.msi | Select-Object -First 1
           if (-not $msi) { throw "MSI introuvable dans target/dist." }
-          Copy-Item $msi.FullName paie237-windows.msi
-          Compress-Archive -Path target/dist/app-image/PAIE237 -DestinationPath paie237-windows-app.zip
+          Copy-Item $msi.FullName $env:INSTALLATEUR
+          Compress-Archive -Path target/dist/app-image/PAIE237 -DestinationPath $env:APPLICATION
 
       - name: Resume de signature
         shell: bash
@@ -269,22 +350,47 @@ jobs:
             esac
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # L'installateur et l'image applicative doivent tous deux exister, sans
+      # fichier parasite : c'est exactement ce que SHA256SUMS et le manifeste exigent.
+      - name: Verifier les deux archives de la plateforme
+        shell: bash
+        env:
+          INSTALLATEUR: ${{ matrix.installer }}
+          APPLICATION: ${{ matrix.application }}
+        run: |
+          attendus=("$INSTALLATEUR" "$APPLICATION")
+          for fichier in "${attendus[@]}"; do
+            [[ -f "$fichier" ]] || { echo "::error::Artefact manquant : $fichier"; exit 1; }
+          done
+          shopt -s nullglob
+          presents=(paie237-"${{ matrix.platform }}"*)
+          shopt -u nullglob
+          if (( ${#presents[@]} != ${#attendus[@]} )); then
+            echo "::error::Artefacts inattendus pour ${{ matrix.platform }} : ${presents[*]}"
+            exit 1
+          fi
+          echo "Artefacts ${{ matrix.platform }} : ${attendus[*]}"
+
       - name: Attester la provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-path: "paie237-${{ matrix.platform }}.*"
+          subject-path: |
+            ${{ matrix.installer }}
+            ${{ matrix.application }}
 
       - name: Publier l'artefact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: paie237-${{ matrix.platform }}
-          path: paie237-${{ matrix.platform }}.*
+          path: |
+            ${{ matrix.installer }}
+            ${{ matrix.application }}
           if-no-files-found: error
           retention-days: 14
 
   checksums:
     name: Checksums et manifeste de mise a jour
-    needs: package
+    needs: [prepare, package]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -295,6 +401,7 @@ jobs:
       - name: Recuperer le depot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
 
       - name: Telecharger les artefacts
@@ -303,12 +410,36 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # Six noms uniques : trois installateurs et trois images applicatives.
+      # Tout fichier supplementaire ferait echouer la release avant publication.
+      - name: Verifier les six artefacts
+        shell: bash
+        run: |
+          declare -A attendus=(
+            [paie237-linux.deb]=1
+            [paie237-linux-app.tar.gz]=1
+            [paie237-windows.msi]=1
+            [paie237-windows-app.zip]=1
+            [paie237-macos.dmg]=1
+            [paie237-macos-app.tar.gz]=1
+          )
+          for fichier in "${!attendus[@]}"; do
+            [[ -f "dist/$fichier" ]] || { echo "::error::Artefact manquant : $fichier"; exit 1; }
+          done
+          while IFS= read -r -d '' chemin; do
+            nom="$(basename "$chemin")"
+            [[ -n "${attendus[$nom]:-}" ]] || { echo "::error::Artefact inattendu : $nom"; exit 1; }
+          done < <(find dist -maxdepth 1 -type f -print0)
+          echo "Six artefacts attendus presents, aucun extra."
+
       - name: Lire la version publiee
         id: version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            version="${GITHUB_REF_NAME#v}"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            version="${RELEASE_TAG#v}"
           else
             version="$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").getroot().find("{http://maven.apache.org/POM/4.0.0}version").text)')"
           fi
@@ -319,7 +450,16 @@ jobs:
         shell: bash
         run: |
           cd dist
-          sha256sum * > SHA256SUMS
+          sha256sum \
+            paie237-linux.deb \
+            paie237-linux-app.tar.gz \
+            paie237-windows.msi \
+            paie237-windows-app.zip \
+            paie237-macos.dmg \
+            paie237-macos-app.tar.gz > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 6 || {
+            echo "::error::SHA256SUMS doit contenir exactement six lignes."; exit 1;
+          }
           cat SHA256SUMS
 
       - name: Generer le manifeste de mise a jour
@@ -349,8 +489,10 @@ jobs:
 
   release:
     name: Publier la release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [package, checksums]
+    # Push de tag ou reprise avec release_tag uniquement : un dispatch vide depuis
+    # main construit les artefacts mais ne cree ni ne publie de release.
+    if: needs.prepare.outputs.publish == 'true'
+    needs: [prepare, package, checksums]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -359,6 +501,7 @@ jobs:
       - name: Recuperer le depot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
 
       - name: Telecharger les artefacts
@@ -370,6 +513,8 @@ jobs:
       - name: Creer la release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          # Le tag existe deja : action-gh-release y attache la release sans le deplacer.
+          tag_name: ${{ needs.prepare.outputs.tag }}
           files: dist/*
           fail_on_unmatched_files: true
           generate_release_notes: true
@@ -381,4 +526,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: ./scripts/complete-release-notes.sh "${GITHUB_REF_NAME}"
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: ./scripts/complete-release-notes.sh "$RELEASE_TAG"
