@@ -40,16 +40,38 @@ gh run watch <run-id>
 
 Jobs attendus :
 
-1. `Paquet (ubuntu-latest)` : DEB + image applicative.
-2. `Paquet (windows-latest)` : MSI + image applicative.
-3. `Paquet (macos-latest)` : DMG + image applicative.
+1. `Paquet (ubuntu-latest)` : DEB + image applicative, puis smoke du lanceur.
+2. `Paquet (windows-latest)` : MSI + image applicative, puis smoke du lanceur.
+3. `Paquet (macos-latest)` : DMG + image applicative, puis smoke du lanceur.
 4. `Checksums et manifeste de mise a jour` : `SHA256SUMS` + `mise-a-jour.properties`.
-5. `Publier la release` : attache les six archives, les checksums et le manifeste.
+5. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
+   complete les notes generees avec le resume et les limitations connues (artefacts non
+   signes, #61/#55, packaging Windows/macOS valide en CI, mise a jour manuelle) via
+   `./scripts/complete-release-notes.sh "$GITHUB_REF_NAME"`. Le script lit
+   `.github/release-limitations.md`, utilise `GH_REPO`/`GITHUB_REPOSITORY` (ou le depot
+   du checkout) et est idempotent : si `### Limitations connues` est deja present, il ne
+   modifie rien. Si l'etape echoue apres la creation de la release, la rejouer depuis un
+   checkout pour restaurer les limitations :
+
+   ```bash
+   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v0.2.0
+   ```
+
+Le smoke echoue si le lanceur ne cree pas le schema attendu (`user_version`, tables du
+noyau, integrite SQLite). Il ne teste ni connexion, ni paie, ni installation MSI/DMG.
+Commandes et limites : [`smoke-packages.md`](smoke-packages.md).
 
 Le resume de chaque job `Paquet` indique explicitement `signes` ou `non signes`. Ne
 jamais supposer qu'un artefact est signe sans lire ce resume.
 
 ## 4. Verifier les artefacts
+
+Verifier que les notes publiees contiennent le resume et la section
+« Limitations connues » :
+
+```bash
+gh release view v0.2.0 --json body --jq .body
+```
 
 Depuis la GitHub Release :
 
@@ -67,6 +89,12 @@ Verifications par systeme :
 dpkg-deb -I paie237-linux.deb
 sudo dpkg -i paie237-linux.deb
 /opt/paie237/bin/PAIE237
+
+# Smoke sans interface, base temporaire (Linux)
+work="$(mktemp -d)"
+PAIE237_HOME="$work/home" PAIE237_DB="$work/paie.db" \
+  target/dist/app-image/PAIE237/bin/PAIE237 --smoke-test
+rm -rf "$work"
 
 # macOS
 codesign --verify --deep --strict --verbose=2 /Applications/PAIE237.app
@@ -170,8 +198,14 @@ Controles :
 ## 8. Limites connues
 
 - Linux local : `./scripts/gates.sh package` valide le DEB et l'image applicative.
-  Windows et macOS ne sont pas verifiables localement ; seul le workflow de release les
-  construit.
+  Windows et macOS ne sont pas verifiables localement ; les workflows `smoke-packages`
+  et `release` construisent et demarrent leurs images.
+- Le smoke des paquets ne teste que le demarrage et le schema SQLite, pas la connexion,
+  la paie, l'installation MSI/DMG, la mise a jour ni la signature. Voir
+  [`smoke-packages.md`](smoke-packages.md).
+- macOS : `jpackage` refuse un majeur `0`; le bundle est construit en
+  `1.MINEUR.CORRECTIF`, tandis que la version Maven et le manifeste restent en `0.x.y`.
+  Le mapping est documente dans [`versioning.md`](versioning.md#installateurs-produits).
 - Par defaut, tous les installateurs sont non signes. SmartScreen (Windows) et
   Gatekeeper (macOS) peuvent avertir ou bloquer.
 - Le DEB n'est pas signe et aucun depot APT n'est publie.

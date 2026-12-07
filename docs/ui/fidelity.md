@@ -55,7 +55,8 @@ Le script :
    `target/ui-snapshots/rapport-captures.txt` ;
 8. echoue si `SnapshotApp` ne rend pas `SNAPSHOTS_OK`, si une capture, une
    planche, un diff ou un fichier d'audit manque, si `compare` retourne une
-   erreur (code > 1), ou si l'audit clavier ne rend pas `AUDIT_CLAVIER: PASS`.
+   erreur (code > 1), si l'audit de contraste contient un `FAIL` ou si l'audit
+   clavier ne rend pas `AUDIT_CLAVIER: PASS`.
    Un bouton introuvable, un Echap qui laisse le panneau ouvert ou un F5 qui
    laisse zero ligne font donc echouer la campagne. Un PNG de secours produit
    apres un timeout ne peut jamais donner un faux `PASS`.
@@ -101,19 +102,20 @@ implementee.
 
 ## 4. Diffs RMSE
 
-`compare -metric RMSE capture reference diff.png`, captures 1440x1024 :
+`compare -metric RMSE capture reference diff.png`, captures 1440x1024,
+campagne #87 du 2026-12-07 :
 
 | Ecran | Reference | RMSE | Normalise | Ecart |
 |---|---|---|---|---|
-| Connexion | page-1-001 | 20571 | 0.31 | 31.39 % |
-| Tableau de bord | page-2-002 | 11764 | 0.18 | 17.95 % |
-| Employes | page-3-003 | 10017 | 0.15 | 15.29 % |
-| Dossier employe | page-53-053 | 22883 | 0.35 | 34.92 % |
-| Elements de paie | page-4-004 | 10641 | 0.16 | 16.24 % |
-| Calcul de la paie | page-5-005 | 19872 | 0.30 | 30.32 % |
-| Etat des paies | page-6-006 | 18744 | 0.29 | 28.60 % |
-| Fiches de paie | page-7-007 | 10602 | 0.16 | 16.18 % |
-| Parametres | page-8-008 | 10449 | 0.16 | 15.94 % |
+| Connexion | page-1-001 | 20599 | 0.31 | 31.43 % |
+| Tableau de bord | page-2-002 | 11802 | 0.18 | 18.01 % |
+| Employes | page-3-003 | 10093.3 | 0.15 | 15.40 % |
+| Dossier employe | page-53-053 | 22940 | 0.35 | 35.00 % |
+| Elements de paie | page-4-004 | 10669 | 0.16 | 16.28 % |
+| Calcul de la paie | page-5-005 | 19887 | 0.30 | 30.35 % |
+| Etat des paies | page-6-006 | 18760 | 0.29 | 28.63 % |
+| Fiches de paie | page-7-007 | 10629.3 | 0.16 | 16.22 % |
+| Parametres | page-8-008 | 10478.3 | 0.16 | 15.99 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
 campagne courante.
@@ -155,17 +157,16 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Carte 12 px, controles 8 px, ombre conforme.
 - [n/a] Lignes de table 48 px / en-tete 44 px.
 - [x] Type scale et poids conformes (Inter embarquee).
-- [!] Focus visible : anneau present mais `#F28C28` sur blanc = 2.45:1 < 3:1
-  (#87).
+- [x] Focus visible : anneau navy 15.47:1 sur la carte blanche ; le bouton
+  primaire garde son anneau navy sur orange (6.30:1) (#87).
 - [x] Etat erreur present dans `login.fxml` et `LoginController` ; non capture
   dans cette campagne.
 - [x] 1440x1024 et 1280x800.
-- [!] Parcours clavier execute : champ Identifiant (sans libelle associe) ->
-  Mot de passe -> oeil -> Se connecter -> retour. Le libelle « Identifiant »
-  n'est pas associe au champ (`labelFor` nul), alors que « Mot de passe » l'est
-  (#87).
-- [!] Contraste AA : le texte secondaire de la carte passe sur blanc ; l'anneau
-  de focus echoue (#87).
+- [x] Parcours clavier execute : champ Identifiant (libelle associe) ->
+  Mot de passe -> oeil -> Se connecter -> retour. « Identifiant » est associe
+  au champ (`TextField (PASS)`) et les deux champs ont un nom accessible (#87).
+- [x] Contraste AA : texte secondaire 5.07:1 sur page, placeholder 4.76:1,
+  bordure de champ 3.44:1, anneau de focus 15.47:1 (#87).
 - [x] Aucun total en dur, aucun selecteur de role, aucune affordance factice.
 
 ### Tableau de bord
@@ -175,15 +176,15 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Cartes 12 px, controles 8 px, ombre conforme.
 - [n/a] Lignes de table 48 px / en-tete 44 px.
 - [x] Type scale et poids conformes.
-- [!] Focus visible : les entrees de navigation inactives passent (6.30:1),
-  l'entree active a un anneau orange sur orange invisible (1.00:1, #87).
+- [x] Focus visible : les entrees inactives passent (orange sur navy, 6.30:1),
+  l'entree active utilise un anneau navy sur orange (6.30:1) (#87).
 - [x] Etats chargement/erreur/empty presents (`chargementBox`, `erreurBox`,
   `construireSansPeriode`) ; capture de l'etat charge.
 - [x] 1440x1024 et 1280x800 : KPI 4 colonnes a 1440, 2x2 a 1280, contenu
   defilant sans coupe horizontale.
 - [x] Parcours clavier : Tab sur les 7 entrees, Espace ouvre Employes, F5
   actualise (execute par le harnais).
-- [!] Contraste AA : texte secondaire sur page 4.44:1, anneau focus 2.29:1
+- [x] Contraste AA : texte secondaire sur page 5.07:1, anneau focus 14.42:1
   (#87).
 - [x] Aucun total en dur : KPI et graphique viennent de `TableauBordService`,
   valeurs de la fixture #59.
@@ -195,17 +196,17 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Cartes 12 px, controles 8 px, ombre conforme.
 - [x] Lignes 48 px, en-tete 44 px (`setFixedCellSize(48)`, `.data-table`).
 - [x] Type scale et poids conformes.
-- [!] Focus visible : champs et boutons secondaires utilisent l'anneau orange
-  a 2.45:1 ; la table a un focus de ligne et un `accessibleText` par cellule
-  (#87).
+- [x] Focus visible : champs et boutons secondaires utilisent l'anneau navy
+  (15.47:1 sur surface) ; la table a un focus de ligne et un `accessibleText`
+  par cellule (#87).
 - [x] Etats vide, sans resultat, chargement et erreur implementes et branches
   sur les services ; capture de l'etat charge.
 - [x] 1440x1024 et 1280x800 : la table defile, 42 lignes, footer visible.
 - [x] Parcours clavier : Tab, Espace sur la navigation, ouverture du dossier,
   Echap, F5 (execute par le harnais) ; Entree sur une ligne ouvre le dossier
   (controleur).
-- [!] Contraste AA : texte secondaire sur page 4.44:1 ; bordure de champ
-  1.46:1 (#87).
+- [x] Contraste AA : texte secondaire sur page 5.07:1 ; bordure de champ
+  3.44:1 (#87).
 - [x] Aucun total en dur : brut du mois issu des bulletins figes, compteur 42.
 
 ### Dossier employe
@@ -215,14 +216,15 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Drawer 480 px, cartes 12 px, controles 8 px.
 - [n/a] Lignes de table 48 px / en-tete 44 px : drawer de sections.
 - [x] Type scale et poids conformes.
-- [!] Focus visible : Echap ferme le panneau et rend le focus au declencheur
-  (execute) ; anneau des boutons a 2.45:1 (#87).
+- [x] Focus visible : Echap ferme le panneau et rend le focus au declencheur
+  (execute) ; anneau navy 15.47:1 sur surface (#87).
 - [x] Etats chargement et erreur de l'historique presents ; capture de l'etat
   charge.
 - [x] 1440x1024 et 1280x800 : panneau complet, actions fixes visibles.
 - [x] Parcours clavier : ouverture, focus dans le panneau, Echap, retour du
   focus (execute par le harnais).
-- [!] Contraste AA : texte secondaire et bordures de champ (#87).
+- [x] Contraste AA : texte secondaire 5.07:1 sur page et bordures de champ
+  3.44:1 (#87).
 - [x] Aucun total en dur : salaire contractuel et brut du bulletin.
 
 ### Routes non livrees
@@ -239,7 +241,7 @@ donnee simulee ni action factice.
 
 | Ecart | Proprietaire |
 |---|---|
-| Contraste texte/focus/bordures, libelle Identifiant, focus de la navigation active | #87 |
+| Contraste texte/focus/bordures, libelle Identifiant, focus de la navigation active | corrige dans #87 |
 | Ecran Elements de paie | #28 |
 | Ecrans Calcul et Etat des paies | #62 |
 | Ecrans Fiches de paie et documents | #32 |

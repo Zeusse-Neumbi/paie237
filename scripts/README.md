@@ -10,6 +10,7 @@ Scripts executables pour les agents et les mainteneurs.
 | `tag-release.sh` | Tague `vX.Y.Z` apres merge et declenche la release CI. |
 | `next-iteration.sh` | Apres une release, repasse `main` en `X.Y.Z-SNAPSHOT` et ouvre la PR de reprise. |
 | `ui-snapshots.sh` | Capture les vrais ecrans a 1440x1024 et 1280x800, produit planches contact, diffs RMSE et audits contraste/clavier (#61). |
+| `smoke-package.sh` | Construit ou reutilise le paquet, lance le mode smoke sur une base temporaire, verifie schema et integrite, nettoie (Linux/macOS). |
 | `mcp/maven-indexer.sh` | Lance le MCP maven-indexer avec Node 22 LTS. |
 
 ## Gates

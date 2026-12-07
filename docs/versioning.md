@@ -5,7 +5,10 @@ PAIE 237 suit [Semantic Versioning](https://semver.org/lang/fr/) :
 
 ## Regles
 
-- `main` porte toujours une version de developpement `X.Y.Z-SNAPSHOT`.
+- `main` porte une version de developpement `X.Y.Z-SNAPSHOT`, sauf pendant la fenetre
+  de release : apres le merge squash de `release/vX.Y.Z`, `main` reste en `X.Y.Z`
+  jusqu'au merge de la PR `next-iteration` qui rouvre le developpement en
+  `X.Y.(Z+1)-SNAPSHOT`.
 - Une branche `release/vX.Y.Z` porte la version de release `X.Y.Z`.
 - Un tag de release est `vX.Y.Z` et pointe sur le commit de merge de la PR de release.
 - `CHANGELOG.md` est la source humaine des changements ; il contient toujours une
@@ -27,7 +30,7 @@ PAIE 237 suit [Semantic Versioning](https://semver.org/lang/fr/) :
 
 1. Une issue est planifiee dans un milestone (`v0.2.0`, etc.).
 2. La PR associee est mergee sur `main`.
-3. `main` reste en `X.Y.Z-SNAPSHOT`.
+3. `main` reste en `X.Y.Z-SNAPSHOT` (hors fenetre de release, voir « Regles »).
 4. Le `CHANGELOG.md` est mis a jour dans la PR (section `Unreleased`).
 
 ## Preparer une release
@@ -46,6 +49,9 @@ Le script :
 - verifie l'arbre propre et `main` a jour ;
 - lance `./scripts/gates.sh all` ;
 - passe `pom.xml` en `0.2.0` ;
+- conserve `project.build.outputTimestamp` inchange
+  (`-DupdateBuildOutputTimestampPolicy=never`) : le timestamp reste deterministe et le
+  diff de release ne contient que la version et le CHANGELOG ;
 - insere `## [0.2.0] - AAAA-MM-JJ` dans le CHANGELOG ;
 - cree `release/v0.2.0`, commit, push et ouvre la PR de release.
 
@@ -69,13 +75,23 @@ applicative autonome :
 
 | Systeme | Installateur | Image applicative | Verification locale |
 |---|---|---|---|
-| Linux | `paie237_<version>_amd64.deb` | `target/dist/app-image/PAIE237/` | `./scripts/gates.sh package` |
-| Windows | `PAIE237-<version>.msi` | `target/dist/app-image/PAIE237/` | CI release uniquement |
-| macOS | `PAIE237-<version>.dmg` | `target/dist/app-image/PAIE237.app` | CI release uniquement |
+| Linux | `paie237_<version>_amd64.deb` | `target/dist/app-image/PAIE237/` | `./scripts/gates.sh package` puis `./scripts/smoke-package.sh --skip-build` |
+| Windows | `PAIE237-<version>.msi` | `target/dist/app-image/PAIE237/` | CI smoke et release uniquement |
+| macOS | `PAIE237-<version>.dmg` | `target/dist/app-image/PAIE237.app` | CI smoke et release uniquement |
 
 Le profil `dist` selectionne `DEB`, `MSI` ou `DMG` par un profil Maven active selon
 l'OS. L'image applicative est toujours construite en second, dans
 `target/dist/app-image/`, pour ne pas etre effacee par `removeDestination`.
+
+Le smoke du paquet est execute par la CI avant signature et archivage : mode
+`--smoke-test`, base temporaire, verification `user_version` et tables du noyau. Voir
+[`smoke-packages.md`](smoke-packages.md). Il ne remplace pas une installation reelle.
+
+**Version du bundle macOS** : `jpackage` refuse un numero majeur `0`. Le profil
+`jpackage-installer-macos` construit donc le bundle avec `1.MINEUR.CORRECTIF` (par
+exemple `1.1.0` pour `0.1.0`). La version Maven reste la source de verite :
+`Implementation-Version` et le manifeste de mise a jour gardent `0.x.y`. Ce mapping doit
+etre revu avant une version majeure `2`.
 
 Le MSI porte une URL de mise a jour (`--win-update-url`) et un UUID de mise a niveau
 stable. Le DEB declare un mainteneur et le DMG un identifiant de bundle
@@ -207,8 +223,9 @@ perimetre de #40, documente comme limite.
 
 ## Apres la release
 
-`main` est maintenant en version `0.2.0` (sans `-SNAPSHOT`). Ouvrir une PR de
-reprise :
+`main` est maintenant en version `0.2.0` (sans `-SNAPSHOT`) : c'est l'exception
+documentee a la regle SNAPSHOT, limitee a la fenetre entre le merge de la release et la
+reprise du developpement. Ouvrir une PR de reprise :
 
 ```bash
 ./scripts/next-iteration.sh 0.3.0-SNAPSHOT

@@ -171,8 +171,20 @@ public final class Database implements GestionnaireTransaction {
 
     private Connection ouvrir() throws SQLException {
         Connection connection = DriverManager.getConnection(url);
-        configurer(connection);
-        return connection;
+        try {
+            configurer(connection);
+            return connection;
+        } catch (SQLException | RuntimeException ex) {
+            // La connexion n'a pas encore ete confiee a l'appelant : sans cette fermeture,
+            // Windows garde le fichier verrouille et le nettoyage temporaire echoue
+            // (SQLITE_NOTADB sur un fichier invalide).
+            try {
+                connection.close();
+            } catch (SQLException fermeture) {
+                ex.addSuppressed(fermeture);
+            }
+            throw ex;
+        }
     }
 
     public <T> T avecConnexion(SqlFunction<T> action) {

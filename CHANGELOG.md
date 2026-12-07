@@ -8,6 +8,38 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
+  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
+  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
+  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
+  numerote les lignes par rubrique et valide le lot projete avec
+  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
+  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
+  limitee au detail, au commentaire non disponible et a l'historique d'audit.
+
+### Fixed
+
+- Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
+  compteur incluant les lignes hors grille et excluant les suppressions en attente,
+  totaux au perimetre calculable (employes actifs, rubriques actives) avec cellules
+  inactives verrouillees, edition verrouillee pendant l'enregistrement, garde de
+  navigation pour F5, changements de periode, deconnexion et fermeture de fenetre.
+  Le bouton et la modale Details suivent le lot visible : creations et modifications
+  en attente incluses, suppressions en attente exclues.
+
+## [0.2.1] - 2026-12-07
+
+### Fixed
+
+- Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
+  (`PRAGMA` invalide, fichier non-SQLite) : sous Windows, le fichier restait verrouille
+  et faisait echouer le nettoyage des bases temporaires, le gate `package` et la release
+  (#101).
+
+## [0.2.0] - 2026-12-07
+
+### Added
+
 - Fondation agent-ready : `AGENTS.md`, glossaire paie, recettes, ADR, guide de contribution.
 - Maven Wrapper 3.9.16 et configuration Error Prone.
 - Gates executables : compilation stricte, Spotless, ArchUnit, JaCoCo, Forbidden APIs,
@@ -18,6 +50,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Profil `-Pdist` jpackage et workflow de release Linux/Windows/macOS.
 - Documentation de gouvernance : flux issue -> branche -> PR, gates, versionning,
   plan de route et Project GitHub.
+- Mode smoke des paquets natifs : `--smoke-test` / `PAIE237_SMOKE=true` initialise une
+  base temporaire, verifie `user_version`, les tables du noyau et l'integrite SQLite
+  sans ouvrir JavaFX ; script `smoke-package.sh`, gate `smoke` et workflows Linux,
+  Windows et macOS (#41).
+- Packaging macOS : le bundle utilise `1.MINEUR.CORRECTIF` car `jpackage` refuse un
+  numero majeur `0`; la version Maven et le manifeste de mise a jour restent la source
+  de verite (#41).
 - Fondation du design system JavaFX : tokens, base et composants CSS, police Inter
   embarquee, icones Lucide maison, composants reutilisables et galerie de validation
   (E7.2, #57).
@@ -34,14 +73,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   (E7.4, #59). Idempotence par marqueur `DEMO_FIXTURE_VERSION`, date de reference
   figee au 30/11/2026 et remplacement documente de l'ancienne fixture de trois
   employes.
-- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
-  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
-  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
-  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
-  numerote les lignes par rubrique et valide le lot projete avec
-  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
-  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
-  limitee au detail, au commentaire non disponible et a l'historique d'audit.
 - Gestion des utilisateurs et des roles : creation, modification, changement de role,
   activation/desactivation et reinitialisation de mot de passe reserves aux
   administrateurs actifs, avec mises a jour ciblees, audit atomique et protection
@@ -148,13 +179,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
-- Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
-  compteur incluant les lignes hors grille et excluant les suppressions en attente,
-  totaux au perimetre calculable (employes actifs, rubriques actives) avec cellules
-  inactives verrouillees, edition verrouillee pendant l'enregistrement, garde de
-  navigation pour F5, changements de periode, deconnexion et fermeture de fenetre.
-  Le bouton et la modale Details suivent le lot visible : creations et modifications
-  en attente incluses, suppressions en attente exclues.
+- Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
+  placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
+  et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe
+  au champ ; bandeau de succes Employes conserve jusqu'a fermeture explicite.
 - Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
   `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
   `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).

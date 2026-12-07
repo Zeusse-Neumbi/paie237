@@ -282,7 +282,8 @@ public final class GalleryApp extends Application {
                         pastille("danger", "-cp-danger"),
                         pastille("info", "-cp-info"),
                         pastille("chart-1", "-cp-chart-1"),
-                        pastille("focus", "-cp-focus"));
+                        pastille("focus", "-cp-focus"),
+                        pastille("focus-on-dark", "-cp-focus-on-dark"));
         return carte(couleurs);
     }
 

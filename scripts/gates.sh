@@ -27,9 +27,10 @@ Gates:
   version       Coherence version Maven, CHANGELOG, tag
   mutation      PIT moteur + cycle de vie periode (profil mutation)
   package       Image jpackage de l'OS courant
+  smoke         Paquet de l'OS courant : lanceur en mode smoke, base temporaire
   fast          compile + format + tests + architecture + coverage
   ci            fast + forbidden + dependencies + version
-  all           ci + mutation + package
+  all           ci + mutation + package + smoke
   list          Affiche la matrice des gates
   help          Cette aide
 
@@ -53,9 +54,10 @@ dependencies  Dependances declarees/utilisees                          ./mvnw -B
 version       Version Maven + CHANGELOG + tag                          ./scripts/check-version.sh
 mutation      domain.calculation + PeriodePaieService, seuil 90 %      ./mvnw -B -ntp -Pmutation clean verify
 package       Installateur + image applicative de l'OS courant      ./mvnw -B -ntp -Pdist clean -DskipTests package
+smoke         Lanceur du paquet, base temporaire, schema verifie    ./scripts/smoke-package.sh
 fast          compile + format + tests + architecture + coverage       (aggregat)
 ci            fast + forbidden + dependencies + version                (aggregat)
-all           ci + mutation + package                                  (aggregat)
+all           ci + mutation + package + smoke                          (aggregat)
 EOF
 }
 
@@ -151,6 +153,11 @@ gate_package() {
     return 0
 }
 
+gate_smoke() {
+    run_gate "smoke" "lanceur du paquet de l'OS courant en mode smoke, base temporaire" \
+        ./scripts/smoke-package.sh
+}
+
 gate_fast() {
     gate_compile || true
     gate_format || true
@@ -173,6 +180,7 @@ gate_all() {
     gate_ci || true
     gate_mutation || true
     gate_package || true
+    gate_smoke || true
 }
 
 summary() {
@@ -203,6 +211,7 @@ for gate in "$@"; do
         version) gate_version ;;
         mutation) gate_mutation ;;
         package) gate_package ;;
+        smoke) gate_smoke ;;
         fast) gate_fast ;;
         ci) gate_ci ;;
         all) gate_all ;;

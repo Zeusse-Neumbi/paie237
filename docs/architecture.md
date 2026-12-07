@@ -262,6 +262,12 @@ defaut : `.github/workflows/release.yml` contient des hooks `signtool`, `codesig
 chaque tag `v*`, publie `SHA256SUMS`, le manifeste `mise-a-jour.properties` et les
 attestations de provenance.
 
+Le lanceur accepte `--smoke-test` ou `PAIE237_SMOKE=true` : il initialise la base
+designee par `PAIE237_DB`, verifie `user_version`, les tables du noyau et l'integrite
+SQLite, puis rend la main avant tout appel JavaFX. Le mode ne cree aucun compte et ne
+lit aucun mot de passe. Les commandes et limites sont dans
+[`smoke-packages.md`](smoke-packages.md).
+
 Le canal de mise a jour suit l'architecture habituelle :
 
 - `domain.miseajour` porte `VersionSemantique`, `PublicationMiseAJour` et le port

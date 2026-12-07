@@ -13,6 +13,7 @@ restent la reference d'execution ; la CI les rejoue et bloque la fusion.
 | `Dependency review` | `.github/workflows/dependency-review.yml` | PR | vulnerabilites hautes |
 | `Mutation testing` | `.github/workflows/mutation.yml` | lundi 03:00, PR calcul, manuel | PIT >= 90 % |
 | `Release` | `.github/workflows/release.yml` | tag `v*`, manuel | installateurs DEB/MSI/DMG, checksums, manifeste, attestations |
+| `Smoke packages` | `.github/workflows/smoke-packages.yml` | PR (Linux), push `main`, manuel | demarrage des images natives en mode smoke |
 
 Les actions sont epinglees par SHA de commit. Dependabot met a jour les pins
 (`github-actions`) et les dependances Maven chaque semaine.
@@ -123,11 +124,21 @@ Le job `checksums` genere `SHA256SUMS` et `mise-a-jour.properties`, le manifeste
 archives, les checksums et le manifeste a la GitHub Release. Les archives, les checksums
 et le manifeste sont attestes par `actions/attest-build-provenance`.
 
+Le job `package` execute aussi le smoke du lanceur natif avant de signer et d'archiver :
+`./scripts/smoke-package.sh --skip-build` sur Linux et macOS, `Start-Process -Wait` sur
+Windows. Le workflow `smoke-packages.yml` rejoue ce controle sur les PR (Linux) et sur
+`main` (Linux, Windows, macOS). Voir [`smoke-packages.md`](smoke-packages.md).
+
 Limites :
 
 - `./scripts/gates.sh package` ne valide que le DEB et l'image applicative Linux ;
   Windows et macOS ne sont verifiables que par le workflow de release, sur un tag ou
   un dispatch manuel.
+- Le smoke des paquets natifs ne teste que le demarrage et le schema SQLite : pas de
+  connexion, pas de paie, pas d'installation MSI/DMG, pas de verification de signature.
+  Voir [`smoke-packages.md`](smoke-packages.md).
+- macOS : le bundle est construit avec `1.MINEUR.CORRECTIF` car `jpackage` refuse un
+  majeur `0`; la version Maven et le manifeste de mise a jour restent en `0.x.y`.
 - Aucun secret de signature n'existe dans le depot : les artefacts publies resteront
   non signes tant que les variables et secrets ne sont pas configures.
 - Le manifeste de mise a jour est servi en HTTPS et atteste par GitHub Actions, mais

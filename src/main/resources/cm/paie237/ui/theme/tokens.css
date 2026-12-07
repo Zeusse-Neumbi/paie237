@@ -24,13 +24,16 @@
 
     /* Bordures */
     -cp-border: #E8EDF5;
-    -cp-border-strong: #CAD7E8;
+    /* Bordure de champ : 3.44:1 sur blanc et 3.21:1 sur page (#87). */
+    -cp-border-strong: #7A8CA3;
     -cp-danger-border: #FCA5A5;
 
     /* Texte */
     -cp-text: #0B2447;
-    -cp-muted: #64748B;
-    -cp-muted-light: #94A3B8;
+    /* Texte secondaire : 5.44:1 sur blanc et 5.07:1 sur page (#87). */
+    -cp-muted: #5B6B80;
+    /* Placeholder et texte discret : 4.76:1 sur blanc (#87). */
+    -cp-muted-light: #64748B;
     -cp-sidebar-muted: #A9C1D3;
 
     /* Statuts */
@@ -50,8 +53,12 @@
     -cp-chart-3: #15803D;
     -cp-chart-4: #0B2447;
 
-    /* Focus et calques */
-    -cp-focus: #F28C28;
+    /* Focus et calques.
+     * Sur les surfaces claires, l'anneau navy passe 15.47:1 sur blanc et
+     * 14.42:1 sur page. Sur le fond navy, l'anneau orange passe 6.30:1.
+     * L'entree de navigation active utilise un anneau navy sur orange (6.30:1). */
+    -cp-focus: #0B2447;
+    -cp-focus-on-dark: #F28C28;
     -cp-scrim: rgba(11, 36, 71, 0.45);
 
     /*
