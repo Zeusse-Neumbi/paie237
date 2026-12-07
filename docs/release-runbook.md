@@ -44,7 +44,18 @@ Jobs attendus :
 2. `Paquet (windows-latest)` : MSI + image applicative, puis smoke du lanceur.
 3. `Paquet (macos-latest)` : DMG + image applicative, puis smoke du lanceur.
 4. `Checksums et manifeste de mise a jour` : `SHA256SUMS` + `mise-a-jour.properties`.
-5. `Publier la release` : attache les six archives, les checksums et le manifeste.
+5. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
+   complete les notes generees avec le resume et les limitations connues (artefacts non
+   signes, #61/#55, packaging Windows/macOS valide en CI, mise a jour manuelle) via
+   `./scripts/complete-release-notes.sh "$GITHUB_REF_NAME"`. Le script lit
+   `.github/release-limitations.md`, utilise `GH_REPO`/`GITHUB_REPOSITORY` (ou le depot
+   du checkout) et est idempotent : si `### Limitations connues` est deja present, il ne
+   modifie rien. Si l'etape echoue apres la creation de la release, la rejouer depuis un
+   checkout pour restaurer les limitations :
+
+   ```bash
+   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v0.2.0
+   ```
 
 Le smoke echoue si le lanceur ne cree pas le schema attendu (`user_version`, tables du
 noyau, integrite SQLite). Il ne teste ni connexion, ni paie, ni installation MSI/DMG.
@@ -54,6 +65,13 @@ Le resume de chaque job `Paquet` indique explicitement `signes` ou `non signes`.
 jamais supposer qu'un artefact est signe sans lire ce resume.
 
 ## 4. Verifier les artefacts
+
+Verifier que les notes publiees contiennent le resume et la section
+« Limitations connues » :
+
+```bash
+gh release view v0.2.0 --json body --jq .body
+```
 
 Depuis la GitHub Release :
 

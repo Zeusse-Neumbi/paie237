@@ -32,7 +32,10 @@ if [[ "$(git rev-parse main)" != "$(git rev-parse origin/main)" ]]; then
     exit 1
 fi
 
-./mvnw -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+# Keep project.build.outputTimestamp deterministic: versions:set defaults to
+# updateBuildOutputTimestampPolicy=onchange and would stamp the bump time in the POM.
+./mvnw -B -ntp versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false \
+    -DupdateBuildOutputTimestampPolicy=never
 
 python3 - <<'PY'
 from pathlib import Path

@@ -20,7 +20,9 @@ if [[ -z "$VERSION" ]]; then
     exit 1
 fi
 
-BRANCH="$(git branch --show-current 2>/dev/null || true)"
+# GitHub Actions checks out a detached HEAD on pull_request events; GITHUB_HEAD_REF
+# carries the source branch and keeps the release-branch rule enforceable in CI.
+BRANCH="${GITHUB_HEAD_REF:-$(git branch --show-current 2>/dev/null || true)}"
 LOCAL_TAG="$(git describe --tags --exact-match 2>/dev/null || true)"
 TAG="${GITHUB_REF_NAME:-$LOCAL_TAG}"
 REF_TYPE="${GITHUB_REF_TYPE:-}"
