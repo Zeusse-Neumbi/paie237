@@ -8,6 +8,17 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
+  controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
+  `Task` avec progression par bulletin et annulation cooperative, resultat, recu
+  d'approbation (brut, retenues, net, cout employeur, effectif, date de paiement,
+  cutoff), variance triee contre la periode precedente et marquage revu. Validation
+  reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
+  puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
+  transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
+  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
+  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
+  chargement, erreur, non calcule, calcule, valide et cloture.
 - Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
   archives avec recherche, filtres service/saisie et badge suspendu, totaux et
   avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
@@ -19,6 +30,23 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
+  ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
+  reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
+- Recu de validation : apres validation ou cloture, le recu recharge depuis le journal
+  d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
+  « A VALIDER ».
+- Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
+  listener ; un recalcul force le remplacement des cartes meme a largeur et colonnes
+  identiques. Le stepper met en evidence l'etape Calcul pendant l'execution.
+- Recu de validation : sans trace d'audit complete, le libelle affiche un fallback
+  explicite au lieu de « Validé par — le — » ; un recu valide affiche toujours zero
+  variance a examiner, meme si les revues en memoire ont disparu au redemarrage.
+- Etat des paies : la revue des variances est desactivee en lecture seule et la modale
+  distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
+- Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
+  d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
+  modification de l'ecran Employes n'etait necessaire.
 - Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
   compteur incluant les lignes hors grille et excluant les suppressions en attente,
   totaux au perimetre calculable (employes actifs, rubriques actives) avec cellules
@@ -140,8 +168,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Harnais de captures UI reproductible : `SnapshotApp` et `scripts/ui-snapshots.sh`
   chargent les vrais ecrans et controleurs sur une base de demonstration, forcent
   1440x1024 et 1280x800, produisent planches contact, diffs ImageMagick et audits
-  contraste/clavier (E7.6, #61). Les cinq routes non livrees sont capturees comme
-  placeholders et documentees (#28, #62, #32, #63).
+  contraste/clavier (E7.6, #61). Les routes non livrees sont capturees comme
+  placeholders et documentees (#28, #32, #63).
 - Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
   fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
   deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,

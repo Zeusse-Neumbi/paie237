@@ -5,10 +5,12 @@ import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.ConsultationAuditService;
 import cm.paie237.application.service.ContratService;
+import cm.paie237.application.service.ControlePaieService;
 import cm.paie237.application.service.ElementPaieService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EntrepriseService;
 import cm.paie237.application.service.EtatPaieDocumentService;
+import cm.paie237.application.service.EtatPaieService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.ParametreApplicationService;
 import cm.paie237.application.service.PeriodePaieService;
@@ -74,6 +76,8 @@ public final class AppConfig {
     private final ElementPaieService elementPaieService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
+    private final ControlePaieService controlePaieService;
+    private final EtatPaieService etatPaieService;
     private final TableauBordService tableauBordService;
     private final EntrepriseService entrepriseService;
     private final ParametreApplicationService parametreApplicationService;
@@ -133,6 +137,25 @@ public final class AppConfig {
                 referentielRepository,
                 moteurPaie,
                 database);
+        this.controlePaieService = new ControlePaieService(
+                periodeRepository,
+                employeRepository,
+                contratRepository,
+                elementRepository,
+                referentielRepository,
+                parametreApplicationRepository,
+                sessionService);
+        this.etatPaieService = new EtatPaieService(
+                periodeRepository,
+                bulletinRepository,
+                employeRepository,
+                contratRepository,
+                elementRepository,
+                sessionService,
+                periodePaieService,
+                controlePaieService,
+                auditRepository,
+                utilisateurRepository);
         this.tableauBordService = new TableauBordService(
                 employeRepository, contratRepository, bulletinRepository, periodeRepository, sessionService);
         this.entrepriseService = new EntrepriseService(entrepriseRepository);
@@ -249,6 +272,14 @@ public final class AppConfig {
 
     public PaieService paieService() {
         return paieService;
+    }
+
+    public ControlePaieService controlePaieService() {
+        return controlePaieService;
+    }
+
+    public EtatPaieService etatPaieService() {
+        return etatPaieService;
     }
 
     public TableauBordService tableauBordService() {

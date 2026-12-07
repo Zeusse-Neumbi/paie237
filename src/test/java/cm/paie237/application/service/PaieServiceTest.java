@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.application.dto.BulletinDto;
+import cm.paie237.application.dto.ProgressionCalculDto;
 import cm.paie237.application.dto.ResultatCalculDto;
 import cm.paie237.config.AppConfig;
 import cm.paie237.domain.calculation.MoteurPaieStandard;
 import cm.paie237.domain.exception.AccesRefuseException;
+import cm.paie237.domain.exception.RegleMetierException;
 import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.Employe;
@@ -30,13 +32,17 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -197,6 +203,75 @@ class PaieServiceTest {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Attente interrompue.", ex);
+        }
+    }
+
+    @Test
+    void signaleLaProgressionEtRefuseUnEmployeActifSansContrat() {
+        AppConfig config =
+                AppConfig.creer(dossier.resolve("paie-progression.db"), true, "Admin@237!2026", "Comptable@237!2026");
+        try {
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
+            PeriodePaie periode = new JdbcPeriodePaieRepository(config.database())
+                    .findByAnneeMois(2026, 11)
+                    .orElseThrow();
+            long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
+            List<ProgressionCalculDto> progressions = new ArrayList<>();
+
+            config.paieService().calculerPeriode(periodeId, session, progressions::add, null);
+
+            assertThat(progressions).isNotEmpty();
+            assertThat(progressions.getFirst().etape()).isEqualTo("Vérification de la période");
+            assertThat(progressions.getLast().etape()).isEqualTo("Finalisation de la paie");
+            assertThat(progressions.getLast().traites()).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
+            assertThat(progressions.getLast().total()).isEqualTo(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
+
+            Employe employe = new JdbcEmployeRepository(config.database())
+                    .findByMatricule("MAT-0042")
+                    .orElseThrow();
+            long employeId = Objects.requireNonNull(employe.id(), "Identifiant employe");
+            config.contratService().cloturer(employeId, LocalDate.of(2026, 10, 31), session);
+
+            assertThatThrownBy(() -> config.paieService().calculerPeriode(periodeId, session))
+                    .isInstanceOf(RegleMetierException.class)
+                    .hasMessageContaining("MAT-0042");
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void uneAnnulationCooperativeNeRemplaceNiBulletinNiStatut() {
+        AppConfig config =
+                AppConfig.creer(dossier.resolve("paie-annulation.db"), true, "Admin@237!2026", "Comptable@237!2026");
+        try {
+            Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
+            PeriodePaie periode = new JdbcPeriodePaieRepository(config.database())
+                    .findByAnneeMois(2026, 11)
+                    .orElseThrow();
+            long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
+            JdbcBulletinRepository bulletins = new JdbcBulletinRepository(config.database());
+            List<Long> avant = bulletins.findByPeriode(periodeId).stream()
+                    .map(Bulletin::id)
+                    .toList();
+            AtomicInteger appels = new AtomicInteger();
+
+            assertThatThrownBy(() -> config.paieService()
+                            .calculerPeriode(periodeId, session, progression -> {}, () -> appels.incrementAndGet() > 3))
+                    .isInstanceOf(CancellationException.class)
+                    .hasMessageContaining("annule");
+
+            assertThat(bulletins.findByPeriode(periodeId).stream()
+                            .map(Bulletin::id)
+                            .toList())
+                    .containsExactlyElementsOf(avant);
+            assertThat(new JdbcPeriodePaieRepository(config.database())
+                            .findById(periodeId)
+                            .orElseThrow()
+                            .statut())
+                    .isEqualTo(StatutPeriode.CALCULEE);
+        } finally {
+            config.fermer();
         }
     }
 

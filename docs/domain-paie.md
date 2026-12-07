@@ -258,6 +258,17 @@ Regles associees :
   `BROUILLON -> VALIDEE`, `VALIDEE -> BROUILLON` et toute sortie de `CLOTUREE`.
 - Un `COMPTABLE` peut calculer, recalculer et remettre en brouillon ; seul un `ADMIN`
   peut valider ou cloturer (`AccesRefuseException`).
+- Un calcul est bloque si un employe actif n'a pas de contrat en vigueur a la date de
+  fin de periode, si aucun employe n'est actif, si le referentiel de paie est
+  indisponible ou si des elements sont refuses par `ValidateurElementsPaie`. Les
+  alertes administratives (CNPS manquant, fin de contrat proche, salaire sous le SMIG
+  configure) ne bloquent pas le calcul. Le SMIG est facultatif : il est lu dans
+  `parametre_app` sous la cle `SMIG_MENSUEL` (FCFA) et n'ajoute un avertissement que si
+  la cle existe.
+- La validation exige une periode `CALCULEE`, un administrateur actif revalide en base,
+  aucun blocage et toutes les variances significatives marquees revues. Le recu affiche
+  le brut, les retenues, le net, le cout employeur, l'effectif, la date de paiement
+  (fin de periode) et le cutoff (cinq jours avant la fin).
 - Chaque transition reussie ecrit exactement une entree `CHANGEMENT_STATUT_PERIODE`
   dans `journal_audit`, avec le statut avant, le statut apres et l'utilisateur.
 - Le calcul passe par le meme chemin de cycle de vie : `PaieService` demande la
