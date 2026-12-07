@@ -368,3 +368,32 @@ jobs:
           files: dist/*
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+      # Les notes generees listent les PR mais n'expriment pas les limites connues.
+      # On les ajoute explicitement pour que chaque release publiee les contienne.
+      - name: Completer les notes avec le resume et les limitations
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(gh release view "${GITHUB_REF_NAME}" --json body --jq .body)"
+          {
+            printf '%s\n\n' "$notes"
+            printf '%s\n' \
+              "## PAIE 237 ${GITHUB_REF_NAME}" \
+              "" \
+              "Detail des changements : https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md" \
+              "" \
+              "### Limitations connues" \
+              "" \
+              "- Installateurs **non signes** par decision (ADR 0006) : SmartScreen et" \
+              "  Gatekeeper avertissent ; verifier les SHA256 et l'attestation de provenance" \
+              "  GitHub." \
+              "- Les ecrans des issues #61 et #55 restent a livrer ; ils ne bloquent pas" \
+              "  cette release." \
+              "- Le packaging Windows et macOS est valide en CI uniquement, sans" \
+              "  verification locale sur ces systemes." \
+              "- La mise a jour est manuelle : aucune installation automatique." \
+              ""
+          } > release-notes.md
+          gh release edit "${GITHUB_REF_NAME}" --notes-file release-notes.md
