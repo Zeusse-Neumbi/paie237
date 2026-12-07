@@ -106,6 +106,32 @@ jobs:
         shell: bash
         run: ./mvnw -B -ntp -Pdist verify
 
+      # Smoke avant signature et archivage : le lanceur doit creer le schema SQLite
+      # attendu dans une base temporaire, sans ouvrir JavaFX ni lire de mot de passe.
+      - name: Smoke du paquet (Linux et macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./scripts/smoke-package.sh --skip-build
+
+      - name: Smoke du paquet (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "paie237-smoke"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $env:PAIE237_HOME = Join-Path $work "home"
+          $env:PAIE237_DB = Join-Path $work "paie.db"
+          New-Item -ItemType Directory -Force $env:PAIE237_HOME | Out-Null
+          $exe = "target\dist\app-image\PAIE237\PAIE237.exe"
+          if (-not (Test-Path $exe)) { throw "Lanceur Windows absent : $exe" }
+          $process = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Smoke Windows en echec (exit $($process.ExitCode))" }
+          if (-not (Test-Path $env:PAIE237_DB)) { throw "Base SQLite absente apres le smoke" }
+          $db = Get-Item $env:PAIE237_DB
+          if ($db.Length -le 0) { throw "Base SQLite vide apres le smoke" }
+          Write-Host "SMOKE PACKAGE Windows: PASS (base $($db.Length) octets)"
+          Remove-Item $work -Recurse -Force
+
       # Les artefacts sont non signes par defaut. La signature ne s'active que si la
       # variable de depot correspondante vaut true ET si les secrets existent.
       - name: Signer le MSI (Windows, optionnel)

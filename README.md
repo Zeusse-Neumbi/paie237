@@ -102,6 +102,7 @@ haches avec BCrypt (cout 12), jamais en clair.
 | `PAIE237_HOME` | Dossier de donnees (defaut : `~/.paie237`) |
 | `PAIE237_DB` | Chemin complet du fichier SQLite (prioritaire) |
 | `PAIE237_DEMO=true` | Active la fixture de demonstration (desactivee par defaut) |
+| `PAIE237_SMOKE=true` | Mode smoke non interactif du lanceur (equivalent a `--smoke-test`) |
 | `PAIE237_ADMIN_PASSWORD` | Mot de passe initial du compte `admin` ; aucune valeur par defaut |
 | `PAIE237_COMPTABLE_PASSWORD` | Mot de passe initial du compte `comptable` ; aucune valeur par defaut |
 
@@ -117,6 +118,7 @@ haches avec BCrypt (cout 12), jamais en clair.
 ./mvnw spotless:apply             # formater le code
 ./mvnw javafx:run                 # lancer l'application
 ./scripts/gates.sh package        # installateur + image applicative de l'OS
+./scripts/gates.sh smoke          # demarrage du paquet, base temporaire, schema
 ./scripts/gates.sh mutation       # mutation testing PIT du moteur
 ```
 
@@ -152,6 +154,17 @@ applicative autonome (runtime Java inclus) dans `target/dist/` :
 
 Le type d'installateur est choisi automatiquement par un profil Maven active selon
 l'OS. L'application peut ensuite etre lancee sans Java installe.
+
+Le lanceur accepte `--smoke-test` (ou `PAIE237_SMOKE=true`) : il initialise une base
+temporaire designee par `PAIE237_DB`, verifie `user_version`, les tables du noyau et
+`PRAGMA integrity_check`, puis quitte sans JavaFX. Sous Linux :
+
+```bash
+./scripts/gates.sh package
+./scripts/smoke-package.sh --skip-build
+```
+
+Commandes Windows/macOS et limites : [`docs/smoke-packages.md`](docs/smoke-packages.md).
 
 Les artefacts sont **non signes par defaut**. Les hooks de signature Windows
 (`signtool`) et macOS (`codesign`, `notarytool`) sont documentes dans

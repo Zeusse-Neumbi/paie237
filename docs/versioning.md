@@ -69,13 +69,17 @@ applicative autonome :
 
 | Systeme | Installateur | Image applicative | Verification locale |
 |---|---|---|---|
-| Linux | `paie237_<version>_amd64.deb` | `target/dist/app-image/PAIE237/` | `./scripts/gates.sh package` |
-| Windows | `PAIE237-<version>.msi` | `target/dist/app-image/PAIE237/` | CI release uniquement |
-| macOS | `PAIE237-<version>.dmg` | `target/dist/app-image/PAIE237.app` | CI release uniquement |
+| Linux | `paie237_<version>_amd64.deb` | `target/dist/app-image/PAIE237/` | `./scripts/gates.sh package` puis `./scripts/smoke-package.sh --skip-build` |
+| Windows | `PAIE237-<version>.msi` | `target/dist/app-image/PAIE237/` | CI smoke et release uniquement |
+| macOS | `PAIE237-<version>.dmg` | `target/dist/app-image/PAIE237.app` | CI smoke et release uniquement |
 
 Le profil `dist` selectionne `DEB`, `MSI` ou `DMG` par un profil Maven active selon
 l'OS. L'image applicative est toujours construite en second, dans
 `target/dist/app-image/`, pour ne pas etre effacee par `removeDestination`.
+
+Le smoke du paquet est execute par la CI avant signature et archivage : mode
+`--smoke-test`, base temporaire, verification `user_version` et tables du noyau. Voir
+[`smoke-packages.md`](smoke-packages.md). Il ne remplace pas une installation reelle.
 
 Le MSI porte une URL de mise a jour (`--win-update-url`) et un UUID de mise a niveau
 stable. Le DEB declare un mainteneur et le DMG un identifiant de bundle
