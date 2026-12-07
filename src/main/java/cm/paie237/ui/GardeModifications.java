@@ -18,6 +18,18 @@ public interface GardeModifications {
     boolean aDesModifications();
 
     /**
+     * Indique si une operation de sauvegarde est en cours.
+     *
+     * <p>Une garde occupee ne doit jamais etre remplacee : le shell bloque la
+     * navigation, le rafraichissement et la fermeture jusqu'a la fin du lot.</p>
+     *
+     * @return {@code true} si l'ecran doit rester en place
+     */
+    default boolean estOccupe() {
+        return false;
+    }
+
+    /**
      * Demande confirmation avant d'executer l'abandon.
      *
      * @param abandon action a executer si l'utilisateur confirme

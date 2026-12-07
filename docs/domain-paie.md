@@ -105,9 +105,13 @@ periode cible.
   (1 ou 2 chiffres). Une saisie ambigue (`1.2.3`, `12,34,56`, `50.000`) est signalee
   dans la cellule et bloque l'enregistrement ; elle n'est jamais convertie ni traitee
   comme une suppression. Seul un champ vide (ou la valeur zero) supprime la ligne.
+  Une cellule dont la rubrique est inactive est verrouillee et ne produit aucun delta
+  d'apercu ; les totaux restent ceux du perimetre calculable.
 - Pendant l'enregistrement, les cellules sont en lecture seule ; l'ecran ne recharge
-  pas la grille tant que le lot n'est pas termine. Une navigation ou un changement de
-  periode avec des modifications non enregistrees demande une confirmation explicite.
+  pas la grille tant que le lot n'est pas termine. F5, navigation, changement de
+  periode, deconnexion et fermeture de fenetre sont bloques tant que le lot est en
+  cours. Hors enregistrement, une action qui abandonnerait des modifications demande
+  une confirmation explicite ; l'annulation conserve les valeurs en attente.
 
 ## 3. Regles d'arrondi
 

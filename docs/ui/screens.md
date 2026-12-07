@@ -280,12 +280,18 @@ Le format de saisie est strict : montant FCFA avec chiffres et espaces de millie
 quantite de jours avec au plus une virgule decimale. Une saisie ambigue est bordee en
 rouge, porte un message accessible et bloque « Enregistrer la saisie » ; elle ne modifie
 jamais la valeur precedente et n'est jamais confondue avec un champ vide, seul cas de
-suppression explicite. Pendant l'enregistrement, les cellules passent en lecture seule
-et la grille n'est pas rechargee avant la fin du lot. Une navigation, un changement de
-periode ou F5 avec des modifications en attente ouvre une confirmation
-« Quitter sans enregistrer » ; « Rester sur la saisie » conserve les valeurs en attente.
-Le champ `element_paie.commentaire` reste une limite documentee : sa persistance fera
-l'objet d'une issue dediee, et aucune modale editable factice n'est affichee.
+suppression explicite. Une rubrique inactive verrouille sa cellule et ne produit aucun
+delta dans l'apercu ; une ligne uniquement en attente de suppression sort du compteur et
+du filtre « Avec elements ».
+
+Pendant l'enregistrement, les cellules passent en lecture seule et la grille n'est pas
+rechargee avant la fin du lot. La garde expose aussi un etat occupe : F5, navigation,
+changement de periode, deconnexion et fermeture de fenetre sont bloques par un message
+« Enregistrement en cours » tant que le lot n'est pas termine. Hors enregistrement, ces
+actions demandent « Quitter sans enregistrer » si des modifications sont en attente ;
+« Rester sur la saisie » conserve les valeurs. Le champ `element_paie.commentaire`
+reste une limite documentee : sa persistance fera l'objet d'une issue dediee, et
+aucune modale editable factice n'est affichee.
 
 **Donnees de demonstration** : la fixture s'arrete en novembre 2026 `CALCULEE`, donc
 l'ecran est en lecture seule sur cette periode. Pour saisir des elements en mode demo,

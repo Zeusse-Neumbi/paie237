@@ -13,6 +13,7 @@ import cm.paie237.ui.Route;
 import cm.paie237.ui.component.EmptyState;
 import cm.paie237.ui.component.Icon;
 import cm.paie237.ui.component.IconName;
+import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.NavItem;
 import cm.paie237.ui.component.PeriodSelector;
 import cm.paie237.ui.component.TopBar;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -42,6 +44,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.WindowEvent;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -124,6 +127,19 @@ public final class ShellController {
                         ? "Données de démonstration · FCFA (XAF)"
                         : "FCFA (XAF)");
         racine.addEventFilter(KeyEvent.KEY_PRESSED, this::gererTouche);
+        racine.sceneProperty().addListener((observable, ancienne, scene) -> {
+            if (scene == null) {
+                return;
+            }
+            if (scene.getWindow() != null) {
+                scene.getWindow().setOnCloseRequest(this::demanderFermeture);
+            }
+            scene.windowProperty().addListener((observableFenetre, ancienneFenetre, fenetre) -> {
+                if (fenetre != null) {
+                    fenetre.setOnCloseRequest(this::demanderFermeture);
+                }
+            });
+        });
         mettreAJourSelecteur();
         ouvrirRoute(Route.TABLEAU_DE_BORD);
     }
@@ -256,12 +272,40 @@ public final class ShellController {
     }
 
     private void executerAvecGarde(Runnable action) {
+        NavigationGarde.executer(gardeModifications, action, this::afficherEnregistrementEnCours);
+    }
+
+    private void demanderFermeture(WindowEvent evenement) {
         GardeModifications garde = gardeModifications;
-        if (garde != null && garde.aDesModifications()) {
-            garde.confirmerAbandon(action);
-        } else {
-            action.run();
+        if (garde == null) {
+            return;
         }
+        if (garde.estOccupe()) {
+            evenement.consume();
+            afficherEnregistrementEnCours();
+            return;
+        }
+        if (garde.aDesModifications()) {
+            evenement.consume();
+            garde.confirmerAbandon(Platform::exit);
+        }
+    }
+
+    private void afficherEnregistrementEnCours() {
+        if (overlayHost.getChildren().stream().anyMatch(ModalOverlay.class::isInstance)) {
+            return;
+        }
+        ModalOverlay modal = new ModalOverlay("Enregistrement en cours");
+        Label message = new Label("Attendez la fin de l'enregistrement de la saisie avant de "
+                + "changer d'écran, d'actualiser ou de fermer l'application.");
+        message.getStyleClass().add("text-body");
+        message.setWrapText(true);
+        modal.setContenu(message);
+        Button compris = new Button("Compris");
+        compris.getStyleClass().addAll("btn", "btn-primary");
+        compris.setOnAction(evenement -> modal.fermer());
+        modal.ajouterAction(compris);
+        modal.ouvrir(overlayHost);
     }
 
     private void ouvrirRouteDirect(Route route) {
@@ -425,6 +469,10 @@ public final class ShellController {
     }
 
     private void seDeconnecter() {
+        executerAvecGarde(this::deconnecterMaintenant);
+    }
+
+    private void deconnecterMaintenant() {
         config.authentificationService().deconnecter(session);
         navigation.afficherConnexion();
     }

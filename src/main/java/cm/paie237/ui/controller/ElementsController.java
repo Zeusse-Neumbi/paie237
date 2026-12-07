@@ -262,6 +262,11 @@ public final class ElementsController implements GardeModifications {
     }
 
     @Override
+    public boolean estOccupe() {
+        return enregistrementEnCours;
+    }
+
+    @Override
     public void confirmerAbandon(Runnable abandon) {
         if (!aDesModifications()) {
             abandon.run();
@@ -592,7 +597,7 @@ public final class ElementsController implements GardeModifications {
         sousTitreLabel.setText(
                 "Saisissez les variables de " + donnees.periode().libelle() + " avant de lancer le calcul.");
         mettreAJourBandeau(donnees.periode());
-        construireLignes(donnees.employes(), donnees.elements());
+        construireLignes(donnees.employes(), donnees.rubriques(), donnees.elements());
         mettreAJourServices();
         appliquerFiltres();
         mettreAJourTotaux();
@@ -603,12 +608,17 @@ public final class ElementsController implements GardeModifications {
         }
     }
 
-    private void construireLignes(List<EmployeDto> employes, List<ElementPaieDto> elements) {
+    private void construireLignes(
+            List<EmployeDto> employes, List<RubriqueDto> rubriques, List<ElementPaieDto> elements) {
         Map<Long, List<ElementPaieDto>> parEmploye = new LinkedHashMap<>();
         for (ElementPaieDto element : elements) {
             parEmploye
                     .computeIfAbsent(element.employeId(), cle -> new ArrayList<>())
                     .add(element);
+        }
+        Set<String> codesActifs = new HashSet<>();
+        for (RubriqueDto rubrique : rubriques) {
+            codesActifs.add(rubrique.code());
         }
         toutesLesLignes.clear();
         Set<Long> employesVus = new HashSet<>();
@@ -618,7 +628,7 @@ public final class ElementsController implements GardeModifications {
                 continue;
             }
             employesVus.add(employeId);
-            toutesLesLignes.add(new LigneElement(employe, parEmploye.getOrDefault(employeId, List.of())));
+            toutesLesLignes.add(new LigneElement(employe, parEmploye.getOrDefault(employeId, List.of()), codesActifs));
         }
         elementsHorsListe = (int) elements.stream()
                 .filter(element -> !employesVus.contains(element.employeId()))
@@ -768,40 +778,13 @@ public final class ElementsController implements GardeModifications {
         if (base == null) {
             return;
         }
-        BigDecimal primes = base.primes();
-        BigDecimal heures = base.heuresSupplementaires();
-        BigDecimal absences = base.absencesJours();
-        BigDecimal avances = base.avances();
-        int elements = base.nombreElements();
-        for (LigneElement ligne : toutesLesLignes) {
-            if (ligne.employe().statut() != StatutEmploye.ACTIF) {
-                continue;
-            }
-            for (CelluleSaisie cellule : ligne.cellules().values()) {
-                if (cellule.verrouillee() || cellule.invalide() || !cellule.estModifiee()) {
-                    continue;
-                }
-                BigDecimal avant = nullToZero(cellule.valeurInitiale());
-                BigDecimal apres = nullToZero(cellule.valeur());
-                BigDecimal delta = apres.subtract(avant);
-                switch (cellule.code()) {
-                    case "PRIME" -> primes = primes.add(delta);
-                    case "HEURE_SUP" -> heures = heures.add(delta);
-                    case "ABSENCE" -> absences = absences.add(delta);
-                    case "AVANCE" -> avances = avances.add(delta);
-                    default -> {
-                        // Aucune autre colonne n'est editable dans cette grille.
-                    }
-                }
-                elements += cellule.elementsCourants() - cellule.elements().size();
-            }
-        }
-        int compteurElements = Math.max(0, elements);
-        totalPrimesLabel.setText(MoneyCell.formater(primes) + " FCFA");
-        totalHeuresSupLabel.setText(MoneyCell.formater(heures) + " FCFA");
-        totalAbsencesLabel.setText(afficherJours(absences));
-        totalAvancesLabel.setText(MoneyCell.formater(avances) + " FCFA");
+        ApercuTotaux.Resultat apercu = ApercuTotaux.calculer(base, toutesLesLignes);
+        totalPrimesLabel.setText(MoneyCell.formater(apercu.primes()) + " FCFA");
+        totalHeuresSupLabel.setText(MoneyCell.formater(apercu.heuresSupplementaires()) + " FCFA");
+        totalAbsencesLabel.setText(afficherJours(apercu.absencesJours()));
+        totalAvancesLabel.setText(MoneyCell.formater(apercu.avances()) + " FCFA");
         boolean modifie = estModifie();
+        int compteurElements = apercu.nombreElements();
         totauxApercuLabel.setText(
                 modifie
                         ? "Aperçu calculable · non enregistré"
@@ -1022,8 +1005,7 @@ public final class ElementsController implements GardeModifications {
     }
 
     private boolean aDesSaisiesInvalides() {
-        return toutesLesLignes.stream()
-                .anyMatch(ligne -> ligne.cellules().values().stream().anyMatch(CelluleSaisie::invalide));
+        return toutesLesLignes.stream().anyMatch(LigneElement::aDesErreurs);
     }
 
     private boolean estModifie() {
@@ -1292,6 +1274,10 @@ public final class ElementsController implements GardeModifications {
         private final List<ElementPaieDto> elements;
 
         LigneElement(EmployeDto employe, List<ElementPaieDto> elements) {
+            this(employe, elements, Set.copyOf(CODES_EDITION));
+        }
+
+        LigneElement(EmployeDto employe, List<ElementPaieDto> elements, Set<String> codesActifs) {
             this.employe = employe;
             this.elements = List.copyOf(elements);
             Map<String, List<ElementPaieDto>> parCode = new LinkedHashMap<>();
@@ -1300,7 +1286,9 @@ public final class ElementsController implements GardeModifications {
                         .add(element);
             }
             for (String code : CODES_EDITION) {
-                cellules.put(code, new CelluleSaisie(code, parCode.getOrDefault(code, List.of())));
+                cellules.put(
+                        code,
+                        new CelluleSaisie(code, parCode.getOrDefault(code, List.of()), codesActifs.contains(code)));
             }
         }
 
@@ -1321,7 +1309,11 @@ public final class ElementsController implements GardeModifications {
         }
 
         boolean aUneSaisie() {
-            return !elements.isEmpty() || cellules.values().stream().anyMatch(CelluleSaisie::estRenseignee);
+            return nombreElements() > 0;
+        }
+
+        boolean aDesErreurs() {
+            return cellules.values().stream().anyMatch(CelluleSaisie::invalide);
         }
 
         boolean estModifie() {
@@ -1352,11 +1344,15 @@ public final class ElementsController implements GardeModifications {
         private @Nullable String texteInvalide;
         private boolean invalide;
 
-        CelluleSaisie(String code, List<ElementPaieDto> elements) {
+        CelluleSaisie(String code, List<ElementPaieDto> elements, boolean rubriqueActive) {
             this.code = code;
             this.elements = List.copyOf(elements);
             this.quantite = "ABSENCE".equals(code);
-            if (elements.isEmpty()) {
+            if (!rubriqueActive) {
+                this.verrouillee = true;
+                this.motifVerrouillage = "Rubrique inactive : la saisie est en lecture seule.";
+                this.valeurInitiale = elements.isEmpty() ? null : somme(elements, quantite);
+            } else if (elements.isEmpty()) {
                 this.verrouillee = false;
                 this.motifVerrouillage = null;
                 this.valeurInitiale = null;
