@@ -1,6 +1,7 @@
 package cm.paie237.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.calculation.ReferentielPaie;
@@ -12,6 +13,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -285,6 +287,29 @@ class DatabaseTest {
         });
 
         assertThat(compter(database, "employe")).isZero();
+    }
+
+    @Test
+    void fermeLaConnexionEtLibereLeFichierQuandLaConfigurationEchoue() throws Exception {
+        Path fichier = dossier.resolve("base-invalide.db");
+        Files.writeString(fichier, "ceci n'est pas une base SQLite");
+        Database database = new Database(fichier);
+
+        assertThatThrownBy(database::initialiser)
+                .isInstanceOf(DataAccessException.class)
+                .hasRootCauseInstanceOf(SQLException.class)
+                .rootCause()
+                .hasMessageContaining("SQLITE_NOTADB");
+
+        // POSIX autorise la suppression d'un fichier encore ouvert ; Windows la refuse.
+        // Sur windows-latest, ce test echoue si la connexion n'est pas fermee.
+        assertThatCode(() -> Files.delete(fichier)).doesNotThrowAnyException();
+        assertThat(fichier).doesNotExist();
+
+        // Une ouverture valide ulterieure sur le meme chemin doit toujours fonctionner.
+        database.initialiser();
+        assertThat(fichier).exists();
+        assertThat(compter(database, "utilisateur")).isZero();
     }
 
     @Test
