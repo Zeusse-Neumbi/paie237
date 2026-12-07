@@ -6,6 +6,10 @@ import java.util.Objects;
 /**
  * Totaux d'une periode de saisie, calcules a partir des elements persistes.
  *
+ * <p>Le perimetre est celui du moteur de paie : employes actifs non archives et
+ * rubriques actives. Les elements d'un employe suspendu, archive ou d'une rubrique
+ * inactive restent consultables mais ne sont pas comptes.</p>
+ *
  * <p>Les primes agregent les gains hors salaire de base et hors heures supplementaires.
  * Les absences sont exprimees en jours, les autres totaux en FCFA. Aucun montant n'est
  * code en dur : tout vient des lignes enregistrees.</p>

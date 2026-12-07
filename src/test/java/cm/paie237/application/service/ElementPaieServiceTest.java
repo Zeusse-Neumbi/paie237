@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.application.dto.ElementPaieDto;
+import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.application.dto.RubriqueDto;
 import cm.paie237.application.dto.SaisieElementPaieDto;
@@ -31,6 +32,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.sql.PreparedStatement;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -48,6 +50,7 @@ class ElementPaieServiceTest {
 
     private Database database;
     private JdbcElementPaieRepository elements;
+    private JdbcEmployeRepository employesRepository;
     private JdbcPeriodePaieRepository periodes;
     private JdbcJournalAuditRepository journal;
     private ElementPaieService service;
@@ -69,13 +72,13 @@ class ElementPaieServiceTest {
         AuditService auditService = new AuditService(new JdbcJournalAuditRepository(database));
         JdbcUtilisateurRepository utilisateurs = new JdbcUtilisateurRepository(database);
         sessionService = new SessionService(utilisateurs, auditService);
-        JdbcEmployeRepository employes = new JdbcEmployeRepository(database);
+        employesRepository = new JdbcEmployeRepository(database);
         JdbcContratRepository contrats = new JdbcContratRepository(database);
         elements = new JdbcElementPaieRepository(database);
         periodes = new JdbcPeriodePaieRepository(database);
         journal = new JdbcJournalAuditRepository(database);
         JdbcRubriqueRepository rubriques = new JdbcRubriqueRepository(database);
-        employeService = new EmployeService(employes, contrats, auditService, sessionService, database);
+        employeService = new EmployeService(employesRepository, contrats, auditService, sessionService, database);
         PeriodePaieService periodePaieService =
                 new PeriodePaieService(periodes, auditService, sessionService, database);
         service = new ElementPaieService(
@@ -92,7 +95,7 @@ class ElementPaieServiceTest {
                 null, 2026, 11, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), StatutPeriode.BROUILLON));
         periodeId = Objects.requireNonNull(periode.id(), "Periode de test sans identifiant.");
 
-        Employe employe = employes.save(new Employe(
+        Employe employe = employesRepository.save(new Employe(
                 null,
                 "MAT-777",
                 "NGONO",
@@ -450,6 +453,42 @@ class ElementPaieServiceTest {
     }
 
     @Test
+    void calculeLesTotauxSurLePerimetreCalculableDuMoteur() {
+        service.creer(
+                SaisieElementPaieDto.montant(null, employeId, periodeId, "PRIME", new BigDecimal("50000")),
+                sessionComptable);
+
+        long suspenduId = creerEmploye("MAT-778", StatutEmploye.SUSPENDU);
+        service.creer(
+                SaisieElementPaieDto.montant(null, suspenduId, periodeId, "PRIME", new BigDecimal("30000")),
+                sessionComptable);
+
+        long archiveId = creerEmploye("MAT-779", StatutEmploye.ACTIF);
+        service.creer(
+                SaisieElementPaieDto.montant(null, archiveId, periodeId, "PRIME", new BigDecimal("40000")),
+                sessionComptable);
+        employeService.archiver(archiveId, sessionAdmin);
+
+        service.creer(
+                SaisieElementPaieDto.montant(null, employeId, periodeId, "INDEMNITE", new BigDecimal("20000")),
+                sessionComptable);
+        desactiverRubrique("INDEMNITE");
+
+        assertThat(employeService.rechercher(null, StatutEmploye.ACTIF, null, sessionAdmin))
+                .extracting(EmployeDto::id)
+                .containsExactly(employeId);
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .extracting(ElementPaieDto::employeId)
+                .containsExactlyInAnyOrder(employeId, suspenduId, archiveId, employeId);
+
+        TotauxElementsDto totaux = service.totaux(periodeId, sessionAdmin);
+
+        assertThat(totaux.nombreEmployesAvecSaisie()).isEqualTo(1);
+        assertThat(totaux.nombreElements()).isEqualTo(1);
+        assertThat(totaux.primes()).isEqualByComparingTo("50000");
+    }
+
+    @Test
     void listeLesRubriquesActivesEtRelitLEtatFraisDeLaPeriode() {
         assertThat(service.rubriques(sessionComptable))
                 .extracting(RubriqueDto::code)
@@ -461,6 +500,40 @@ class ElementPaieServiceTest {
         PeriodePaieDto frais = service.periode(periodeId, sessionComptable);
         assertThat(frais.statut()).isEqualTo(StatutPeriode.CALCULEE);
         assertThat(frais.libelle()).isEqualTo("novembre 2026");
+    }
+
+    private long creerEmploye(String matricule, StatutEmploye statut) {
+        Employe employe = employesRepository.save(new Employe(
+                null,
+                matricule,
+                "TEST",
+                "Employe",
+                null,
+                null,
+                null,
+                0,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                LocalDate.of(2024, 1, 15),
+                statut,
+                false));
+        return Objects.requireNonNull(employe.id(), "Employe de test sans identifiant.");
+    }
+
+    private void desactiverRubrique(String code) {
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE rubrique SET actif = 0 WHERE code = ?")) {
+                statement.setString(1, code);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
     }
 
     private void figer(StatutPeriode cible) {

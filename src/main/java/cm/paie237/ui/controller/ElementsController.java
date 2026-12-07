@@ -17,6 +17,7 @@ import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.StatutEmploye;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
+import cm.paie237.ui.GardeModifications;
 import cm.paie237.ui.component.Badge;
 import cm.paie237.ui.component.Banner;
 import cm.paie237.ui.component.EmptyState;
@@ -26,7 +27,6 @@ import cm.paie237.ui.component.LibellesEmploye;
 import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.MoneyCell;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -77,7 +77,7 @@ import org.slf4j.LoggerFactory;
  * duplique jamais les champs de la grille.</p>
  */
 @SuppressWarnings({"NullAway.Init", "UnusedMethod"})
-public final class ElementsController {
+public final class ElementsController implements GardeModifications {
 
     private static final Logger LOG = LoggerFactory.getLogger(ElementsController.class);
     private static final String TOUS_SERVICES = "Tous les services";
@@ -250,11 +250,25 @@ public final class ElementsController {
     }
 
     private void rechargerAvecConfirmation() {
-        if (!estModifie()) {
-            chargerDonnees(null);
+        if (enregistrementEnCours) {
             return;
         }
-        ModalOverlay modal = new ModalOverlay("Recharger la saisie ?");
+        confirmerAbandon(() -> chargerDonnees(null));
+    }
+
+    @Override
+    public boolean aDesModifications() {
+        return estModifie() || aDesSaisiesInvalides();
+    }
+
+    @Override
+    public void confirmerAbandon(Runnable abandon) {
+        if (!aDesModifications()) {
+            abandon.run();
+            return;
+        }
+        ModalOverlay modal = new ModalOverlay("Quitter la saisie ?");
+        modal.setDestructif(true);
         Label consequence = new Label(
                 "Les modifications non enregistrées seront perdues. Les éléments déjà enregistrés sont conservés.");
         consequence.getStyleClass().add("text-body");
@@ -262,22 +276,26 @@ public final class ElementsController {
         VBox corps = new VBox(12, consequence);
         modal.setContenu(corps);
 
-        Button annuler = new Button("Annuler");
+        Button annuler = new Button("Rester sur la saisie");
         annuler.getStyleClass().addAll("btn", "btn-secondary");
         annuler.setOnAction(evenement -> modal.fermer());
-        Button recharger = new Button("Recharger sans enregistrer");
-        recharger.getStyleClass().addAll("btn", "btn-primary");
-        recharger.setOnAction(evenement -> {
+        Button quitter = new Button("Quitter sans enregistrer");
+        quitter.getStyleClass().addAll("btn", "btn-danger");
+        quitter.setOnAction(evenement -> {
             modal.fermer();
-            chargerDonnees(null);
+            abandon.run();
         });
         modal.ajouterAction(annuler);
-        modal.ajouterAction(recharger);
+        modal.ajouterAction(quitter);
         modal.ouvrir(overlayHost);
     }
 
     @FXML
     private void onEnregistrer() {
+        if (aDesSaisiesInvalides()) {
+            afficherErreurGlobale("Corrigez les cellules en erreur avant d'enregistrer la saisie.");
+            return;
+        }
         if (enregistrementEnCours || lectureSeule() || !estModifie()) {
             return;
         }
@@ -294,7 +312,9 @@ public final class ElementsController {
         enregistrerButton.setDisable(true);
         enregistrerButton.setText("Enregistrement…");
         calculButton.setDisable(true);
+        ajouterButton.setDisable(true);
         enregistrerAide.setText("Enregistrement du lot en cours.");
+        table.refresh();
 
         Task<String> tache = new Task<>() {
             @Override
@@ -312,14 +332,17 @@ public final class ElementsController {
         tache.setOnSucceeded(evenement -> {
             enregistrementEnCours = false;
             enregistrerButton.setText("Enregistrer la saisie");
+            ajouterButton.setDisable(lectureSeule());
             afficherSucces(tache.getValue());
             chargerDonnees(null);
         });
         tache.setOnFailed(evenement -> {
             enregistrementEnCours = false;
             enregistrerButton.setText("Enregistrer la saisie");
-            enregistrerButton.setDisable(lectureSeule() || !estModifie());
-            calculButton.setDisable(estModifie());
+            ajouterButton.setDisable(lectureSeule());
+            table.refresh();
+            enregistrerButton.setDisable(lectureSeule() || aDesSaisiesInvalides() || !estModifie());
+            calculButton.setDisable(estModifie() || aDesSaisiesInvalides());
             enregistrerAide.setText("Modifications en attente d'enregistrement.");
             Throwable erreur = tache.getException();
             if (erreur instanceof AccesRefuseException) {
@@ -387,6 +410,10 @@ public final class ElementsController {
 
     @FXML
     private void onPasserAuCalcul() {
+        if (aDesSaisiesInvalides()) {
+            afficherErreurGlobale("Corrigez les cellules en erreur avant de passer au calcul.");
+            return;
+        }
         if (estModifie()) {
             afficherErreurGlobale("Enregistrez la saisie avant de passer au calcul.");
             return;
@@ -747,8 +774,11 @@ public final class ElementsController {
         BigDecimal avances = base.avances();
         int elements = base.nombreElements();
         for (LigneElement ligne : toutesLesLignes) {
+            if (ligne.employe().statut() != StatutEmploye.ACTIF) {
+                continue;
+            }
             for (CelluleSaisie cellule : ligne.cellules().values()) {
-                if (cellule.verrouillee() || !cellule.estModifiee()) {
+                if (cellule.verrouillee() || cellule.invalide() || !cellule.estModifiee()) {
                     continue;
                 }
                 BigDecimal avant = nullToZero(cellule.valeurInitiale());
@@ -774,23 +804,26 @@ public final class ElementsController {
         boolean modifie = estModifie();
         totauxApercuLabel.setText(
                 modifie
-                        ? "Aperçu des totaux · non enregistré"
-                        : "Totaux enregistrés · " + compteurElements
+                        ? "Aperçu calculable · non enregistré"
+                        : "Totaux calculables (actifs) · " + compteurElements
                                 + (compteurElements == 1 ? " élément" : " éléments"));
         totauxApercuLabel.getStyleClass().remove("totals-preview");
         if (modifie) {
             totauxApercuLabel.getStyleClass().add("totals-preview");
         }
-        calculButton.setDisable(modifie || enregistrementEnCours);
+        calculButton.setDisable(modifie || enregistrementEnCours || aDesSaisiesInvalides());
     }
 
     private void mettreAJourEtatModifie() {
         boolean modifie = estModifie();
-        enregistrerButton.setDisable(lectureSeule() || !modifie || enregistrementEnCours);
+        boolean invalide = aDesSaisiesInvalides();
+        enregistrerButton.setDisable(lectureSeule() || invalide || !modifie || enregistrementEnCours);
         enregistrerAide.setText(
-                modifie ? "Modifications en attente d'enregistrement." : "Aucune modification en attente.");
+                invalide
+                        ? "Corrigez les cellules en erreur avant d'enregistrer."
+                        : modifie ? "Modifications en attente d'enregistrement." : "Aucune modification en attente.");
         if (!enregistrementEnCours) {
-            calculButton.setDisable(modifie);
+            calculButton.setDisable(modifie || invalide);
         }
         int elements = 0;
         for (LigneElement ligne : toutesLesLignes) {
@@ -810,6 +843,15 @@ public final class ElementsController {
         boolean danger = false;
         if (modifie) {
             messages.add("Modifications non enregistrées : utilisez « Enregistrer la saisie » ou Ctrl+S.");
+        }
+        long invalides = toutesLesLignes.stream()
+                .flatMap(ligne -> ligne.cellules().values().stream())
+                .filter(CelluleSaisie::invalide)
+                .count();
+        if (invalides > 0) {
+            danger = true;
+            messages.add(invalides + (invalides == 1 ? " cellule est" : " cellules sont")
+                    + " en erreur de format : corrigez-les avant d'enregistrer.");
         }
         long suspendus = toutesLesLignes.stream()
                 .filter(ligne -> ligne.employe().statut() == StatutEmploye.SUSPENDU && ligne.aUneSaisie())
@@ -944,7 +986,7 @@ public final class ElementsController {
                 continue;
             }
             for (CelluleSaisie cellule : ligne.cellules().values()) {
-                if (cellule.verrouillee() || !cellule.estModifiee()) {
+                if (cellule.verrouillee() || cellule.invalide() || !cellule.estModifiee()) {
                     continue;
                 }
                 BigDecimal valeur = cellule.valeur();
@@ -979,6 +1021,11 @@ public final class ElementsController {
         return parties.isEmpty() ? "aucun changement" : String.join(", ", parties);
     }
 
+    private boolean aDesSaisiesInvalides() {
+        return toutesLesLignes.stream()
+                .anyMatch(ligne -> ligne.cellules().values().stream().anyMatch(CelluleSaisie::invalide));
+    }
+
     private boolean estModifie() {
         return toutesLesLignes.stream().anyMatch(LigneElement::estModifie);
     }
@@ -1006,7 +1053,11 @@ public final class ElementsController {
     }
 
     private static String afficherJours(BigDecimal jours) {
-        return jours.stripTrailingZeros().toPlainString() + (jours.compareTo(BigDecimal.ONE) == 0 ? " jour" : " jours");
+        return afficherQuantite(jours) + (jours.compareTo(BigDecimal.ONE) == 0 ? " jour" : " jours");
+    }
+
+    private static String afficherQuantite(BigDecimal quantite) {
+        return quantite.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     private static String libelleStatut(StatutPeriode statut) {
@@ -1053,29 +1104,6 @@ public final class ElementsController {
         fil.start();
     }
 
-    private static @Nullable BigDecimal analyser(@Nullable String texte, boolean quantite) {
-        if (texte == null) {
-            return null;
-        }
-        String nettoye = texte.replace("\u00A0", "")
-                .replace("\u202F", "")
-                .replace(" ", "")
-                .replace(",", ".");
-        if (nettoye.isBlank()) {
-            return null;
-        }
-        try {
-            BigDecimal valeur = new BigDecimal(nettoye);
-            if (valeur.signum() < 0) {
-                return null;
-            }
-            valeur = quantite ? valeur.setScale(2, RoundingMode.HALF_UP) : valeur.setScale(0, RoundingMode.HALF_UP);
-            return valeur.signum() == 0 ? null : valeur;
-        } catch (NumberFormatException ex) {
-            return null;
-        }
-    }
-
     private void ouvrirDetails(LigneElement ligne) {
         List<ElementPaieDto> elements = ligne.elements();
         if (elements.isEmpty()) {
@@ -1099,7 +1127,7 @@ public final class ElementsController {
             Label titre = new Label(libelleRubrique(element.rubrique().code()) + " · ligne " + element.ligneNo());
             titre.getStyleClass().add("detail-line-title");
             Label valeurs = new Label("Montant " + MoneyCell.formater(element.montant()) + " FCFA · Quantité "
-                    + element.quantite().stripTrailingZeros().toPlainString() + " · Base "
+                    + afficherQuantite(element.quantite()) + " · Base "
                     + MoneyCell.formater(element.base()) + " FCFA"
                     + (element.taux() == null
                             ? ""
@@ -1113,9 +1141,10 @@ public final class ElementsController {
 
         Label commentaireTitre = new Label("COMMENTAIRE");
         commentaireTitre.getStyleClass().add("form-section-title");
-        Label commentaire = new Label("La saisie inline ne conserve pas de commentaire dans cette version. "
-                + "Les montants et les jours se modifient directement dans la grille ; "
-                + "pour supprimer une ligne, videz sa cellule puis enregistrez.");
+        Label commentaire = new Label("Le champ element_paie.commentaire n'est pas encore expose par "
+                + "l'application : sa persistance fera l'objet d'une issue dediee. Les montants et les jours "
+                + "se modifient directement dans la grille ; pour supprimer une ligne, videz sa cellule puis "
+                + "enregistrez.");
         commentaire.getStyleClass().add("text-small");
         commentaire.setWrapText(true);
         contenu.getChildren().addAll(commentaireTitre, commentaire);
@@ -1256,7 +1285,7 @@ public final class ElementsController {
     }
 
     /** Ligne de la grille : un employe et ses quatre cellules de saisie. */
-    private static final class LigneElement {
+    static final class LigneElement {
 
         private final EmployeDto employe;
         private final Map<String, CelluleSaisie> cellules = new LinkedHashMap<>();
@@ -1292,7 +1321,7 @@ public final class ElementsController {
         }
 
         boolean aUneSaisie() {
-            return cellules.values().stream().anyMatch(CelluleSaisie::estRenseignee);
+            return !elements.isEmpty() || cellules.values().stream().anyMatch(CelluleSaisie::estRenseignee);
         }
 
         boolean estModifie() {
@@ -1300,14 +1329,18 @@ public final class ElementsController {
         }
 
         int nombreElements() {
-            return cellules.values().stream()
-                    .mapToInt(CelluleSaisie::elementsCourants)
-                    .sum();
+            int total = elements.size();
+            for (CelluleSaisie cellule : cellules.values()) {
+                if (!cellule.verrouillee() && cellule.estModifiee()) {
+                    total += cellule.elementsCourants() - cellule.elements().size();
+                }
+            }
+            return Math.max(0, total);
         }
     }
 
     /** Valeur en attente d'une cellule, initialisee depuis les lignes persistees. */
-    private static final class CelluleSaisie {
+    static final class CelluleSaisie {
 
         private final String code;
         private final List<ElementPaieDto> elements;
@@ -1316,6 +1349,8 @@ public final class ElementsController {
         private final @Nullable String motifVerrouillage;
         private final @Nullable BigDecimal valeurInitiale;
         private @Nullable BigDecimal valeur;
+        private @Nullable String texteInvalide;
+        private boolean invalide;
 
         CelluleSaisie(String code, List<ElementPaieDto> elements) {
             this.code = code;
@@ -1382,6 +1417,17 @@ public final class ElementsController {
                 return;
             }
             valeur = nouvelleValeur;
+            invalide = false;
+            texteInvalide = null;
+        }
+
+        void marquerInvalide(String texte) {
+            invalide = true;
+            texteInvalide = texte;
+        }
+
+        boolean invalide() {
+            return invalide;
         }
 
         boolean estRenseignee() {
@@ -1389,7 +1435,7 @@ public final class ElementsController {
         }
 
         boolean estModifiee() {
-            if (verrouillee) {
+            if (verrouillee || invalide) {
                 return false;
             }
             return compare(valeurInitiale, valeur) != 0;
@@ -1406,11 +1452,14 @@ public final class ElementsController {
         }
 
         String texte() {
+            if (invalide && texteInvalide != null) {
+                return texteInvalide;
+            }
             if (valeur == null) {
                 return "";
             }
             if (quantite) {
-                return valeur.stripTrailingZeros().toPlainString();
+                return afficherQuantite(valeur);
             }
             return MoneyCell.formater(valeur);
         }
@@ -1523,7 +1572,12 @@ public final class ElementsController {
                 if (cellule.verrouillee()) {
                     return;
                 }
-                cellule.appliquer(analyser(nouveau, cellule.quantite()));
+                SaisieNumerique.Resultat resultat = SaisieNumerique.analyser(nouveau, cellule.quantite());
+                if (resultat.etat() == SaisieNumerique.Etat.INVALIDE) {
+                    cellule.marquerInvalide(nouveau == null ? "" : nouveau);
+                } else {
+                    cellule.appliquer(resultat.valeur());
+                }
                 mettreAJourStyleDirty(cellule);
                 mettreAJourEtatModifie();
                 mettreAJourTotaux();
@@ -1553,10 +1607,12 @@ public final class ElementsController {
             CelluleSaisie cellule = item.cellule(code);
             champ.setText(cellule.texte());
             champ.setPromptText(cellule.estRenseignee() ? "" : (lectureSeule() || cellule.verrouillee() ? "—" : "0"));
-            champ.setEditable(!lectureSeule() && !cellule.verrouillee());
+            champ.setEditable(!lectureSeule() && !enregistrementEnCours && !cellule.verrouillee());
             champ.setTooltip(tooltipCellule(cellule));
             champ.setAccessibleText(cellule.libelle() + " de " + item.employe().nomComplet()
-                    + (cellule.verrouillee() ? ", lecture seule" : ""));
+                    + (cellule.verrouillee() ? ", lecture seule" : "")
+                    + (cellule.invalide() ? ", erreur de format" : ""));
+            champ.setAccessibleHelp(cellule.invalide() ? SaisieNumerique.messageFormat(cellule.quantite()) : null);
             mettreAJourStyleDirty(cellule);
             setText(null);
             setGraphic(champ);
@@ -1566,16 +1622,24 @@ public final class ElementsController {
 
         private void mettreAJourStyleDirty(CelluleSaisie cellule) {
             champ.getStyleClass().remove("cell-dirty");
+            champ.getStyleClass().remove("cell-invalid");
             champ.getStyleClass().remove("cell-field-readonly");
+            if (cellule.invalide()) {
+                champ.getStyleClass().add("cell-invalid");
+                return;
+            }
             if (cellule.estModifiee()) {
                 champ.getStyleClass().add("cell-dirty");
             }
-            if (cellule.verrouillee() || lectureSeule()) {
+            if (cellule.verrouillee() || lectureSeule() || enregistrementEnCours) {
                 champ.getStyleClass().add("cell-field-readonly");
             }
         }
 
         private @Nullable Tooltip tooltipCellule(CelluleSaisie cellule) {
+            if (cellule.invalide()) {
+                return new Tooltip(SaisieNumerique.messageFormat(cellule.quantite()));
+            }
             if (cellule.verrouillee()) {
                 String motif = cellule.motifVerrouillage();
                 return new Tooltip(motif == null ? "Cellule en lecture seule." : motif);

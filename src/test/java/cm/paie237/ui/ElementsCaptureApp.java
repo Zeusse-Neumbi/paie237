@@ -64,6 +64,7 @@ public final class ElementsCaptureApp extends Application {
 
     private int indexCapture;
     private long periodeBrouillon;
+    private String matriculeHorsGrille = "";
     private List<Capture> captures = List.of();
 
     public static void main(String[] args) {
@@ -107,8 +108,11 @@ public final class ElementsCaptureApp extends Application {
                 new Capture(1440, 1024, "elements-recherche-1440x1024.png", Action.RECHERCHE),
                 new Capture(1440, 1024, "elements-modifiee-1440x1024.png", Action.MODIFIEE),
                 new Capture(1280, 800, "elements-modifiee-1280x800.png", Action.MODIFIEE),
+                new Capture(1440, 1024, "elements-invalide-1440x1024.png", Action.INVALIDE),
+                new Capture(1440, 1024, "elements-hors-grille-1440x1024.png", Action.HORS_GRILLE),
                 new Capture(1440, 1024, "elements-enregistree-1440x1024.png", Action.ENREGISTREMENT),
                 new Capture(1440, 1024, "elements-details-1440x1024.png", Action.DETAILS),
+                new Capture(1440, 1024, "elements-garde-1440x1024.png", Action.GARDE),
                 new Capture(1440, 1024, "elements-figee-1440x1024.png", Action.FIGEE),
                 new Capture(1280, 800, "elements-figee-1280x800.png", Action.FIGEE));
         capturerSuivante();
@@ -130,6 +134,8 @@ public final class ElementsCaptureApp extends Application {
         saisir(employes.get(3), "HEURE_SUP", "10000");
         saisir(employes.get(4), "AVANCE", "75000");
         saisir(employes.get(5), "PRIME", "40000");
+        saisir(employes.get(6), "INDEMNITE", "15000");
+        matriculeHorsGrille = employes.get(6).matricule();
     }
 
     private void saisir(EmployeDto employe, String code, String valeur) {
@@ -166,7 +172,10 @@ public final class ElementsCaptureApp extends Application {
                 switch (capture.action()) {
                     case MODIFIEE -> modifierCellule(racine);
                     case RECHERCHE -> rechercher(racine, "MAT-0031");
+                    case INVALIDE -> modifierCelluleInvalide(racine);
+                    case HORS_GRILLE -> rechercher(racine, matriculeHorsGrille);
                     case ENREGISTREMENT -> enregistrerSaisie(racine);
+                    case GARDE -> quitterAvecGarde(racine);
                     case DETAILS -> ouvrirDetails(racine);
                     case SAISIE, FIGEE -> {
                         // L'ecran est deja charge.
@@ -175,7 +184,9 @@ public final class ElementsCaptureApp extends Application {
                 PauseTransition avantCapture = new PauseTransition(Duration.millis(
                         capture.action() == Action.DETAILS
                                 ? 1200
-                                : capture.action() == Action.ENREGISTREMENT ? 2200 : 500));
+                                : capture.action() == Action.ENREGISTREMENT
+                                        ? 2200
+                                        : capture.action() == Action.GARDE ? 1000 : 500));
                 avantCapture.setOnFinished(evenement2 -> {
                     racine.applyCss();
                     racine.layout();
@@ -204,18 +215,28 @@ public final class ElementsCaptureApp extends Application {
     }
 
     private static void modifierCellule(Parent racine) {
+        if (saisirDansPremiereCellule(racine, "Heures") || saisirDansPremiereCellule(racine, "Primes")) {
+            return;
+        }
+        saisirDansPremiereCellule(racine, "");
+    }
+
+    private static boolean saisirDansPremiereCellule(Parent racine, String prefixe) {
         List<Node> noeuds = new ArrayList<>();
         collecter(racine, noeuds);
         for (Node noeud : noeuds) {
             if (noeud instanceof TextField champ
                     && champ.getStyleClass().contains("cell-field")
                     && champ.isEditable()
-                    && champ.getText().isEmpty()) {
+                    && champ.getText().isEmpty()
+                    && champ.getAccessibleText() != null
+                    && champ.getAccessibleText().startsWith(prefixe)) {
                 champ.setText("50000");
                 champ.requestFocus();
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private static void rechercher(Parent racine, String terme) {
@@ -231,6 +252,32 @@ public final class ElementsCaptureApp extends Application {
                 }
             }
         }
+    }
+
+    private static void modifierCelluleInvalide(Parent racine) {
+        List<Node> noeuds = new ArrayList<>();
+        collecter(racine, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof TextField champ
+                    && champ.getStyleClass().contains("cell-field")
+                    && champ.isEditable()
+                    && !champ.getText().isEmpty()
+                    && champ.getAccessibleText() != null
+                    && champ.getAccessibleText().startsWith("Primes")) {
+                champ.setText("1.2.3");
+                champ.requestFocus();
+                return;
+            }
+        }
+    }
+
+    private static void quitterAvecGarde(Parent racine) {
+        modifierCellule(racine);
+        PauseTransition attente = new PauseTransition(Duration.millis(300));
+        attente.setOnFinished(evenement -> trouverBouton(
+                        racine, bouton -> "Employés".equals(bouton.getAccessibleText()))
+                .ifPresent(Button::fire));
+        attente.play();
     }
 
     private static void enregistrerSaisie(Parent racine) {
@@ -290,8 +337,11 @@ public final class ElementsCaptureApp extends Application {
         SAISIE,
         RECHERCHE,
         MODIFIEE,
+        INVALIDE,
+        HORS_GRILLE,
         ENREGISTREMENT,
         DETAILS,
+        GARDE,
         FIGEE
     }
 }

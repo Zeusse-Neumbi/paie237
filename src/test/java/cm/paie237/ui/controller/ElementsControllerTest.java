@@ -1,0 +1,89 @@
+package cm.paie237.ui.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import cm.paie237.application.dto.ElementPaieDto;
+import cm.paie237.application.dto.EmployeDto;
+import cm.paie237.application.dto.RubriqueDto;
+import cm.paie237.domain.model.StatutEmploye;
+import cm.paie237.domain.model.TypeRubrique;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Verifie le compteur de la grille, y compris les lignes hors colonnes editables. */
+class ElementsControllerTest {
+
+    @Test
+    void compteUneLigneHorsGrilleEtUneModificationEnAttente() {
+        ElementsController.LigneElement ligne =
+                new ElementsController.LigneElement(employe(), List.of(element("INDEMNITE", "20000")));
+
+        assertThat(ligne.aUneSaisie()).isTrue();
+        assertThat(ligne.nombreElements()).isEqualTo(1);
+
+        ligne.cellule("PRIME").appliquer(new BigDecimal("50000"));
+
+        assertThat(ligne.aUneSaisie()).isTrue();
+        assertThat(ligne.nombreElements()).isEqualTo(2);
+    }
+
+    @Test
+    void compteUneSuppressionEnAttenteSansPerdreLaLigneHorsGrille() {
+        ElementsController.LigneElement ligne = new ElementsController.LigneElement(
+                employe(), List.of(element("PRIME", "50000"), element("INDEMNITE", "20000")));
+
+        ligne.cellule("PRIME").appliquer(null);
+
+        assertThat(ligne.aUneSaisie()).isTrue();
+        assertThat(ligne.nombreElements()).isEqualTo(1);
+    }
+
+    @Test
+    void afficheUneQuantiteDeJoursAvecUneVirgule() {
+        ElementsController.LigneElement ligne = new ElementsController.LigneElement(employe(), List.of());
+
+        ligne.cellule("ABSENCE").appliquer(new BigDecimal("2.5"));
+
+        assertThat(ligne.cellule("ABSENCE").texte()).isEqualTo("2,5");
+        assertThat(ligne.nombreElements()).isEqualTo(1);
+    }
+
+    @Test
+    void uneLigneSansElementNiSaisieNafficheAucunElement() {
+        ElementsController.LigneElement ligne = new ElementsController.LigneElement(employe(), List.of());
+
+        assertThat(ligne.aUneSaisie()).isFalse();
+        assertThat(ligne.nombreElements()).isZero();
+    }
+
+    private static EmployeDto employe() {
+        return new EmployeDto(
+                1L,
+                "MAT-001",
+                "NGONO",
+                "Alice",
+                null,
+                null,
+                null,
+                0,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                LocalDate.of(2024, 1, 15),
+                StatutEmploye.ACTIF,
+                false,
+                null);
+    }
+
+    private static ElementPaieDto element(String code, String montant) {
+        RubriqueDto rubrique = new RubriqueDto(1L, code, code, TypeRubrique.GAIN, true, true, true, true, 20, true);
+        return new ElementPaieDto(
+                1L, 1L, 10L, rubrique, 1, BigDecimal.ZERO, BigDecimal.ONE, null, new BigDecimal(montant));
+    }
+}

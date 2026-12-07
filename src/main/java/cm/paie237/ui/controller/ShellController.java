@@ -7,6 +7,7 @@ import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
+import cm.paie237.ui.GardeModifications;
 import cm.paie237.ui.Navigation;
 import cm.paie237.ui.Route;
 import cm.paie237.ui.component.EmptyState;
@@ -102,6 +103,7 @@ public final class ShellController {
     private Label badgeNotifications;
     private List<PeriodePaieDto> periodes = List.of();
     private @Nullable PeriodePaieDto periodeCourante;
+    private @Nullable GardeModifications gardeModifications;
     private Route routeCourante = Route.TABLEAU_DE_BORD;
 
     public ShellController(Navigation navigation, Session session, AppConfig config) {
@@ -242,12 +244,28 @@ public final class ShellController {
     }
 
     private void selectionnerPeriode(PeriodePaieDto periode) {
-        periodeCourante = periode;
-        mettreAJourSelecteur();
-        ouvrirRoute(routeCourante);
+        executerAvecGarde(() -> {
+            periodeCourante = periode;
+            mettreAJourSelecteur();
+            ouvrirRouteDirect(routeCourante);
+        });
     }
 
     private void ouvrirRoute(Route route) {
+        executerAvecGarde(() -> ouvrirRouteDirect(route));
+    }
+
+    private void executerAvecGarde(Runnable action) {
+        GardeModifications garde = gardeModifications;
+        if (garde != null && garde.aDesModifications()) {
+            garde.confirmerAbandon(action);
+        } else {
+            action.run();
+        }
+    }
+
+    private void ouvrirRouteDirect(Route route) {
+        gardeModifications = null;
         routeCourante = route;
         topbar.setTitre(route.libelle());
         navigationItems.forEach((cle, item) -> item.setActif(cle == route));
@@ -296,7 +314,9 @@ public final class ShellController {
                 this::retourConnexion,
                 () -> ouvrirRoute(Route.CALCUL),
                 () -> ouvrirRoute(Route.EMPLOYES));
-        return navigation.chargerVue(ELEMENTS_FXML, controleur);
+        Node vue = navigation.chargerVue(ELEMENTS_FXML, controleur);
+        gardeModifications = controleur;
+        return vue;
     }
 
     private Node chargerTableauDeBord(PeriodePaieDto periode) {
@@ -366,19 +386,21 @@ public final class ShellController {
     }
 
     private void rafraichir() {
-        try {
-            List<PeriodePaieDto> nouvelles = chargerPeriodes();
-            Long selection = periodeCourante == null ? null : periodeCourante.id();
-            periodes = nouvelles;
-            boolean selectionConservee = selection != null
-                    && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
-            periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
-            mettreAJourSelecteur();
-            ouvrirRoute(routeCourante);
-        } catch (AccesRefuseException ex) {
-            LOG.warn("Session invalide pendant l'actualisation : retour a la connexion.");
-            retourConnexion();
-        }
+        executerAvecGarde(() -> {
+            try {
+                List<PeriodePaieDto> nouvelles = chargerPeriodes();
+                Long selection = periodeCourante == null ? null : periodeCourante.id();
+                periodes = nouvelles;
+                boolean selectionConservee = selection != null
+                        && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
+                periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
+                mettreAJourSelecteur();
+                ouvrirRouteDirect(routeCourante);
+            } catch (AccesRefuseException ex) {
+                LOG.warn("Session invalide pendant l'actualisation : retour a la connexion.");
+                retourConnexion();
+            }
+        });
     }
 
     private void gererTouche(KeyEvent evenement) {

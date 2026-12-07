@@ -1,6 +1,7 @@
 package cm.paie237.application.service;
 
 import cm.paie237.application.dto.ElementPaieDto;
+import cm.paie237.application.dto.EmployeDto;
 import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.application.dto.RubriqueDto;
 import cm.paie237.application.dto.SaisieElementPaieDto;
@@ -126,7 +127,8 @@ public final class ElementPaieService {
     }
 
     /**
-     * Calcule les totaux et le compteur d'une periode a partir des lignes persistees.
+     * Calcule les totaux et le compteur d'une periode sur le perimetre calculable :
+     * employes actifs non archives et rubriques actives, comme le moteur de paie.
      *
      * @param periodeId periode de paie
      * @param session session ouverte
@@ -135,7 +137,14 @@ public final class ElementPaieService {
     public TotauxElementsDto totaux(long periodeId, Session session) {
         sessionService.revalider(session);
         chargerPeriode(periodeId, session);
-        return calculerTotaux(elementRepository.findByPeriode(periodeId));
+        Set<Long> employesActifs = new HashSet<>();
+        for (EmployeDto employe : employeService.listerActifs(session)) {
+            Long employeId = employe.id();
+            if (employeId != null) {
+                employesActifs.add(employeId);
+            }
+        }
+        return calculerTotaux(elementRepository.findByPeriode(periodeId), employesActifs);
     }
 
     /**
@@ -384,14 +393,19 @@ public final class ElementPaieService {
         return resume.toString();
     }
 
-    private static TotauxElementsDto calculerTotaux(List<ElementPaie> elements) {
+    private static TotauxElementsDto calculerTotaux(List<ElementPaie> elements, Set<Long> employesActifs) {
         BigDecimal primes = BigDecimal.ZERO;
         BigDecimal heuresSupplementaires = BigDecimal.ZERO;
         BigDecimal absencesJours = BigDecimal.ZERO;
         BigDecimal avances = BigDecimal.ZERO;
         Set<Long> employes = new HashSet<>();
+        int nombreElements = 0;
         for (ElementPaie element : elements) {
+            if (!element.rubrique().actif() || !employesActifs.contains(element.employeId())) {
+                continue;
+            }
             employes.add(element.employeId());
+            nombreElements++;
             String code = element.rubrique().code();
             if (CODE_AVANCE.equals(code)) {
                 avances = avances.add(element.montant());
@@ -405,7 +419,7 @@ public final class ElementPaieService {
         }
         return new TotauxElementsDto(
                 employes.size(),
-                elements.size(),
+                nombreElements,
                 ArrondiMonetaire.arrondir(primes),
                 ArrondiMonetaire.arrondir(heuresSupplementaires),
                 absencesJours,

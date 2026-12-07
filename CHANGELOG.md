@@ -131,6 +131,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
+  compteur incluant les lignes hors grille, totaux au perimetre calculable (employes
+  actifs, rubriques actives), edition verrouillee pendant l'enregistrement et garde
+  de navigation pour les modifications non enregistrees.
 - Export Excel de l'etat des paies : la CFC n'est plus comptee deux fois. La colonne
   `CNPS salarie` isole la pension (`cotisationsSalarie - cfcSalarie`) et la colonne
   `Total retenues` utilise le total canonique `Bulletin.totalRetenues()` (#31).

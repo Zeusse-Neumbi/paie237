@@ -93,10 +93,21 @@ periode cible.
   exactement une entree d'audit `CREATION_ELEMENT_PAIE`, `MODIFICATION_ELEMENT_PAIE` ou
   `SUPPRESSION_ELEMENT_PAIE`. Un enregistrement en lot est atomique : un echec annule
   toutes les mutations et leurs entrees d'audit.
-- `lister` retourne les lignes d'une periode, `totaux` agrege les primes (gains hors
-  salaire de base et hors heures supplementaires), les heures supplementaires, les jours
-  d'absence et les avances, et `rubriques` retourne le referentiel actif. Aucun taux ni
-  total n'est code dans le service ou dans l'interface.
+- `lister` retourne toutes les lignes d'une periode. `totaux` agrege les primes (gains
+  hors salaire de base et hors heures supplementaires), les heures supplementaires, les
+  jours d'absence et les avances **sur le perimetre calculable** : employes actifs non
+  archives et rubriques actives, comme `PaieService` et `CalculateurBrut`. Les elements
+  d'un employe suspendu, archive ou d'une rubrique inactive restent consultables mais ne
+  sont pas comptes dans les totaux. `rubriques` retourne le referentiel actif. Aucun
+  taux ni total n'est code dans le service ou dans l'interface.
+- L'interface applique un format strict : un montant FCFA accepte des chiffres et des
+  espaces de milliers, une quantite de jours accepte en plus une virgule decimale
+  (1 ou 2 chiffres). Une saisie ambigue (`1.2.3`, `12,34,56`, `50.000`) est signalee
+  dans la cellule et bloque l'enregistrement ; elle n'est jamais convertie ni traitee
+  comme une suppression. Seul un champ vide (ou la valeur zero) supprime la ligne.
+- Pendant l'enregistrement, les cellules sont en lecture seule ; l'ecran ne recharge
+  pas la grille tant que le lot n'est pas termine. Une navigation ou un changement de
+  periode avec des modifications non enregistrees demande une confirmation explicite.
 
 ## 3. Regles d'arrondi
 

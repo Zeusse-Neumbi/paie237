@@ -260,9 +260,11 @@ modale en lecture seule avec le commentaire (non conserve dans cette version) et
 l'historique d'audit ; il ne reprend jamais les champs de la grille.
 
 La recherche et le filtre portent sur tous les employes non archives fournis par
-`EmployeService.lister`, y compris les suspendus, marques par un badge. Le compteur et le
-pied de table suivent les resultats filtres, tandis que les totaux restent ceux de la
-periode. Les avertissements sont calcules : modifications non enregistrees, employes
+`EmployeService.lister`, y compris les suspendus, marques par un badge. Le compteur, le
+filtre « Avec elements » et le pied de table comptent toutes les lignes persistees
+(y compris les rubriques hors colonnes comme les indemnites) et les modifications en
+attente. Les totaux restent ceux de la periode sur le perimetre calculable : employes
+actifs non archives et rubriques actives, comme le moteur ; leur libelle le precise. Les avertissements sont calcules : modifications non enregistrees, employes
 suspendus avec des elements, cellules verrouillees par plusieurs lignes ou un montant
 d'absence explicite, rubriques absentes du referentiel.
 
@@ -273,6 +275,17 @@ facon l'ecriture. Les etats chargement, vide, aucun resultat et erreur avec « R
 sont couverts. La hauteur de table s'adapte a 1440x1024 et 1280x800 ; quand un
 avertissement s'affiche a 1280x800, le pied de table est masque pour garder les totaux
 visibles.
+
+Le format de saisie est strict : montant FCFA avec chiffres et espaces de milliers,
+quantite de jours avec au plus une virgule decimale. Une saisie ambigue est bordee en
+rouge, porte un message accessible et bloque « Enregistrer la saisie » ; elle ne modifie
+jamais la valeur precedente et n'est jamais confondue avec un champ vide, seul cas de
+suppression explicite. Pendant l'enregistrement, les cellules passent en lecture seule
+et la grille n'est pas rechargee avant la fin du lot. Une navigation, un changement de
+periode ou F5 avec des modifications en attente ouvre une confirmation
+« Quitter sans enregistrer » ; « Rester sur la saisie » conserve les valeurs en attente.
+Le champ `element_paie.commentaire` reste une limite documentee : sa persistance fera
+l'objet d'une issue dediee, et aucune modale editable factice n'est affichee.
 
 **Donnees de demonstration** : la fixture s'arrete en novembre 2026 `CALCULEE`, donc
 l'ecran est en lecture seule sur cette periode. Pour saisir des elements en mode demo,

@@ -225,6 +225,11 @@
     -fx-background-color: -cp-orange-soft;
 }
 
+.cell-invalid {
+    -fx-border-color: -cp-danger;
+    -fx-background-color: -cp-danger-bg;
+}
+
 .totals-card {
     -fx-background-color: -cp-surface;
     -fx-background-radius: 12px;
