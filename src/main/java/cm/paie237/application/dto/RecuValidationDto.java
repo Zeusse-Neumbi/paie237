@@ -59,9 +59,6 @@ public record RecuValidationDto(
         Objects.requireNonNull(cutoff, "Le cutoff est obligatoire.");
         Objects.requireNonNull(genereLe, "L'horodatage de generation est obligatoire.");
         preparePar = obligatoire(preparePar, "preparePar");
-        if (valide && valideLe == null) {
-            throw new IllegalArgumentException("Un recu valide doit porter sa date de validation.");
-        }
         if (variancesNonRevues < 0) {
             throw new IllegalArgumentException("Le nombre de variances non revues ne peut pas etre negatif.");
         }

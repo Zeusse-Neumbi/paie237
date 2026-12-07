@@ -73,6 +73,8 @@ public final class CalculController {
     private @Nullable ControleCalculDto dernierControle;
     private @Nullable String messageSucces;
     private @Nullable String messageTransitoire;
+    private @Nullable List<StatCard> kpiCards;
+    private int kpiColonnes;
     private boolean chargementEnCours;
     private boolean calculEnCours;
 
@@ -192,6 +194,7 @@ public final class CalculController {
         titreLabel.setText("Préparez votre paie de " + periode.libelle());
         sousTitreLabel.setText("Contrôlez les dossiers, lancez le calcul puis validez la paie.");
         construireStepper();
+        kpisHost.widthProperty().addListener((observable, ancienne, nouvelle) -> afficherKpisSelonLargeur());
         lancerButton.setGraphic(new Icon(IconName.CALCUL, 16));
         racine.addEventFilter(KeyEvent.KEY_PRESSED, evenement -> {
             if (evenement.isControlDown() && evenement.getCode() == KeyCode.ENTER) {
@@ -214,11 +217,12 @@ public final class CalculController {
     }
 
     private void mettreAJourEtape() {
-        int etape = switch (periode.statut()) {
-            case BROUILLON -> 0;
-            case CALCULEE, VALIDEE, CLOTUREE -> 2;
-        };
+        int etape = etapeStepper(periode.statut(), calculEnCours);
         stepper.setEtapeCourante(etape);
+        if (calculEnCours) {
+            stepperAideLabel.setText("Étape 2 sur 3 — calcul des bulletins en cours.");
+            return;
+        }
         stepperAideLabel.setText(
                 switch (periode.statut()) {
                     case BROUILLON -> "Étape 1 sur 3 — contrôlez les dossiers avant de lancer le calcul.";
@@ -226,6 +230,23 @@ public final class CalculController {
                     case VALIDEE -> "Période validée : la paie est en lecture seule.";
                     case CLOTUREE -> "Période clôturée : la paie est en lecture seule et ne peut plus être rouverte.";
                 });
+    }
+
+    /**
+     * Indice de l'etape du stepper selon l'etat du calcul.
+     *
+     * @param statut statut de la periode
+     * @param calculEnCours vrai pendant le calcul
+     * @return 0 preparation, 1 calcul, 2 validation
+     */
+    static int etapeStepper(StatutPeriode statut, boolean calculEnCours) {
+        if (calculEnCours) {
+            return 1;
+        }
+        return switch (statut) {
+            case BROUILLON -> 0;
+            case CALCULEE, VALIDEE, CLOTUREE -> 2;
+        };
     }
 
     @FXML
@@ -578,7 +599,6 @@ public final class CalculController {
     }
 
     private void construireKpis(EtatPaieVueDto vue) {
-        kpisHost.getChildren().clear();
         List<StatCard> cartes = List.of(
                 new StatCard(
                         "Masse salariale brute", MoneyCell.formater(vue.totaux().totalBrut()), "FCFA", "Brut figé"),
@@ -598,15 +618,31 @@ public final class CalculController {
                         "FCFA",
                         "Brut et cotisations patronales"));
         cartes.getLast().setAccent(true);
-        int[] colonnes = {4};
-        kpisHost.getChildren().add(repartirKpis(cartes, colonnes[0]));
-        kpisHost.widthProperty().addListener((observable, ancienne, nouvelle) -> {
-            int souhaite = nouvelle.doubleValue() >= LARGEUR_KPI_QUATRE_COLONNES ? 4 : 2;
-            if (souhaite != colonnes[0]) {
-                colonnes[0] = souhaite;
-                kpisHost.getChildren().setAll(repartirKpis(cartes, souhaite));
-            }
-        });
+        kpiCards = List.copyOf(cartes);
+        afficherKpisSelonLargeur();
+    }
+
+    private void afficherKpisSelonLargeur() {
+        List<StatCard> cartes = kpiCards;
+        if (cartes == null) {
+            return;
+        }
+        int colonnes = colonnesKpi(kpisHost.getWidth());
+        if (colonnes == kpiColonnes && !kpisHost.getChildren().isEmpty()) {
+            return;
+        }
+        kpiColonnes = colonnes;
+        kpisHost.getChildren().setAll(repartirKpis(cartes, colonnes));
+    }
+
+    /**
+     * Nombre de colonnes KPI selon la largeur utile du contenu.
+     *
+     * @param largeur largeur disponible en pixels
+     * @return 4 colonnes au-dessus du seuil, 2 sinon
+     */
+    static int colonnesKpi(double largeur) {
+        return largeur >= LARGEUR_KPI_QUATRE_COLONNES ? 4 : 2;
     }
 
     private static VBox repartirKpis(List<StatCard> cartes, int colonnes) {

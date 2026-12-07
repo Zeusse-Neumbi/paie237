@@ -15,6 +15,7 @@ import cm.paie237.domain.model.Bulletin;
 import cm.paie237.domain.model.Contrat;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Employe;
+import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.model.Utilisateur;
@@ -22,7 +23,9 @@ import cm.paie237.domain.repository.BulletinRepository;
 import cm.paie237.domain.repository.ContratRepository;
 import cm.paie237.domain.repository.ElementPaieRepository;
 import cm.paie237.domain.repository.EmployeRepository;
+import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
+import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -70,6 +73,8 @@ public final class EtatPaieService {
     private final SessionService sessionService;
     private final PeriodePaieService periodePaieService;
     private final ControlePaieService controlePaieService;
+    private final JournalAuditRepository journalAuditRepository;
+    private final UtilisateurRepository utilisateurRepository;
     private final Clock clock;
     private final Map<Long, Map<Long, BigDecimal>> variancesRevues = new ConcurrentHashMap<>();
 
@@ -81,7 +86,9 @@ public final class EtatPaieService {
             ElementPaieRepository elementPaieRepository,
             SessionService sessionService,
             PeriodePaieService periodePaieService,
-            ControlePaieService controlePaieService) {
+            ControlePaieService controlePaieService,
+            JournalAuditRepository journalAuditRepository,
+            UtilisateurRepository utilisateurRepository) {
         this(
                 periodeRepository,
                 bulletinRepository,
@@ -91,6 +98,8 @@ public final class EtatPaieService {
                 sessionService,
                 periodePaieService,
                 controlePaieService,
+                journalAuditRepository,
+                utilisateurRepository,
                 Clock.system(ZoneId.systemDefault()));
     }
 
@@ -103,6 +112,8 @@ public final class EtatPaieService {
             SessionService sessionService,
             PeriodePaieService periodePaieService,
             ControlePaieService controlePaieService,
+            JournalAuditRepository journalAuditRepository,
+            UtilisateurRepository utilisateurRepository,
             Clock clock) {
         this.periodeRepository = periodeRepository;
         this.bulletinRepository = bulletinRepository;
@@ -112,6 +123,8 @@ public final class EtatPaieService {
         this.sessionService = sessionService;
         this.periodePaieService = periodePaieService;
         this.controlePaieService = controlePaieService;
+        this.journalAuditRepository = journalAuditRepository;
+        this.utilisateurRepository = utilisateurRepository;
         this.clock = clock;
     }
 
@@ -179,8 +192,20 @@ public final class EtatPaieService {
         PeriodePaie periode = chargerPeriode(periodeId);
         EtatPaieVueDto vue = etat(periodeId, session);
         Utilisateur acteur = sessionService.revalider(session);
-        ControleCalculDto controle = controlePaieService.controler(periodeId, session);
         boolean administrateur = acteur.role().estAdministrateur();
+        if (periode.statut() == StatutPeriode.VALIDEE || periode.statut() == StatutPeriode.CLOTUREE) {
+            ValidationTrace trace = traceValidation(periodeId).orElse(null);
+            return construireRecu(
+                    periode,
+                    vue,
+                    acteur,
+                    administrateur,
+                    true,
+                    trace == null ? null : trace.date(),
+                    trace == null ? null : trace.nom(),
+                    null);
+        }
+        ControleCalculDto controle = controlePaieService.controler(periodeId, session);
         String motif = motifBlocage(periode, vue, administrateur, controle);
         return construireRecu(periode, vue, acteur, administrateur, false, null, null, motif);
     }
@@ -445,6 +470,29 @@ public final class EtatPaieService {
         return quantite.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
+    private Optional<ValidationTrace> traceValidation(long periodeId) {
+        try {
+            FiltreJournalAudit filtre = new FiltreJournalAudit(
+                    null, null, "CHANGEMENT_STATUT_PERIODE", "PERIODE_PAIE", periodeId, null, null, 20, 0);
+            return journalAuditRepository.rechercher(filtre).stream()
+                    .filter(entree -> "VALIDEE".equals(entree.valeurApres()))
+                    .findFirst()
+                    .map(entree -> new ValidationTrace(entree.horodatage(), nomUtilisateur(entree.utilisateurId())));
+        } catch (RuntimeException ex) {
+            return Optional.empty();
+        }
+    }
+
+    private @Nullable String nomUtilisateur(@Nullable Long utilisateurId) {
+        if (utilisateurId == null) {
+            return null;
+        }
+        return utilisateurRepository
+                .findById(utilisateurId)
+                .map(Utilisateur::nomComplet)
+                .orElse(null);
+    }
+
     private @Nullable String motifBlocage(
             PeriodePaie periode, EtatPaieVueDto vue, boolean administrateur, ControleCalculDto controle) {
         if (!administrateur) {
@@ -507,4 +555,7 @@ public final class EtatPaieService {
     public static LocalDate cutoff(PeriodePaie periode) {
         return periode.dateFin().minusDays(JOURS_CUTOFF_AVANT_FIN);
     }
+
+    private record ValidationTrace(
+            LocalDateTime date, @Nullable String nom) {}
 }

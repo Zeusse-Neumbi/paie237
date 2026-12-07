@@ -158,6 +158,17 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
+  ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
+  reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
+- Recu de validation : apres validation ou cloture, le recu recharge depuis le journal
+  d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
+  « A VALIDER ».
+- Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
+  listener, y compris apres recalcul ; le stepper met en evidence l'etape Calcul pendant
+  l'execution.
+- Etat des paies : la revue des variances est desactivee en lecture seule et la modale
+  distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
 - Accessibilite WCAG 2.2 AA (#87) : texte secondaire 5.07:1 sur page,
   placeholder 4.76:1, bordure de champ 3.44:1, anneau de focus navy 15.47:1
   et focus de la navigation active a 6.30:1 ; libelle « Identifiant » associe

@@ -140,7 +140,9 @@ public final class AppConfig {
                 elementRepository,
                 sessionService,
                 periodePaieService,
-                controlePaieService);
+                controlePaieService,
+                auditRepository,
+                utilisateurRepository);
         this.tableauBordService = new TableauBordService(
                 employeRepository, contratRepository, bulletinRepository, periodeRepository, sessionService);
         this.entrepriseService = new EntrepriseService(entrepriseRepository);

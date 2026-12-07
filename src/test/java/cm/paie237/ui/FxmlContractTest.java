@@ -90,6 +90,7 @@ class FxmlContractTest {
                         "totauxBar",
                         "emptyStateHost",
                         "lectureSeuleHost",
+                        "recuValideHost",
                         "erreurBox");
     }
 

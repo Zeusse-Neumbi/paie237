@@ -210,6 +210,9 @@ public final class EtatPaiesController {
     @FXML
     private HBox lectureSeuleHost;
 
+    @FXML
+    private VBox recuValideHost;
+
     public EtatPaiesController(
             Session session,
             PeriodePaieDto periode,
@@ -319,7 +322,7 @@ public final class EtatPaiesController {
 
         TableColumn<LigneEtatPaieDto, BigDecimal> retenues = new TableColumn<>("Retenues (FCFA)");
         retenues.setCellValueFactory(donnees ->
-                new ReadOnlyObjectWrapper<>(totalRetenues(donnees.getValue().bulletin())));
+                new ReadOnlyObjectWrapper<>(donnees.getValue().bulletin().totalRetenues()));
         retenues.setCellFactory(colonne -> new MoneyCell<>());
         retenues.setPrefWidth(140);
         retenues.setMinWidth(120);
@@ -453,6 +456,7 @@ public final class EtatPaiesController {
         contenuBox.setManaged(true);
         mettreAJourBadge();
         mettreAJourEntete(chargees);
+        varianceTable.setLectureSeule(chargees.vue().lectureSeule());
         mettreAJourPermissions(chargees.recu());
         mettreAJourTotaux(chargees.vue());
         remplirServices(chargees.vue().lignes());
@@ -485,12 +489,15 @@ public final class EtatPaiesController {
         lectureSeuleHost.setVisible(lectureSeule);
         lectureSeuleHost.setManaged(lectureSeule);
         lectureSeuleHost.getChildren().clear();
+        recuValideHost.setVisible(lectureSeule);
+        recuValideHost.setManaged(lectureSeule);
+        recuValideHost.getChildren().clear();
         if (lectureSeule) {
             Banner banniere = new Banner(
                     Banner.Variante.INFO,
                     "Période " + libelleStatut(vue.periode().statut())
-                            + " : la paie est en lecture seule. Aucune réouverture ni régularisation "
-                            + "n'est disponible dans cette version.");
+                            + " : la paie est en lecture seule. La validation et la clôture sont deux étapes "
+                            + "distinctes ; aucune réouverture ni régularisation n'est disponible dans cette version.");
             banniere.setFermable(false);
             HBox.setHgrow(banniere, Priority.ALWAYS);
             Button fiches = boutonSecondaire("Éditer les fiches");
@@ -499,6 +506,9 @@ public final class EtatPaiesController {
             fiches.setAccessibleHelp(raison);
             Tooltip.install(fiches, new Tooltip(raison));
             lectureSeuleHost.getChildren().addAll(banniere, fiches);
+            Label titreRecu = new Label("Reçu de validation");
+            titreRecu.getStyleClass().add("card-title");
+            recuValideHost.getChildren().setAll(titreRecu, new ApprovalReceipt(chargees.recu()));
         }
         String resume = vue.variances().isEmpty()
                 ? "Aucun écart significatif"
@@ -729,8 +739,9 @@ public final class EtatPaiesController {
                 new ModalOverlay("Valider la paie de " + recu.periode().libelle() + " ?");
         modal.setDestructif(true);
 
-        Label consequence = new Label("La validation clôture la période et rend les bulletins en lecture seule. "
-                + "Aucune correction ne sera possible sans une réouverture auditée, hors périmètre de cette version.");
+        Label consequence = new Label("La validation marque la paie comme validée et rend les bulletins en lecture "
+                + "seule. La clôture est une étape distincte. Aucune correction ne sera possible sans une "
+                + "réouverture auditée, hors périmètre de cette version.");
         consequence.getStyleClass().add("text-body");
         consequence.setWrapText(true);
         VBox messages = new VBox(8);
@@ -829,7 +840,7 @@ public final class EtatPaiesController {
                 6,
                 ligneFiche("Service", service == null ? VALEUR_ABSENTE : service),
                 ligneFiche("Brut", MoneyCell.formater(bulletin.brut()) + " FCFA"),
-                ligneFiche("Retenues", MoneyCell.formater(totalRetenues(bulletin)) + " FCFA"),
+                ligneFiche("Retenues", MoneyCell.formater(bulletin.totalRetenues()) + " FCFA"),
                 ligneFiche("Net à payer", MoneyCell.formater(bulletin.net()) + " FCFA"),
                 ligneFiche("Coût employeur", MoneyCell.formater(bulletin.coutEmployeur()) + " FCFA"));
         synthese.getStyleClass().add("drawer-section");
@@ -871,7 +882,8 @@ public final class EtatPaiesController {
     }
 
     private void marquerRevue(VariancePaieDto variance) {
-        if (revueEnCours) {
+        DonneesEtat courant = donnees;
+        if (revueEnCours || courant == null || courant.vue().lectureSeule()) {
             return;
         }
         revueEnCours = true;
@@ -995,14 +1007,6 @@ public final class EtatPaiesController {
         region.setPrefSize(largeur, hauteur);
         region.setMaxWidth(largeur);
         return region;
-    }
-
-    private static BigDecimal totalRetenues(BulletinDto bulletin) {
-        return bulletin.cotisationsSalarie()
-                .add(bulletin.cfcSalarie())
-                .add(bulletin.irpp())
-                .add(bulletin.cac())
-                .add(bulletin.autresRetenues());
     }
 
     private static String messageErreur(@Nullable Throwable erreur, String defaut) {

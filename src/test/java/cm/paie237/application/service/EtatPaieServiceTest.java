@@ -9,13 +9,16 @@ import cm.paie237.application.dto.VariancePaieDto;
 import cm.paie237.config.AppConfig;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
 import cm.paie237.infrastructure.persistence.DemoDataSeeder;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcElementPaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcEmployeRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -43,6 +46,17 @@ class EtatPaieServiceTest {
 
             assertThat(vue.lignes()).hasSize(DemoDataSeeder.NOMBRE_EMPLOYES_ACTIFS);
             assertThat(vue.totaux()).isEqualTo(config.paieService().etatPeriode(periodeId, session));
+            assertThat(vue.totaux().totalRetenues())
+                    .isEqualByComparingTo(vue.lignes().stream()
+                            .map(ligne -> ligne.bulletin().totalRetenues())
+                            .reduce(BigDecimal.ZERO, BigDecimal::add));
+            assertThat(vue.lignes().stream()
+                            .filter(ligne -> "MAT-0001".equals(ligne.matricule()))
+                            .findFirst()
+                            .orElseThrow()
+                            .bulletin()
+                            .totalRetenues())
+                    .isEqualByComparingTo("32731");
             assertThat(vue.periodePrecedente()).isNotNull();
             assertThat(vue.variances()).isNotEmpty();
             assertThat(vue.variances())
@@ -174,6 +188,81 @@ class EtatPaieServiceTest {
                     .isTrue();
             assertThatThrownBy(() -> config.paieService().calculerPeriode(periodeId, session))
                     .isInstanceOf(RegleMetierException.class);
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void unRecalculQuiChangeUnEcartInvalideLaRevue() {
+        AppConfig config = creerDemo("etat-invalidation-revue.db");
+        try {
+            Session session = session(config, "admin", ADMIN);
+            long periodeId = periodeId(config, 2026, 11);
+            VariancePaieDto cible = config.etatPaieService().etat(periodeId, session).variances().stream()
+                    .filter(variance -> "MAT-0042".equals(variance.matricule()))
+                    .findFirst()
+                    .orElseThrow();
+            config.etatPaieService().marquerVarianceRevue(periodeId, cible.employeId(), session);
+            assertThat(config.etatPaieService().etat(periodeId, session).variances().stream()
+                            .filter(variance -> "MAT-0042".equals(variance.matricule()))
+                            .findFirst()
+                            .orElseThrow()
+                            .revue())
+                    .isTrue();
+
+            config.periodePaieService().changerStatut(periodeId, StatutPeriode.BROUILLON, session);
+            JdbcElementPaieRepository elements = new JdbcElementPaieRepository(config.database());
+            ElementPaie prime = elements.findByEmployeEtPeriode(cible.employeId(), periodeId).stream()
+                    .filter(element -> "PRIME".equals(element.rubrique().code()))
+                    .findFirst()
+                    .orElseThrow();
+            elements.save(new ElementPaie(
+                    prime.id(),
+                    prime.employeId(),
+                    prime.periodeId(),
+                    prime.rubrique(),
+                    prime.ligneNo(),
+                    prime.base(),
+                    prime.quantite(),
+                    prime.taux(),
+                    new BigDecimal("80000")));
+            config.paieService().calculerPeriode(periodeId, session);
+
+            VariancePaieDto apres = config.etatPaieService().etat(periodeId, session).variances().stream()
+                    .filter(variance -> "MAT-0042".equals(variance.matricule()))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(apres.ecartNet()).isNotEqualByComparingTo(cible.ecartNet());
+            assertThat(apres.revue()).isFalse();
+        } finally {
+            config.fermer();
+        }
+    }
+
+    @Test
+    void apresValidationLeRecuRechargeResteValide() {
+        AppConfig config = creerDemo("etat-recu-recharge.db");
+        try {
+            Session session = session(config, "admin", ADMIN);
+            long periodeId = periodeId(config, 2026, 11);
+            revoirToutesLesVariances(config, periodeId, session);
+
+            RecuValidationDto valide = config.etatPaieService().valider(periodeId, session);
+            RecuValidationDto recharge = config.etatPaieService().recuValidation(periodeId, session);
+            assertThat(recharge.valide()).isTrue();
+            assertThat(recharge.motifBlocage()).isNull();
+            assertThat(recharge.validePar()).isEqualTo(valide.validePar());
+            assertThat(recharge.valideLe()).isNotNull();
+            assertThat(recharge.peutValider()).isFalse();
+
+            config.periodePaieService().changerStatut(periodeId, StatutPeriode.CLOTUREE, session);
+            RecuValidationDto cloture = config.etatPaieService().recuValidation(periodeId, session);
+            assertThat(cloture.valide()).isTrue();
+            assertThat(cloture.motifBlocage()).isNull();
+            assertThat(cloture.validePar()).isEqualTo(valide.validePar());
+            assertThat(cloture.valideLe()).isNotNull();
+            assertThat(cloture.periode().statut()).isEqualTo(StatutPeriode.CLOTUREE);
         } finally {
             config.fermer();
         }

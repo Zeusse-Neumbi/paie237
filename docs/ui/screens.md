@@ -339,11 +339,14 @@ supplementaires, absence, avance, nouvel employe, bulletin supprime) et permet d
 marquer chaque ecart revu ; le marquage est invalide si le montant change apres un
 recalcul. Les totaux viennent de `EtatPaieDto`. La validation ouvre le recu
 `ApprovalReceipt` : brut, retenues, net, cout employeur, effectif, date de paiement
-(fin de periode) et cutoff (date de fin moins cinq jours). Le bouton est desactive pour
-un comptable et un bandeau explique l'acces reserve ; un compte administrateur est
-revalide en base au moment de confirmer. Toute variance non revue bloque la validation.
-Apres validation ou cloture, l'ecran est en lecture seule : aucune reouverture ni
-regularisation n'est proposee. L'export affiche un message explicite et ne genere aucun
+(fin de periode) et cutoff (date de fin moins cinq jours). Les retenues de chaque ligne
+utilisent le total canonique `Bulletin.totalRetenues()`, sans recompter la CFC deja
+incluse dans les cotisations salariales. Le bouton est desactive pour un comptable et un
+bandeau explique l'acces reserve ; un compte administrateur est revalide en base au
+moment de confirmer. Toute variance non revue bloque la validation. Apres validation ou
+cloture, l'ecran est en lecture seule et affiche le recu valide : la validation marque
+la periode `VALIDEE`, la cloture `CLOTUREE` reste une etape distincte. Aucune reouverture
+ni regularisation n'est proposee. L'export affiche un message explicite et ne genere aucun
 fichier : les documents restent la propriete de #32. Les etats vide, chargement, erreur,
 non calcule, calcule et lecture seule sont couverts. Les captures 1440x1024 et 1280x800
 sont produites par `scripts/ui-snapshots.sh`.

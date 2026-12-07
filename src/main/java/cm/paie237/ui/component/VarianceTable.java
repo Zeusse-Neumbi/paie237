@@ -3,6 +3,7 @@ package cm.paie237.ui.component;
 import cm.paie237.application.dto.VariancePaieDto;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
@@ -23,6 +24,8 @@ import javafx.scene.layout.VBox;
  * l'information : le signe et le libelle restent visibles.</p>
  */
 public final class VarianceTable extends TableView<VariancePaieDto> {
+
+    private boolean lectureSeule;
 
     /**
      * Cree la table.
@@ -57,12 +60,22 @@ public final class VarianceTable extends TableView<VariancePaieDto> {
 
         TableColumn<VariancePaieDto, VariancePaieDto> revue = new TableColumn<>("Revue");
         revue.setCellValueFactory(donnees -> new ReadOnlyObjectWrapper<>(donnees.getValue()));
-        revue.setCellFactory(colonne -> new RevueCell(surRevue));
+        revue.setCellFactory(colonne -> new RevueCell(surRevue, () -> lectureSeule));
         revue.setSortable(false);
         revue.setPrefWidth(140);
         revue.setMinWidth(120);
 
         getColumns().setAll(List.of(employe, ecart, explication, revue));
+    }
+
+    /**
+     * Active ou desactive l'action de revue pour une periode en lecture seule.
+     *
+     * @param lectureSeule {@code true} lorsque la periode est validee ou cloturee
+     */
+    public void setLectureSeule(boolean lectureSeule) {
+        this.lectureSeule = lectureSeule;
+        refresh();
     }
 
     /**
@@ -153,15 +166,17 @@ public final class VarianceTable extends TableView<VariancePaieDto> {
         private final Button marquer = new Button("Marquer revu");
         private final HBox revu = new HBox(8);
         private final Consumer<VariancePaieDto> surRevue;
+        private final BooleanSupplier lectureSeule;
 
-        RevueCell(Consumer<VariancePaieDto> surRevue) {
+        RevueCell(Consumer<VariancePaieDto> surRevue, BooleanSupplier lectureSeule) {
             this.surRevue = surRevue;
+            this.lectureSeule = lectureSeule;
             marquer.getStyleClass().add("btn-link");
             marquer.setMnemonicParsing(false);
             marquer.setAccessibleText("Marquer cet écart comme revu");
             marquer.setOnAction(evenement -> {
                 VariancePaieDto item = getItem();
-                if (item != null) {
+                if (item != null && !this.lectureSeule.getAsBoolean()) {
                     this.surRevue.accept(item);
                 }
             });
@@ -180,9 +195,15 @@ public final class VarianceTable extends TableView<VariancePaieDto> {
                 setAccessibleText(null);
                 return;
             }
+            boolean verrouille = lectureSeule.getAsBoolean();
+            marquer.setDisable(verrouille);
+            marquer.setAccessibleHelp(verrouille ? "Période en lecture seule : la revue est désactivée." : null);
             setText(null);
             setGraphic(item.revue() ? revu : marquer);
-            setAccessibleText(item.revue() ? "Écart revu" : "Écart à examiner");
+            setAccessibleText(
+                    item.revue()
+                            ? "Écart revu"
+                            : verrouille ? "Écart à examiner, revue désactivée en lecture seule" : "Écart à examiner");
         }
     }
 }
