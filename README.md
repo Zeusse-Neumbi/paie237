@@ -67,6 +67,13 @@ PAIE237_DEMO=true ./mvnw javafx:run
 Sans ce flag, la base reste sans employe : un environnement de production n'est
 jamais alimente en donnees fictives par defaut.
 
+La fixture n'ouvre aucune periode en brouillon : novembre 2026 est `CALCULEE` et la
+saisie des elements y est en lecture seule. Pour saisir des elements en mode demo,
+creer la periode du mois courant (par exemple decembre 2026) : elle nait en `BROUILLON`
+via `PeriodePaieService.courante(session)` au premier besoin, puis l'ecran « Elements de
+paie » l'accepte. La creation manuelle d'une periode passera par l'ecran de calcul
+(#62).
+
 ### Comptes initiaux
 
 Aucun identifiant ni mot de passe par defaut n'est embarque. Pour provisionner les

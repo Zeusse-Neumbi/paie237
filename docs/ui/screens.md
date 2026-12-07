@@ -250,6 +250,60 @@ dirty, validation.
 - [ ] Periode figee non editable.
 - [ ] 1440x1024 et 1280x800.
 
+**Implementation #28** : la grille est branchee sur `ElementPaieService`, qui revalide la
+session et ne lit que le domaine. Les quatre colonnes Primes, Heures sup., Absences (j)
+et Avances sont les seules cellules editables : une cellule vide cree la ligne au premier
+enregistrement, une valeur nulle ou vide la supprime, et le bouton « Enregistrer la
+saisie » (ou Ctrl+S) envoie tout le lot dans une transaction. Aucune modification n'est
+ecrite avant cet enregistrement ni pendant la frappe. Le detail d'une ligne ouvre une
+modale en lecture seule avec le commentaire (non conserve dans cette version) et
+l'historique d'audit ; il ne reprend jamais les champs de la grille. Le bouton
+« Details » et la modale suivent l'etat visible du lot : creations et modifications
+en attente incluses, suppressions en attente exclues, lignes persistees inchangees
+conservees. L'historique ne porte que sur les lignes persistees ; une ligne encore
+en attente l'indique explicitement.
+
+La recherche et le filtre portent sur tous les employes non archives fournis par
+`EmployeService.lister`, y compris les suspendus, marques par un badge. Le compteur, le
+filtre « Avec elements » et le pied de table comptent toutes les lignes persistees
+(y compris les rubriques hors colonnes comme les indemnites) et les modifications en
+attente. Les totaux restent ceux de la periode sur le perimetre calculable : employes
+actifs non archives et rubriques actives, comme le moteur ; leur libelle le precise. Les avertissements sont calcules : modifications non enregistrees, employes
+suspendus avec des elements, cellules verrouillees par plusieurs lignes ou un montant
+d'absence explicite, rubriques absentes du referentiel.
+
+Le statut de la periode est relu par `ElementPaieService.periode` a l'ouverture et juste
+avant l'enregistrement. Une periode non `BROUILLON` affiche un bandeau de lecture seule,
+des cellules non editables et un bouton d'ajout desactive ; le service refuse de toute
+facon l'ecriture. Les etats chargement, vide, aucun resultat et erreur avec « Reessayer »
+sont couverts. La hauteur de table s'adapte a 1440x1024 et 1280x800 ; quand un
+avertissement s'affiche a 1280x800, le pied de table est masque pour garder les totaux
+visibles.
+
+Le format de saisie est strict : montant FCFA avec chiffres et espaces de milliers,
+quantite de jours avec au plus une virgule decimale. Une saisie ambigue est bordee en
+rouge, porte un message accessible et bloque « Enregistrer la saisie » ; elle ne modifie
+jamais la valeur precedente et n'est jamais confondue avec un champ vide, seul cas de
+suppression explicite. Une rubrique inactive verrouille sa cellule et ne produit aucun
+delta dans l'apercu ; une ligne uniquement en attente de suppression sort du compteur et
+du filtre « Avec elements ».
+
+Pendant l'enregistrement, les cellules passent en lecture seule et la grille n'est pas
+rechargee avant la fin du lot. La garde expose aussi un etat occupe : F5, navigation,
+changement de periode, deconnexion et fermeture de fenetre sont bloques par un message
+« Enregistrement en cours » tant que le lot n'est pas termine. Hors enregistrement, ces
+actions demandent « Quitter sans enregistrer » si des modifications sont en attente ;
+« Rester sur la saisie » conserve les valeurs. Le champ `element_paie.commentaire`
+reste une limite documentee : sa persistance fera l'objet d'une issue dediee, et
+aucune modale editable factice n'est affichee.
+
+**Donnees de demonstration** : la fixture s'arrete en novembre 2026 `CALCULEE`, donc
+l'ecran est en lecture seule sur cette periode. Pour saisir des elements en mode demo,
+creer d'abord une periode brouillon avec `PeriodePaieService.courante(session)` (le mois
+courant, par exemple decembre 2026) ou via le selecteur global s'il la propose, puis
+ouvrir « Elements de paie ». Les captures de revue se generent avec
+`ElementsCaptureApp` sur une base temporaire ; elles ne sont jamais versionnees.
+
 ---
 
 ## 6. Calcul de la paie

@@ -46,6 +46,7 @@ public final class Navigation {
     /** Affiche la connexion. */
     public void afficherConnexion() {
         LoginController controleur = new LoginController(this, config.authentificationService());
+        stage.setOnCloseRequest(null);
         afficher(chargerVue(LOGIN_FXML, controleur));
     }
 

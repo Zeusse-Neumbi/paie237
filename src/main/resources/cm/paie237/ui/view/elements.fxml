@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="racine" xmlns:fx="http://javafx.com/fxml" styleClass="page" spacing="14" minHeight="-Infinity">
+    <padding>
+        <Insets top="24" right="32" bottom="24" left="32"/>
+    </padding>
+
+    <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="SAISIE DE LA PAIE" styleClass="eyebrow"/>
+            <Label text="Éléments de paie" styleClass="page-title"/>
+            <Label fx:id="sousTitreLabel" styleClass="page-subtitle" wrapText="true"
+                   text="Saisissez les variables du mois avant de lancer le calcul."/>
+        </VBox>
+        <VBox spacing="6" alignment="CENTER_RIGHT" minWidth="280">
+            <Button fx:id="enregistrerButton" text="Enregistrer la saisie" onAction="#onEnregistrer"
+                    disable="true" accessibleText="Enregistrer la saisie des éléments de paie">
+                <styleClass>
+                    <String fx:value="btn"/>
+                    <String fx:value="btn-primary"/>
+                </styleClass>
+            </Button>
+            <Label fx:id="enregistrerAide" styleClass="kpi-hint" wrapText="true" maxWidth="300"
+                   textAlignment="RIGHT" text="Aucune modification en attente."/>
+        </VBox>
+    </HBox>
+
+    <VBox fx:id="messageHost" spacing="8"/>
+
+    <VBox fx:id="etatHost" spacing="10" minHeight="-Infinity">
+        <VBox fx:id="chargementBox" spacing="12">
+            <Region styleClass="skeleton" prefHeight="58" maxWidth="Infinity"/>
+            <HBox spacing="12">
+                <Region styleClass="skeleton" prefHeight="40" prefWidth="320"/>
+                <Region styleClass="skeleton" prefHeight="40" prefWidth="190"/>
+                <Region styleClass="skeleton" prefHeight="40" prefWidth="170"/>
+            </HBox>
+            <VBox styleClass="table-card">
+                <HBox styleClass="skeleton-row" spacing="24">
+                    <styleClass>
+                        <String fx:value="skeleton-row"/>
+                        <String fx:value="skeleton-header"/>
+                    </styleClass>
+                    <Region styleClass="skeleton" prefHeight="10" prefWidth="220"/>
+                    <Region styleClass="skeleton" prefHeight="10" prefWidth="90"/>
+                    <Region styleClass="skeleton" prefHeight="10" prefWidth="90"/>
+                    <Region styleClass="skeleton" prefHeight="10" prefWidth="90"/>
+                    <Region styleClass="skeleton" prefHeight="10" prefWidth="90"/>
+                </HBox>
+                <HBox styleClass="skeleton-row" spacing="24">
+                    <Region styleClass="skeleton" prefHeight="12" prefWidth="220"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                </HBox>
+                <HBox styleClass="skeleton-row" spacing="24">
+                    <Region styleClass="skeleton" prefHeight="12" prefWidth="220"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                </HBox>
+                <HBox styleClass="skeleton-row" spacing="24">
+                    <Region styleClass="skeleton" prefHeight="12" prefWidth="220"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                    <Region styleClass="skeleton" prefHeight="34" prefWidth="120"/>
+                </HBox>
+            </VBox>
+        </VBox>
+
+        <VBox fx:id="contenuBox" spacing="10" visible="false" managed="false" minHeight="-Infinity">
+            <HBox fx:id="bandeauPeriode" styleClass="period-banner" spacing="16" alignment="CENTER_LEFT">
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label fx:id="periodeTitreLabel" styleClass="period-banner-title"/>
+                    <Label fx:id="periodeDetailLabel" styleClass="period-banner-text" wrapText="true"/>
+                </VBox>
+                <Label fx:id="periodeStatutLabel" text="BROUILLON">
+                    <styleClass>
+                        <String fx:value="badge"/>
+                        <String fx:value="badge-success"/>
+                    </styleClass>
+                </Label>
+            </HBox>
+
+            <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+                <StackPane fx:id="rechercheBox" minWidth="260" prefWidth="320" maxWidth="320">
+                    <TextField fx:id="rechercheField" promptText="Rechercher un nom, un matricule…"
+                               accessibleText="Rechercher un employé par nom, prénom ou matricule">
+                        <styleClass>
+                            <String fx:value="field"/>
+                            <String fx:value="field-search"/>
+                        </styleClass>
+                    </TextField>
+                </StackPane>
+                <ComboBox fx:id="filtreService" prefWidth="190" minWidth="150"
+                          accessibleText="Filtrer les employés par service">
+                    <styleClass>
+                        <String fx:value="field"/>
+                    </styleClass>
+                </ComboBox>
+                <ComboBox fx:id="filtreSaisie" prefWidth="180" minWidth="150"
+                          accessibleText="Filtrer les employés selon la présence d'éléments saisis">
+                    <styleClass>
+                        <String fx:value="field"/>
+                    </styleClass>
+                </ComboBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="reinitialiserButton" text="Réinitialiser" onAction="#onReinitialiser"
+                        accessibleText="Réinitialiser la recherche et les filtres">
+                    <styleClass>
+                        <String fx:value="btn"/>
+                        <String fx:value="btn-ghost"/>
+                    </styleClass>
+                </Button>
+                <Label fx:id="compteurLabel" styleClass="table-count"/>
+            </HBox>
+
+            <VBox fx:id="avertissementsHost" styleClass="avertissements-host" spacing="8"/>
+
+            <VBox fx:id="carteTable" styleClass="table-card" minHeight="-Infinity">
+                <HBox styleClass="table-card-header" spacing="12" alignment="CENTER_LEFT">
+                    <VBox spacing="2">
+                        <Label text="Variables mensuelles" styleClass="card-title"/>
+                        <Label fx:id="tableSousTitreLabel" styleClass="table-count"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="ajouterButton" text="Ajouter un élément" onAction="#onAjouterElement"
+                            accessibleText="Placer le curseur sur la première cellule vide">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-secondary"/>
+                        </styleClass>
+                    </Button>
+                </HBox>
+                <TableView fx:id="table" styleClass="data-table" prefHeight="360" minHeight="220"
+                           focusTraversable="true" accessibleText="Grille de saisie des éléments de paie"/>
+                <HBox fx:id="tableFooter" styleClass="table-footer" spacing="12" alignment="CENTER_LEFT">
+                    <Label fx:id="piedLabel" styleClass="table-count"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Défilement vertical · Ctrl+S enregistre" styleClass="text-small"/>
+                </HBox>
+            </VBox>
+
+            <VBox fx:id="aucunResultatHost" styleClass="table-card"/>
+
+            <HBox fx:id="totauxCard" styleClass="totals-card" spacing="28" alignment="CENTER_LEFT">
+                <VBox spacing="2" minWidth="140">
+                    <Label text="TOTAL DES PRIMES" styleClass="totals-label"/>
+                    <Label fx:id="totalPrimesLabel" styleClass="totals-value" text="—"/>
+                </VBox>
+                <VBox spacing="2" minWidth="150">
+                    <Label text="HEURES SUPPLÉMENTAIRES" styleClass="totals-label"/>
+                    <Label fx:id="totalHeuresSupLabel" styleClass="totals-value" text="—"/>
+                </VBox>
+                <VBox spacing="2" minWidth="110">
+                    <Label text="ABSENCES" styleClass="totals-label"/>
+                    <Label fx:id="totalAbsencesLabel" styleClass="totals-value" text="—"/>
+                </VBox>
+                <VBox spacing="2" minWidth="140">
+                    <Label text="AVANCES SUR SALAIRE" styleClass="totals-label"/>
+                    <Label fx:id="totalAvancesLabel" styleClass="totals-value" text="—"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <VBox spacing="4" alignment="CENTER_RIGHT" minWidth="190">
+                    <Button fx:id="calculButton" text="Passer au calcul →" onAction="#onPasserAuCalcul"
+                            accessibleText="Passer au calcul de la paie">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-primary"/>
+                        </styleClass>
+                    </Button>
+                    <Label fx:id="totauxApercuLabel" styleClass="kpi-hint" wrapText="true"
+                           textAlignment="RIGHT" text="Totaux enregistrés"/>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>
+    </VBox>
+</VBox>
