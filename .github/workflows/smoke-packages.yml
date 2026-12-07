@@ -74,23 +74,9 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $wix.FullName "bin")
           echo "WiX: $($wix.FullName)"
 
-      - name: Construire le paquet natif (Windows)
-        if: runner.os == 'Windows'
+      - name: Construire le paquet natif
         shell: bash
         run: ./mvnw -B -ntp -Pdist clean -DskipTests package
-
-      # jpackage refuse une version majeure 0 pour le DMG. Tant que le projet est en
-      # 0.x, macOS ne peut construire que l'image applicative ; le DMG reste couvert
-      # par release.yml et bloque par cette limite connue, documentee dans
-      # docs/smoke-packages.md.
-      - name: Construire l'image applicative (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          ./mvnw -B -ntp -Pdist clean -DskipTests \
-            compile jar:jar \
-            dependency:copy-dependencies@copy-runtime-dependencies \
-            jpackage:jpackage@package-app-image
 
       - name: Smoke du lanceur Windows
         if: runner.os == 'Windows'

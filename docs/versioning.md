@@ -81,10 +81,11 @@ Le smoke du paquet est execute par la CI avant signature et archivage : mode
 `--smoke-test`, base temporaire, verification `user_version` et tables du noyau. Voir
 [`smoke-packages.md`](smoke-packages.md). Il ne remplace pas une installation reelle.
 
-**Limite macOS** : `jpackage` refuse un DMG dont `--app-version` commence par `0`. En
-version `0.x`, le smoke macOS valide seulement l'image applicative et le DMG de release
-reste bloque. Une version majeure `1` ou un mapping de version documente est requis
-avant une release macOS.
+**Version du bundle macOS** : `jpackage` refuse un numero majeur `0`. Le profil
+`jpackage-installer-macos` construit donc le bundle avec `1.MINEUR.CORRECTIF` (par
+exemple `1.1.0` pour `0.1.0`). La version Maven reste la source de verite :
+`Implementation-Version` et le manifeste de mise a jour gardent `0.x.y`. Ce mapping doit
+etre revu avant une version majeure `2`.
 
 Le MSI porte une URL de mise a jour (`--win-update-url`) et un UUID de mise a niveau
 stable. Le DEB declare un mainteneur et le DMG un identifiant de bundle

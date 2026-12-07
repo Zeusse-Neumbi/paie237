@@ -117,19 +117,19 @@ Le DMG n'est pas monte par la CI ; l'image `PAIE237.app` est signee ou non signe
 les secrets de release, puis testee par son executable interne. Un artefact non signe
 reste executable depuis le terminal ; Gatekeeper peut bloquer un lancement par Finder.
 
-> **Limite connue macOS 0.x** : `jpackage` refuse de construire un DMG dont
-> `--app-version` commence par `0`. Le job de smoke macOS construit donc uniquement
-> l'image `PAIE237.app` avec la cible Maven `jpackage:jpackage@package-app-image` ; le
-> DMG de `release.yml` reste bloque tant que la version majeure est `0`. Ce point doit
-> etre resolu (version majeure `1` ou mapping de version documente) avant une release
-> macOS.
+> **Version du bundle macOS** : `jpackage` refuse une version majeure `0`. Le profil
+> Maven `jpackage-installer-macos` construit donc le bundle avec
+> `1.MINEUR.CORRECTIF` (par exemple `1.1.0` pour `0.1.0`). La version Maven reste la
+> source de verite, `Implementation-Version` reste `0.x.y` et le manifeste de mise a
+> jour utilise la version Maven. Ce mapping doit etre revu avant une version majeure
+> `2`.
 
 ## 5. CI
 
 | Workflow | Job | Declencheur | Paquet teste |
 |---|---|---|---|
 | `.github/workflows/smoke-packages.yml` | `Smoke Linux` | PR, push `main`, manuel | image Linux + DEB extrait |
-| `.github/workflows/smoke-packages.yml` | `Smoke paquet (windows/macos)` | push `main`, manuel | image Windows (MSI construit) ou image macOS (DMG non construit en 0.x) |
+| `.github/workflows/smoke-packages.yml` | `Smoke paquet (windows/macos)` | push `main`, manuel | image Windows (MSI construit) ou macOS (DMG et image construits) |
 | `.github/workflows/release.yml` | `Paquet (...)` | tag `v*`, manuel | image native avant signature/archivage |
 
 Les actions sont epinglees par SHA. Aucun installateur n'est telecharge depuis une source
@@ -150,9 +150,9 @@ le workflow `smoke-packages.yml`.
   SmartScreen/Gatekeeper ne sont pas evalues par le smoke.
 - Windows et macOS ne sont verifiables qu'en CI (push `main`, dispatch manuel ou tag de
   release), pas par `./scripts/gates.sh package` sur Linux.
-- macOS : `jpackage` refuse `--app-version 0.x` pour un DMG. Le smoke CI construit
-  seulement l'image applicative ; le DMG de release reste bloque tant que la version
-  majeure vaut `0`.
+- macOS : `jpackage` refuse un majeur `0`; le bundle est construit en
+  `1.MINEUR.CORRECTIF` (mapping documente ci-dessus), tandis que la version Maven et le
+  manifeste de mise a jour restent en `0.x.y`.
 - Si `python3`, `python` et `sqlite3` sont absents, la verification SQL externe est
   ignoree ; le mode smoke du lanceur verifie deja `user_version`, les tables et
   l'integrite, et un code de sortie non nul fait echouer le script.

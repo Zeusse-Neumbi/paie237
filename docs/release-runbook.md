@@ -185,9 +185,9 @@ Controles :
 - Le smoke des paquets ne teste que le demarrage et le schema SQLite, pas la connexion,
   la paie, l'installation MSI/DMG, la mise a jour ni la signature. Voir
   [`smoke-packages.md`](smoke-packages.md).
-- macOS : `jpackage` refuse `--app-version 0.x` pour le DMG. L'image applicative est
-  testee, mais le DMG de release ne peut pas etre construit tant que la version majeure
-  vaut `0` ; ce blocage doit etre resolu avant une release macOS.
+- macOS : `jpackage` refuse un majeur `0`; le bundle est construit en
+  `1.MINEUR.CORRECTIF`, tandis que la version Maven et le manifeste restent en `0.x.y`.
+  Le mapping est documente dans [`versioning.md`](versioning.md#installateurs-produits).
 - Par defaut, tous les installateurs sont non signes. SmartScreen (Windows) et
   Gatekeeper (macOS) peuvent avertir ou bloquer.
 - Le DEB n'est pas signe et aucun depot APT n'est publie.
