@@ -18,6 +18,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Profil `-Pdist` jpackage et workflow de release Linux/Windows/macOS.
 - Documentation de gouvernance : flux issue -> branche -> PR, gates, versionning,
   plan de route et Project GitHub.
+- Mode smoke des paquets natifs : `--smoke-test` / `PAIE237_SMOKE=true` initialise une
+  base temporaire, verifie `user_version`, les tables du noyau et l'integrite SQLite
+  sans ouvrir JavaFX ; script `smoke-package.sh`, gate `smoke` et workflows Linux,
+  Windows et macOS (#41).
+- Packaging macOS : le bundle utilise `1.MINEUR.CORRECTIF` car `jpackage` refuse un
+  numero majeur `0`; la version Maven et le manifeste de mise a jour restent la source
+  de verite (#41).
 - Fondation du design system JavaFX : tokens, base et composants CSS, police Inter
   embarquee, icones Lucide maison, composants reutilisables et galerie de validation
   (E7.2, #57).

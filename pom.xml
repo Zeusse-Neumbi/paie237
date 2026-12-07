@@ -44,6 +44,7 @@
         <forbiddenapis.version>3.11</forbiddenapis.version>
         <jpackage.version>1.8.0</jpackage.version>
         <jpackage.installer.type>APP_IMAGE</jpackage.installer.type>
+        <jpackage.app.version>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</jpackage.app.version>
         <paie237.update.page>https://github.com/Zeusse-Neumbi/paie237/releases/latest</paie237.update.page>
         <build.helper.version>3.9.0</build.helper.version>
         <versions.plugin.version>2.25.3</versions.plugin.version>
@@ -570,7 +571,7 @@
                         <version>${jpackage.version}</version>
                         <configuration>
                             <name>PAIE237</name>
-                            <appVersion>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</appVersion>
+                            <appVersion>${jpackage.app.version}</appVersion>
                             <vendor>PAIE 237</vendor>
                             <description>Gestion de la paie camerounaise</description>
                             <input>${project.build.directory}/jpackage-input</input>
@@ -665,6 +666,10 @@
             </activation>
             <properties>
                 <jpackage.installer.type>DMG</jpackage.installer.type>
+                <!-- jpackage macOS refuse un numero majeur 0. Le bundle utilise donc
+                     1.MINEUR.CORRECTIF ; la version Maven reste la source de verite.
+                     Ce mapping doit etre revu avant une version majeure 2. -->
+                <jpackage.app.version>1.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</jpackage.app.version>
             </properties>
         </profile>
     </profiles>
