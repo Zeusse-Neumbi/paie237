@@ -6,6 +6,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Added
+
+- Ecran Fiches de paie / documents (#32) : liste les bulletins PDF et l'etat des paies
+  Excel de la periode, affiche un apercu honnete de la premiere page PDF ou des
+  premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
+  le document dans l'application associee. Le telechargement et l'apercu revalident la
+  session ; chaque generation reste auditee par les services documentaires.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
@@ -76,11 +84,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Export Excel de l'etat des paies : port domaine, adaptateur Apache POI 6.0.0
   (Apache-2.0), feuille `État des paies`, montants numeriques en FCFA, accents,
   totaux derives des bulletins figes et journal d'audit (#31).
-- Ecran Fiches de paie / documents (#32) : liste les bulletins PDF et l'etat des paies
-  Excel de la periode, affiche un apercu honnete de la premiere page PDF ou des
-  premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
-  le document dans l'application associee. Le telechargement et l'apercu revalident la
-  session ; chaque generation reste auditee par les services documentaires.
 - Ecran Employes et dossier (#22) : liste virtualisee avec recherche temporisee,
   filtres service/statut, compteur et etats vide, chargement, erreur et aucun
   resultat ; brut du mois lu dans les bulletins figes de la periode. Le dossier
