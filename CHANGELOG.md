@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
