@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Tests des noms proposes pour les documents de paie. */
@@ -55,5 +56,19 @@ class NomsDocumentsTest {
     @Test
     void assainitLesCaracteresInterditsDuNumero() {
         assertThat(NomsDocuments.nomBulletin("PAIE/2026:11*MAT?001")).isEqualTo("PAIE-2026-11-MAT-001.pdf");
+    }
+
+    @Test
+    void neProduitJamaisUnNomQuiSortDuDossierChoisi() {
+        Path dossier = Path.of("documents");
+
+        for (String numero : List.of("../../etc/passwd", "..\\..\\secret", "..", ".")) {
+            String nom = NomsDocuments.nomBulletin(numero);
+            Path cible = dossier.resolve(nom).normalize();
+
+            assertThat(nom).doesNotContain("/", "\\");
+            assertThat(cible.getParent()).isEqualTo(dossier);
+            assertThat(cible.getFileName().toString()).isEqualTo(nom);
+        }
     }
 }

@@ -238,6 +238,10 @@ acteur peut ne plus exister dans la base restauree. Le journal d'audit des opera
 - Tests du canal de mise a jour : comparaison SemVer (preversions comprise), manifeste
   valide ou incoherent, erreur HTTP, panne reseau, URLs non HTTPS et etat hors ligne.
 - Tests d'architecture : ArchUnit verifie la regle de dependance a chaque build.
+- Tests de securite de bout en bout : `SecurityScenarioTest` couvre la matrice des roles,
+  les sessions expirees/retrogradees/desactivees, l'audit unique, l'immuabilite du
+  journal, la sauvegarde/restauration et les comptes par defaut sur une base SQLite
+  temporaire reelle. Reference : [`securite-roles-audit.md`](securite-roles-audit.md).
 - Mutation testing : PIT cible `domain.calculation` et `application.service.PeriodePaieService` avec un seuil de 90 %.
 
 Les tests n'ouvrent aucune fenetre JavaFX : `./mvnw verify` s'execute en mode headless.

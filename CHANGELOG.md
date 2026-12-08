@@ -19,6 +19,41 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, la session
   est invalidee cote interface et une reconnexion est exigee. `MaintenanceCaptureApp`
   permet les captures de revue 1440x1024 et 1280x800 sur base temporaire.
+- Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
+  sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
+  calcul, la validation et la cloture des periodes, les mutations employe et contrat,
+  la consultation de l'audit et la sauvegarde/restauration. Le test verifie une entree
+  d'audit par mutation et par refus, l'immuabilite du journal, l'absence de mot de passe
+  ou de hash dans l'audit et les DTO, la protection du dernier administrateur, la
+  revocation de session pendant un calcul et la recuperation des anciens comptes par
+  defaut. Reference : `docs/securite-roles-audit.md` ; recette :
+  `docs/recipes/administrer-la-securite.md`.
+- Documentation de release 1.0 : manuel utilisateur (installation DEB/MSI/DMG,
+  bootstrap, connexion, employes, contrats, saisie, calcul, etat des paies, documents,
+  sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
+  mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
+  checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
+  et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
+  d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
+  (#42).
+- Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le
+  contenu PDF (salarie, periode, lignes, accents, net 267 269, cout 346 350), le contenu
+  Excel (feuille, entetes, lignes, totaux), les noms `PAIE-YYYYMM-MATRICULE.pdf` et
+  `etat-paies-YYYY-MM.xlsx`, la correction d'extension, le nettoyage des `.part` et
+  l'absence de traversee de chemin. Les tests pre-existants `AtelierDocumentsTest`
+  couvrent l'annulation du selecteur et le remplacement atomique d'un fichier existant.
+  Recette `docs/recipes/documents-paie.md` ajoutee.
+
+### Changed
+
+- README et index de documentation : suppression d'un doublon dans la liste du premier
+  demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
+  d'exploitation, la securite et la checklist 1.0 (#42).
+
+## [0.3.0] - 2026-12-08
+
+### Added
+
 - Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
   demo, avec trois employes et contrats, primes multiples, absence, avance, controles
   avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
