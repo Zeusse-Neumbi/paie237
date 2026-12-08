@@ -188,6 +188,11 @@ cotisations patronales 46 350  (12 600 + 21 000 + 5 250 + 4 500 + 3 000)
 cout employeur       346 350
 ```
 
+Le parcours complet de paie mensuelle (trois employes, primes multiples, absence, avance,
+validation, cloture, PDF, Excel et audit) est decrit dans
+[`recipes/scenario-paie-mensuelle.md`](recipes/scenario-paie-mensuelle.md). Il reutilise
+T7 et T8 sans modifier leurs valeurs de reference.
+
 ## 6. Pieges a eviter
 
 - Ne pas coder un taux, un plafond ou une borne en dur dans un calculateur.
