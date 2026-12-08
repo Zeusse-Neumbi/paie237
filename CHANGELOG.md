@@ -18,7 +18,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
   l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
   couverts.
-
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
   sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
   calcul, la validation et la cloture des periodes, les mutations employe et contrat,
