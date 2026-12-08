@@ -1068,7 +1068,7 @@ public final class SnapshotApp extends Application {
                     Node scrim = chercher(".modal-scrim");
                     cliquer(scrim);
                     boolean reste = chercher(".modal-overlay") != null;
-                    journal.append("Clic exterieur, modale de saisie destructive (exception) : ")
+                    journal.append("Clic exterieur, modale de saisie protegee : ")
                             .append(reste ? "reste ouverte (PASS)" : "fermee (FAIL)")
                             .append('\n');
                     if (!reste) {

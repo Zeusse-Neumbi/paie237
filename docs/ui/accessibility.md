@@ -93,7 +93,7 @@ sur `DISPLAY=:0` (voir section 10) : Tab/Shift+Tab sur la connexion, Tab sur les
 sept entrees de navigation, Espace pour ouvrir Employes, Echap pour fermer le
 dossier avec retour du focus, F5 pour actualiser, puis ouverture de la modale
 « Nouvelle version » : focus initial dans la modale, douze Tab et un Shift+Tab
-pieges, clic exterieur refuse sur la modale destructive, Echap avec retour du
+pieges, clic exterieur refuse sur la modale protegee, Echap avec retour du
 focus au declencheur et clic exterieur accepte sur une modale non destructive.
 Ctrl+S reste verifie par le controleur, pas rejoue dans le harnais.
 
@@ -214,7 +214,7 @@ Les PNG generes ne sont pas versionnes ; ils restent dans
 
 ```text
 PAIE 237 - audit clavier, focus et tailles
-Genere le : 2026-12-08T15:02:29.398863797
+Genere le : 2026-12-08T15:38:06.356320246
 Affichage : DISPLAY=:0
 
 1. Connexion - ordre de tabulation (scene 1280x800)
@@ -265,7 +265,7 @@ Tab 10 : TextField [Taux salarié (%)] (dans la modale)
 Tab 11 : TextField [Taux patronal (%)] (dans la modale)
 Tab 12 : TextField [Borne min (FCFA)] (dans la modale)
 Shift+Tab : TextField [Taux patronal (%)] (dans la modale)
-Clic exterieur, modale de saisie destructive (exception) : reste ouverte (PASS)
+Clic exterieur, modale de saisie protegee : reste ouverte (PASS)
 Esc : modale fermee, focus rendu au declencheur : oui (PASS)
 Clic exterieur, modale non destructive : fermee (PASS)
 
@@ -305,7 +305,7 @@ Constats :
   declencheur : conforme.
 - La modale « Nouvelle version » donne le focus initial au `DatePicker`, garde
   le focus sur 12 Tab puis un Shift+Tab, refuse le clic exterieur sur la saisie
-  destructive, ferme sur Esc en rendant le focus au declencheur et accepte le
+  protegee, ferme sur Esc en rendant le focus au declencheur et accepte le
   clic exterieur sur une modale non destructive : conforme.
 - Verdict genere : `AUDIT_CLAVIER: PASS`. Le script refuse `PASS` si un bouton
   manque, si un libelle n'est pas associe, si un champ n'a pas de nom, si la

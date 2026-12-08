@@ -130,7 +130,10 @@ Parametres - modale et cinq etats :
 | `parametres-etat-permission` | session `COMPTABLE`, acces refuse | #63 | oui | oui |
 
 La modale et les etats sont captures au-dessus de la vraie page, pas dans une
-maquette separee. Aucun ecran « a venir » n'est capture.
+maquette separee. Les etats vide, aucun resultat, chargement et erreur sont
+forces sur la vraie page par `ParametresEtatBridge` (source de test, jamais
+packagee) ; l'etat permission utilise une vraie session `COMPTABLE`. Aucun
+ecran « a venir » n'est capture.
 
 ## 4. Diffs RMSE
 
@@ -140,14 +143,14 @@ campagne finale #61 du 2026-12-08 :
 | Ecran | Reference | RMSE | Normalise | Ecart |
 |---|---|---|---|---|
 | Connexion | page-1-001 | 20598.9 | 0.314319 | 31.43 % |
-| Tableau de bord | page-2-002 | 11812.6 | 0.180249 | 18.02 % |
-| Employes | page-3-003 | 10106.3 | 0.154213 | 15.42 % |
-| Dossier employe | page-53-053 | 22923.6 | 0.349792 | 34.98 % |
-| Elements de paie | page-4-004 | 10091.4 | 0.153984 | 15.40 % |
-| Calcul de la paie | page-5-005 | 20545.3 | 0.313501 | 31.35 % |
-| Etat des paies | page-6-006 | 15329.4 | 0.233911 | 23.39 % |
-| Fiches de paie | page-7-007 | 11783.3 | 0.179802 | 17.98 % |
-| Parametres | page-8-008 | 10790.1 | 0.164647 | 16.46 % |
+| Tableau de bord | page-2-002 | 11812.5 | 0.180247 | 18.02 % |
+| Employes | page-3-003 | 10106.2 | 0.154211 | 15.42 % |
+| Dossier employe | page-53-053 | 22923.5 | 0.349791 | 34.98 % |
+| Elements de paie | page-4-004 | 10091.2 | 0.153982 | 15.40 % |
+| Calcul de la paie | page-5-005 | 20545.2 | 0.3135 | 31.35 % |
+| Etat des paies | page-6-006 | 15329.3 | 0.23391 | 23.39 % |
+| Fiches de paie | page-7-007 | 11783.2 | 0.1798 | 17.98 % |
+| Parametres | page-8-008 | 10789.1 | 0.164631 | 16.46 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
 campagne courante.

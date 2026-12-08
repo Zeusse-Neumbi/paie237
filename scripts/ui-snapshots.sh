@@ -244,7 +244,9 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "  paies (#62), fiches de paie (#32), parametres (#35, #63)."
     echo "- Deux vues complementaires : recu de validation et variance (#62)."
     echo "- Parametres : modale Nouvelle version et cinq etats transverses captures"
-    echo "  au-dessus de la vraie page (#63). Aucun ecran ni etat n'est simule."
+    echo "  au-dessus de la vraie page (#63). Les etats vide, aucun resultat, chargement"
+    echo "  et erreur sont forces sur la vraie page (ParametresEtatBridge, source de"
+    echo "  test) ; l'etat permission utilise une session COMPTABLE."
     echo
     cat "$SORTIE/audit-contraste.txt"
     echo
