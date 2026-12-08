@@ -16,6 +16,7 @@ Point d'entree pour les developpeurs et les agents.
 | [Smoke paquets](smoke-packages.md) | Mode smoke du lanceur, commandes Linux/Windows/macOS et limites. |
 | [Documents de paie](recipes/documents-paie.md) | Generation PDF/Excel, nommage, chemins, apercu, limites et tests. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
+| [Recette paie mensuelle](recipes/scenario-paie-mensuelle.md) | Parcours complet : employes, elements, calcul, validation, cloture, documents et audit. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
 | [Contribution](../CONTRIBUTING.md) | Branches, commits, verification, revue. |
 | [Agent guide](../AGENTS.md) | Commandes, invariants et definition of done pour les agents. |
