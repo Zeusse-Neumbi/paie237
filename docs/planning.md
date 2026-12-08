@@ -14,14 +14,14 @@ ce document explique l'ordre, les dependances et le protocole.
 
 ## Milestones
 
-| Milestone | Objectif |
-|---|---|
-| v0.1.0 | Fondation agent-ready, gouvernance, build strict. |
-| v0.2.0 | CRUD employes et contrats. |
-| v0.3.0 | Saisie de paie et cycle des periodes. |
-| v0.4.0 | Bulletins PDF et exports Excel. |
-| v0.5.0 | Administration, audit et securite. |
-| v1.0.0 | Release de production et exploitation. |
+| Milestone | Objectif | Statut |
+|---|---|---|
+| v0.1.0 | Fondation agent-ready, gouvernance, build strict. | Livre |
+| v0.2.0 | CRUD employes et contrats. | Livre |
+| v0.3.0 | Saisie de paie et cycle des periodes. | Livre |
+| v0.4.0 | Bulletins PDF et exports Excel. | Livre |
+| v0.5.0 | Administration, audit et securite. | Livre, release en preparation |
+| v1.0.0 | Release de production et exploitation. | Planifie |
 
 Project GitHub : https://github.com/users/Zeusse-Neumbi/projects/6
 
@@ -111,7 +111,7 @@ Produire les documents de paie et les exports attendus par les utilisateurs.
 
 ## E4 - epic: administration, audit et securite
 
-Issue : [#17](https://github.com/Zeusse-Neumbi/paie237/issues/17) · Milestone `v0.5.0` · Priorite `P1`
+Issue : [#17](https://github.com/Zeusse-Neumbi/paie237/issues/17) · Milestone `v0.5.0` · Priorite `P1` · Livre
 
 Donner aux administrateurs le controle des comptes, des parametres et du journal d'audit.
 
@@ -122,6 +122,9 @@ Donner aux administrateurs le controle des comptes, des parametres et du journal
 | E4.3 feat(audit): consultation et filtres du journal | [#36](https://github.com/Zeusse-Neumbi/paie237/issues/36) | Security | P1 | M | E4.1 | `tests`, `coverage`, `forbidden` |
 | E4.4 feat(security): politique de mot de passe et session | [#37](https://github.com/Zeusse-Neumbi/paie237/issues/37) | Security | P1 | M | E4.1 | `tests`, `coverage`, `forbidden` |
 | E4.5 test: securite, roles et audit | [#38](https://github.com/Zeusse-Neumbi/paie237/issues/38) | Docs | P1 | S | E4.1, E4.2, E4.3, E4.4 | `tests`, `coverage`, `mutation` |
+
+Toutes les sous-issues E4.1 a E4.5 sont livrees et fermees ; l'ecran Parametres et les
+modales/etats sont completes par E7.8 (#63). L'epic #17 est clos avec la v0.5.0.
 
 ## E5 - epic: release 1.0 et exploitation
 
@@ -156,6 +159,9 @@ JavaFX. Les chiffres viennent du moteur ; aucune affordance factice.
 | E7.8 feat(ui): parametres, modales, etats | [#63](https://github.com/Zeusse-Neumbi/paie237/issues/63) | UI | P1 | M | E7.2, E7.5, E4.2 | `compile`, `tests`, `coverage`, `format` |
 
 Les issues UI existantes #22, #23, #28, #32 et #35 consomment ce contrat.
+
+Le perimetre UI/UX de la v0.5.0 est livre : design system, shell, ecrans, captures
+finales, fidelite et accessibilite. E7.6 (#61) et E7.8 (#63) sont livrees et fermees.
 
 ## E6 - Gouvernance, gates et planning
 

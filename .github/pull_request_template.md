@@ -49,6 +49,5 @@ Indiquer la commande et le verdict. Ne pas cocher sans sortie reelle.
 
 ## Note CI
 
-Les workflows GitHub Actions sont configures mais peuvent etre bloques par la
-facturation du compte. Les gates locaux ci-dessus sont la source de verite. Ne pas
-affirmer qu'un check CI est vert s'il n'a pas tourne.
+Les workflows GitHub Actions sont actifs et obligatoires. Les gates locaux ci-dessus
+preparent la PR ; ne pas affirmer qu'un check CI est vert s'il n'a pas tourne.

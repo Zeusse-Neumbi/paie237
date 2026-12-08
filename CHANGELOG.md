@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
 ### Added
 
 - Parametres, modales et etats transverses (#63) : la page 8 est etendue avec les

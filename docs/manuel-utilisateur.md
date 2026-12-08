@@ -12,14 +12,16 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 - Deux profils existent : `ADMIN` (administrateur) et `COMPTABLE`.
 - Les donnees restent sur le poste. L'application ne se connecte a aucun serveur de
   paie : elle ouvre une base SQLite locale.
-- Les captures d'ecran finales sont produites par le harnais UI (#61). Ce manuel
-  decrit les ecrans et leurs libelles ; il ne remplace pas une recette visuelle.
+- Les captures de reference des ecrans sont produites par le harnais UI (#61, livre en
+  v0.5.0). Ce manuel decrit les ecrans et leurs libelles ; il ne remplace pas une recette
+  visuelle.
 
-> **Etat a la redaction.** Ce document vise la version 1.0. Certaines fonctions sont
-> livrees cote services mais pas encore exposees dans l'interface. Le tableau ci-dessous
-> est la reference ; une fonction marquee « en cours » ne doit pas etre utilisee en
-> production tant que son ecran n'est pas fusionne et recette. Voir
-> [`release-1.0.md`](release-1.0.md).
+> **Etat a la redaction.** Ce document vise la version 1.0. Les ecrans de paie,
+> Parametres (avec ses modales et ses cinq etats transverses, #63) et Maintenance sont
+> livres. La gestion des comptes et la consultation de l'audit restent des services sans
+> ecran dedie. Le tableau ci-dessous est la reference ; une fonction marquee « en cours »
+> ne doit pas etre utilisee en production tant que son ecran n'est pas fusionne et
+> recette. Voir [`release-1.0.md`](release-1.0.md).
 
 | Fonction | Etat dans `main` a la redaction | Reference |
 |---|---|---|
@@ -30,7 +32,7 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 | Saisie des elements de paie | Disponible | #28 |
 | Calcul, etat des paies et validation | Disponible | #62 |
 | Fiches de paie, bulletins PDF et export Excel | Disponibles | #30, #31, #32 |
-| Parametres, referentiel et taux en lecture seule | Disponibles, nouvelle version datee (#35) | #35, #63 |
+| Parametres, referentiel et taux en lecture seule | Disponibles : versions datees, modales et cinq etats transverses | #35, #63 |
 | Gestion des utilisateurs et des roles | Services disponibles, aucun ecran dedie | #34 |
 | Journal d'audit | Service de consultation disponible, aucun ecran dedie | #36 |
 | Sauvegarde et restauration verifiees | Coeur et ecran Maintenance disponibles | #39, #86 |
@@ -493,9 +495,9 @@ acces limite.
 
 ## 11. Parametres, utilisateurs et audit
 
-> **Etat livre.** L'ecran Parametres (#35) et la maintenance (#86) sont livres. Les
-> services de comptes (#34) et d'audit (#36) existent, mais aucun ecran dedie n'est
-> livre pour les comptes et l'audit.
+> **Etat livre.** L'ecran Parametres (#35), les modales et etats transverses (#63) et la
+> maintenance (#86) sont livres. Les services de comptes (#34) et d'audit (#36) existent,
+> mais aucun ecran dedie n'est livre pour les comptes et l'audit.
 
 ### 11.1 Parametres
 
@@ -504,6 +506,12 @@ plafonds, tranches IRPP et parametres applicatifs en lecture seule. Un administr
 actif peut creer une nouvelle version datee ; une version existante n'est jamais
 modifiee. Le bouton **Maintenance de la base** ouvre l'ecran de sauvegarde et de
 restauration.
+
+Les modales de confirmation, d'export et de validation partagent le composant
+`ModalOverlay` : focus piege, fermeture par `Echap`, retour du focus et confirmation
+destructive protegee contre le clic exterieur. Les etats **vide**, **aucun resultat**,
+**chargement**, **erreur** et **permission** sont homogenes sur les ecrans qui les
+utilisent ; aucune donnee n'est simulee.
 
 Aucun bareme ni taux n'est editable dans cet ecran. Les taux, plafonds et baremes sont
 versionnes dans `parametre_paie`, `bareme_irpp` et `parametre_app` ; toute evolution doit

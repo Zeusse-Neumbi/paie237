@@ -25,7 +25,7 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
 | Ecrans Employes, dossier et contrats | Disponibles (#22, #23) |
 | Saisie, calcul, etat des paies et documents | Disponibles (#28, #62, #32 ; commentaires #91) |
-| Parametres et maintenance | Disponibles (#35, #86) |
+| Parametres et maintenance | Disponibles (#35, #63, #86) : versions datees, modales et cinq etats transverses, sauvegarde/restauration |
 | Ecran de gestion des comptes et d'audit | Non livre ; services #34/#36 disponibles |
 | Manuel utilisateur et runbook d'exploitation | Disponibles (`docs/manuel-utilisateur.md`, `docs/exploitation.md`) |
 
@@ -123,9 +123,10 @@ haches avec BCrypt (cout 12), jamais en clair.
 | [`docs/exploitation.md`](docs/exploitation.md) | Exploitants | Emplacements, sauvegarde/restauration, mise a jour, journaux, verrou, smoke, signature, surveillance. |
 | [`docs/release-1.0.md`](docs/release-1.0.md) | Mainteneurs | Checklist de release, procedure de tag, verification des artefacts, limites et rollback. |
 
-Le manuel signale honnetement les ecrans encore en cours ou absents (#63),
-l'absence d'ecran de comptes/audit et les limites residuelles : les services existent,
-mais une fonction sans ecran n'est pas presentee comme disponible.
+Le manuel decrit les ecrans livres, dont Parametres avec ses modales et ses cinq etats
+transverses (#63), et signale l'absence d'ecran dedie de comptes/audit ainsi que les
+limites residuelles : les services existent, mais une fonction sans ecran n'est pas
+presentee comme disponible.
 
 ## Commandes
 
@@ -288,5 +289,5 @@ Le plan detaille et les issues sont dans [`docs/planning.md`](docs/planning.md) 
 | v0.2.0 | CRUD employes et contrats ([#14](https://github.com/Zeusse-Neumbi/paie237/issues/14)). |
 | v0.3.0 | Saisie de paie et cycle des periodes ([#15](https://github.com/Zeusse-Neumbi/paie237/issues/15)). |
 | v0.4.0 | Bulletins PDF et exports Excel ([#16](https://github.com/Zeusse-Neumbi/paie237/issues/16)). |
-| v0.5.0 | Administration, audit et securite ([#17](https://github.com/Zeusse-Neumbi/paie237/issues/17)). |
+| v0.5.0 | Administration, audit et securite — livre (#17) : Parametres, modales, etats et captures. |
 | v1.0.0 | Release 1.0, sauvegardes, installateurs et manuel ([#18](https://github.com/Zeusse-Neumbi/paie237/issues/18)). |

@@ -4,11 +4,12 @@ Ce document prepare la publication de **PAIE 237 1.0.0**. Il ne cree aucun tag e
 remplace pas le [`runbook de release`](release-runbook.md) : il fixe les conditions de
 sortie, la procedure exacte et les limites a accepter avant le tag.
 
-> **Statut a la redaction.** La documentation est prete, mais la version 1.0 n'est pas
-> publiee. Plusieurs ecrans restent a livrer (voir le tableau ci-dessous).
+> **Statut a la redaction.** La documentation de release reste partielle (#42) et la
+> version 1.0 n'est pas publiee. Les ecrans dedies de gestion des comptes et de
+> consultation de l'audit restent a livrer (voir le tableau ci-dessous).
 > Le tag `v1.0.0` ne doit etre cree qu'apres la checklist complete et la validation du
-> mainteneur. La PR de documentation utilise `Refs #42`, pas `Closes`, puisque la release
-> reste a faire.
+> mainteneur. L'issue #42 reste ouverte jusqu'au tag : les PR intermediaires de
+> documentation utilisent `Refs #42`, pas `Closes`.
 
 ## 1. Conditions de sortie (Go / No-Go)
 
@@ -20,13 +21,13 @@ sortie, la procedure exacte et les limites a accepter avant le tag.
 | Calcul et validation | Ecran #62 fusionne et recette | Disponible |
 | Etat des paies | Table, totaux, variance, validation | Disponible |
 | Documents | PDF et Excel generes depuis l'interface #32 | Disponible |
-| Parametres | Ecran #35 livre, modales et etats #63 sans affordance factice | Partiel (#35) |
+| Parametres | Ecran #35, modales et etats #63 sans affordance factice | Disponible (#35, #63) |
 | Sauvegarde/restauration | Coeur #39 et ecran #86 livres | Disponible |
 | Comptes, roles, audit | Services et ecrans disponibles ou limite acceptee | Services livres, aucun ecran dedie |
 | Qualite | `./scripts/gates.sh all` PASS sur Linux | A executer |
 | CI | Checks requis verts sur la PR de release | A verifier |
 | Installateurs | DEB, MSI, DMG construits, verifies et installes | A verifier |
-| Documentation | Manuel, exploitation, release et CHANGELOG a jour | Disponible |
+| Documentation | Manuel, exploitation, release et CHANGELOG a jour | Partiel (#42) |
 | Securite | Aucun secret, aucune base ni fichier genere dans le diff | A verifier |
 
 Un « En cours » n'est pas un feu vert. Si le perimetre est reduit, la decision doit etre
@@ -53,6 +54,9 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 - Commentaires d'elements de paie persistants et editables sur une periode brouillon,
   avec une limite de 500 caracteres (#91).
 - Generation PDF des bulletins et export Excel de l'etat des paies depuis les fiches.
+- Parametres : versions du referentiel, taux et plafonds en lecture seule, creation d'une
+  version datee, modales communes et cinq etats transverses (#35, #63).
+- Captures finales des ecrans, checklist de fidelite et audit clavier/contraste (#61).
 - Sauvegarde et restauration SQLite verifiees cote services, avec verrou d'instance,
   sauvegarde de securite et bascule atomique.
 - Consultation du journal d'audit cote service, avec filtres et pagination.
@@ -70,8 +74,6 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 | Consultation du journal d'audit | Service #36 | Aucun ecran dedie ; consultation par l'exploitant en lecture seule. |
 | Cloture et remise en brouillon d'une periode | Cycle de vie | Transitions disponibles cote service, sans bouton dans l'interface. |
 | Creation manuelle d'une periode | Cycle de vie | Seule la periode du mois courant est creee automatiquement. |
-| Modales et etats transverses | #63 | Les ecrans Parametres (#35) et Maintenance (#86) sont livres ; les modales et etats transverses restent a completer. |
-| Chantier UI/UX et captures | #55, #61 | Refonte et recette de fidelite non closes ; les captures de reference existent. |
 | Mise a jour automatique | #40 | Aucune installation automatique ; verification et telechargement manuels. |
 
 Les services deja livres existent et sont testes. Cela ne remplace pas une interface
@@ -254,13 +256,11 @@ reelle.
 ### 7.1 Interface et fonctions
 
 - Les ecrans **Utilisateurs** et **Audit** ne sont pas livres. Les ecrans **Parametres**
-  (#35) et **Maintenance** (#86) sont livres, mais les modales et etats transverses
-  (#63) restent a completer ; les services de comptes (#34) et d'audit (#36) existent,
-  mais l'utilisateur ne peut pas les piloter depuis l'interface.
+  (#35), les modales et etats transverses (#63) et **Maintenance** (#86) sont livres ;
+  les services de comptes (#34) et d'audit (#36) existent, mais l'utilisateur ne peut pas
+  les piloter depuis l'interface.
 - La cloture et la remise en brouillon d'une periode existent cote service, sans bouton
   dans l'interface livree.
-- Le chantier UI/UX (#55) n'est pas clos : les captures finales et la checklist de
-  fidelite restent a completer (#61).
 - La documentation de release (#42) reste a finaliser avant le tag : manuel,
   exploitation et cette checklist seront relus apres les derniers ecrans.
 - Aucune mise a jour automatique : le manifeste est publie mais n'est pas appele au
@@ -340,14 +340,12 @@ reelle.
 
 ## 10. Ce qui reste avant de tagger
 
-1. Recetter les modales et etats transverses #63 ; les ecrans Parametres (#35) et
-   Maintenance (#86) sont livres.
-2. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
+1. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
    les services #34/#36 sont livres.
-3. Completer les captures finales et la checklist de fidelite (#61).
-4. Mettre a jour le tableau d'etat du manuel et les limites de ce document.
-5. Executer `./scripts/gates.sh all`, verifier la CI et les installations sur VM.
-6. Completer `CHANGELOG.md`, lancer `./scripts/prepare-release.sh 1.0.0`, merger la PR
+2. Finaliser la documentation de release 1.0 (#42) : tableau d'etat du manuel, limites
+   de ce document et runbook.
+3. Executer `./scripts/gates.sh all`, verifier la CI et les installations sur VM.
+4. Completer `CHANGELOG.md`, lancer `./scripts/prepare-release.sh 1.0.0`, merger la PR
    de release, puis `./scripts/tag-release.sh v1.0.0`.
 
 Tant que ces points ne sont pas faits, la version 1.0 reste **planifiee**, pas publiee.
