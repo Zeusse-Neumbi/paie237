@@ -83,13 +83,19 @@ harnais capture `audit-focus-nav-actif.png`, `audit-focus-navigation.png` et
 
 - Aucune action disponible uniquement au survol.
 - Les modales capturent le focus et le rendent au declencheur.
+- Exception documentee : la modale de saisie « Nouvelle version » refuse le clic
+  exterieur pour ne pas perdre les taux, plafonds et le barème en cours ; Esc
+  reste disponible. Ce n'est pas une confirmation destructive.
 - Les tables ont un focus de ligne visible et des en-tetes lisibles.
 
-Parcours execute dans #61 puis rejoue dans #87 sur `DISPLAY=:0` (voir
-section 10) : Tab/Shift+Tab sur la connexion, Tab sur les sept entrees de
-navigation, Espace pour ouvrir Employes, Echap pour fermer le dossier avec
-retour du focus, F5 pour actualiser. Les modales et Ctrl+S restent a rejouer
-dans une campagne dediee.
+Parcours execute dans #61, rejoue dans #87 puis etendu dans #63 sur
+`DISPLAY=:0` (voir section 10) : Tab/Shift+Tab sur la connexion, Tab sur les
+sept entrees de navigation, Espace pour ouvrir Employes, Echap pour fermer le
+dossier avec retour du focus, F5 pour actualiser, puis ouverture de la modale
+« Nouvelle version » : focus initial dans la modale, douze Tab et un Shift+Tab
+pieges, clic exterieur refuse sur la modale destructive, Echap avec retour du
+focus au declencheur et clic exterieur accepte sur une modale non destructive.
+Ctrl+S reste verifie par le controleur, pas rejoue dans le harnais.
 
 ## 4. Cibles
 
@@ -241,23 +247,31 @@ Bandeau de succes Employes : affiche=oui
 Bandeau de succes apres 6.5 s : present (PASS)
 Fermeture explicite du bandeau : retire (PASS)
 
-3. Tailles et equivalents de zoom
-1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.
-1280x800  : 9 captures produites, taille de repli exigee par le contrat.
+3. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur
+Focus initial dans la modale : oui (PASS) · DatePicker [Date d'effet]
+Tab 1 a 12 : focus reste dans la modale (PASS)
+Shift+Tab : focus reste dans la modale (PASS)
+Clic exterieur, modale de saisie (exception) : reste ouverte (PASS)
+Esc : modale fermee, focus rendu au declencheur (PASS)
+Clic exterieur, modale non destructive : fermee (PASS)
+
+4. Tailles et equivalents de zoom
+1440x1024 : 17 captures produites (ecrans reels, modale et cinq etats), scene forcee.
+1280x800  : 17 captures produites, taille de repli exigee par le contrat.
 Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,
 150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.
 Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.
 
-4. Non execute
+5. Non execute
 - NVDA (Windows) : indisponible sur cette machine Linux.
 - VoiceOver (macOS) : indisponible sur cette machine Linux.
 - Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.
-- Pieges de focus des modales et Ctrl+S : verifies par les controleurs, pas rejoues ici.
+- Ctrl+S de la modale Nouvelle version : verifie par le controleur, pas rejoue ici.
 - Annonce automatique des bandeaux : JavaFX 21 n'expose pas de live region ;
   le bandeau reste jusqu'a fermeture explicite et son texte est expose, mais
   l'annonce NVDA/VoiceOver n'a pas ete verifiee.
 
-5. Verdict
+6. Verdict
 AUDIT_CLAVIER: PASS
 ```
 
@@ -323,8 +337,8 @@ le gate `tests`.
 
 ### 10.3 Tailles et zoom (execute)
 
-- 1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.
-- 1280x800 : 9 captures produites, taille de repli exigee par le contrat.
+- 1440x1024 : 17 captures produites (ecrans reels, modale et cinq etats), scene forcee.
+- 1280x800 : 17 captures produites, taille de repli exigee par le contrat.
 - Aucune barre horizontale sur le shell ; les tableaux et le contenu defilent
   verticalement.
 - Le viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000, 150 %
@@ -337,8 +351,8 @@ le gate `tests`.
 - VoiceOver (macOS) : indisponible sur cette machine Linux.
 - Zoom OS 125/150/200 % en densite reelle : l'ecran de developpement est
   1536x864 ; seule l'equivalence de viewport logique est verifiee.
-- Pieges de focus des modales et Ctrl+S : controles par lecture du code et des
-  tests, pas rejoues dans ce harnais.
+- Ctrl+S de la modale Nouvelle version : controle par le code et les tests,
+  pas rejoue dans ce harnais.
 - Navigation par fleches dans les tables : non rejouee.
 - Annonce automatique des bandeaux par un lecteur d'ecran : JavaFX 21 n'expose
   pas de live region ARIA ; le texte est expose et le bandeau persiste, mais

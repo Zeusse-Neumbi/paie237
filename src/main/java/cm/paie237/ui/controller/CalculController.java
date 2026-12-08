@@ -735,11 +735,11 @@ public final class CalculController {
             Label lecture = new Label("Les bulletins sont figés. Aucune correction de période n'est proposée.");
             lecture.getStyleClass().add("text-small");
             lecture.setWrapText(true);
-            Button fiches = boutonSecondaire("Éditer les fiches");
-            fiches.setDisable(true);
-            String raison = "L'écran Fiches de paie sera livré avec l'export documentaire (#32).";
-            fiches.setAccessibleHelp(raison);
-            Tooltip.install(fiches, new Tooltip(raison));
+            Button fiches = boutonSecondaire("Voir les fiches");
+            String aide = "Ouvrir les documents PDF et Excel de la période.";
+            fiches.setAccessibleHelp(aide);
+            Tooltip.install(fiches, new Tooltip(aide));
+            fiches.setOnAction(evenement -> navigateur.accept(Route.FICHES));
             HBox actions = new HBox(12, etat, fiches);
             actions.setAlignment(Pos.CENTER_LEFT);
             resultatActionsHost.getChildren().addAll(lecture, actions);

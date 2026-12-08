@@ -1,13 +1,19 @@
 package cm.paie237.ui.controller;
 
+import cm.paie237.application.dto.EntrepriseDto;
 import cm.paie237.application.dto.NouvelleVersionReferentielDto;
 import cm.paie237.application.dto.ParametreApplicationDto;
 import cm.paie237.application.dto.ParametrePaieDto;
+import cm.paie237.application.dto.PeriodePaieDto;
 import cm.paie237.application.dto.TrancheIRPPDto;
 import cm.paie237.application.dto.VersionReferentielDto;
+import cm.paie237.application.service.EntrepriseService;
+import cm.paie237.application.service.PeriodePaieService;
 import cm.paie237.application.service.ReferentielPaieService;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.Role;
+import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.component.Badge;
 import cm.paie237.ui.component.BadgeCell;
@@ -18,13 +24,16 @@ import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.MoneyCell;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -39,6 +48,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -51,30 +61,52 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Ecran d'administration des baremes et parametres de paie.
+ * Ecran des parametres de l'entreprise et du referentiel de paie.
  *
- * <p>Les versions sont listees avec leur date d'effet et leur intervalle derive. Une
- * version existante est toujours en lecture seule ; la seule ecriture est la creation
- * d'une nouvelle version datee, reservee a un administrateur actif revalide par le
- * service. Les taux affiches viennent exclusivement des DTO applicatifs, jamais de
- * constantes de l'interface.</p>
+ * <p>La page affiche en lecture seule l'entreprise, la session, la cadence et le
+ * referentiel. Aucun champ n'est editable : les informations de l'entreprise n'ont pas
+ * de service de mise a jour et le referentiel ne s'edite que par une nouvelle version
+ * datee, reservee a un administrateur revalide. Les cinq etats transverses (vide,
+ * aucun resultat, chargement, erreur, permission) partagent le meme composant.</p>
  */
 @SuppressWarnings({"NullAway.Init", "UnusedMethod"})
 public final class ParametresController {
 
+    /** Etat transversal affiche par la page. */
+    enum Etat {
+        CHARGEMENT,
+        ERREUR,
+        VIDE,
+        AUCUN_RESULTAT,
+        CONTENU
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(ParametresController.class);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);
+    private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
+    private static final DateTimeFormatter DATE_HEURE =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRANCE);
     private static final String VALEUR_ABSENTE = "—";
 
     private final Session session;
     private final ReferentielPaieService referentielPaieService;
-    private final StackPane overlayHost;
+    private final EntrepriseService entrepriseService;
+    private final PeriodePaieService periodePaieService;
+    private final @Nullable StackPane overlayHost;
     private final Runnable surSessionExpiree;
     private final Runnable surMaintenance;
     private final ObservableList<VersionReferentielDto> versions = FXCollections.observableArrayList();
+    private final ObservableList<VersionReferentielDto> versionsAffichees = FXCollections.observableArrayList();
     private final ObservableList<ParametrePaieDto> parametres = FXCollections.observableArrayList();
     private final ObservableList<TrancheIRPPDto> tranches = FXCollections.observableArrayList();
     private boolean chargementEnCours;
+    private boolean chargementAffiche;
+    private boolean erreurAffichee;
+    private boolean aucunResultat;
+    private boolean initialise;
+
+    @FXML
+    private StackPane modalHost;
 
     @FXML
     private Button nouvelleVersionButton;
@@ -95,6 +127,75 @@ public final class ParametresController {
     private VBox contenuBox;
 
     @FXML
+    private VBox referentielBox;
+
+    @FXML
+    private VBox versionDetailBox;
+
+    @FXML
+    private VBox emptyStateHost;
+
+    @FXML
+    private VBox aucunResultatHost;
+
+    @FXML
+    private VBox erreurBox;
+
+    @FXML
+    private Label entrepriseNomLabel;
+
+    @FXML
+    private Label entrepriseVilleLabel;
+
+    @FXML
+    private Label entrepriseLectureSeuleLabel;
+
+    @FXML
+    private Label accesNomLabel;
+
+    @FXML
+    private Label accesLoginLabel;
+
+    @FXML
+    private Label accesRoleBadge;
+
+    @FXML
+    private Label accesEtatBadge;
+
+    @FXML
+    private Label accesSessionLabel;
+
+    @FXML
+    private Label accesExpirationLabel;
+
+    @FXML
+    private Label paiePeriodiciteLabel;
+
+    @FXML
+    private Label paieDatePaiementLabel;
+
+    @FXML
+    private Label paieDatePaiementDetailLabel;
+
+    @FXML
+    private Label paieVersionLabel;
+
+    @FXML
+    private Label paieDateEffetLabel;
+
+    @FXML
+    private Label paieLectureSeuleLabel;
+
+    @FXML
+    private Label securiteSessionLabel;
+
+    @FXML
+    private Label securiteMotDePasseLabel;
+
+    @FXML
+    private Label securiteJournalLabel;
+
+    @FXML
     private Label versionSelectionneeLabel;
 
     @FXML
@@ -110,6 +211,12 @@ public final class ParametresController {
     private Label compteurVersionsLabel;
 
     @FXML
+    private TextField rechercheVersionsField;
+
+    @FXML
+    private Button reinitialiserVersionsButton;
+
+    @FXML
     private TableView<VersionReferentielDto> tableVersions;
 
     @FXML
@@ -121,20 +228,18 @@ public final class ParametresController {
     @FXML
     private VBox parametresAppHost;
 
-    @FXML
-    private VBox emptyStateHost;
-
-    @FXML
-    private VBox erreurBox;
-
     public ParametresController(
             Session session,
             ReferentielPaieService referentielPaieService,
-            StackPane overlayHost,
+            EntrepriseService entrepriseService,
+            PeriodePaieService periodePaieService,
+            @Nullable StackPane overlayHost,
             Runnable surSessionExpiree,
             Runnable surMaintenance) {
         this.session = session;
         this.referentielPaieService = referentielPaieService;
+        this.entrepriseService = entrepriseService;
+        this.periodePaieService = periodePaieService;
         this.overlayHost = overlayHost;
         this.surSessionExpiree = surSessionExpiree;
         this.surMaintenance = surMaintenance;
@@ -142,9 +247,13 @@ public final class ParametresController {
 
     @FXML
     private void initialize() {
+        modalHost.setUserData(this);
         configurerTables();
+        configurerRecherche();
         configurerPermission();
+        afficherSession();
         afficherChargement();
+        initialise = true;
         Platform.runLater(this::charger);
     }
 
@@ -156,7 +265,7 @@ public final class ParametresController {
     @FXML
     private void onNouvelleVersion() {
         if (!session.estAdministrateur()) {
-            afficherMessage(Banner.Variante.INFO, "La création d'une version est réservée aux administrateurs.");
+            afficherMessage(Banner.Variante.PERMISSION, "La création d'une version est réservée aux administrateurs.");
             return;
         }
         if (versions.isEmpty()) {
@@ -171,7 +280,9 @@ public final class ParametresController {
         LocalDate dateMin = aujourdhui.isAfter(apresDerniere) ? aujourdhui : apresDerniere;
 
         FormulaireVersionReferentiel formulaire = new FormulaireVersionReferentiel(source, dateMin);
-        ModalOverlay modal = new ModalOverlay("Nouvelle version du référentiel");
+        ModalOverlay modal = new ModalOverlay("Nouvelle version du référentiel", ModalOverlay.Type.VALIDATION);
+        // Exception de saisie : le clic extérieur est refusé pour ne pas perdre un
+        // formulaire long (date, taux, plafonds, barème). Esc reste disponible.
         modal.setDestructif(true);
         modal.carte().setMinWidth(640);
         modal.carte().setPrefWidth(720);
@@ -196,8 +307,23 @@ public final class ParametresController {
                 evenement.consume();
             }
         });
-        modal.ouvrir(overlayHost);
+        modal.ouvrir(hoteModale());
         formulaire.demanderFocus();
+    }
+
+    @FXML
+    private void onReinitialiserVersions() {
+        rechercheVersionsField.clear();
+        filtrerVersions("");
+        rechercheVersionsField.requestFocus();
+    }
+
+    private StackPane hoteModale() {
+        StackPane hote = overlayHost;
+        if (hote != null) {
+            return hote;
+        }
+        return Objects.requireNonNull(modalHost, "L'hote des modales est obligatoire.");
     }
 
     private void soumettre(ModalOverlay modal, FormulaireVersionReferentiel formulaire, Button creer, Button annuler) {
@@ -243,15 +369,18 @@ public final class ParametresController {
         }
         chargementEnCours = true;
         afficherChargement();
-        Task<List<VersionReferentielDto>> tache = new Task<>() {
+        Task<DonneesParametres> tache = new Task<>() {
             @Override
-            protected List<VersionReferentielDto> call() {
-                return referentielPaieService.lister(session);
+            protected DonneesParametres call() {
+                return new DonneesParametres(
+                        referentielPaieService.lister(session),
+                        periodePaieService.lister(session),
+                        entrepriseService.charger());
             }
         };
         tache.setOnSucceeded(evenement -> {
             chargementEnCours = false;
-            afficherListe(tache.getValue());
+            afficherDonnees(tache.getValue());
         });
         tache.setOnFailed(evenement -> {
             chargementEnCours = false;
@@ -260,30 +389,81 @@ public final class ParametresController {
                 surSessionExpiree.run();
                 return;
             }
-            LOG.error("Chargement du referentiel impossible", erreur);
-            afficherErreur(messageErreur(erreur, "Le référentiel n'a pas pu être chargé."));
+            LOG.error("Chargement des parametres impossible", erreur);
+            afficherErreur(messageErreur(erreur, "Les paramètres n'ont pas pu être chargés."));
         });
-        demarrer(tache, "chargement-referentiel-paie237");
+        demarrer(tache, "chargement-parametres-paie237");
     }
 
-    private void afficherListe(List<VersionReferentielDto> chargees) {
-        versions.setAll(chargees);
-        if (chargees.isEmpty()) {
+    private void afficherDonnees(DonneesParametres donnees) {
+        chargementAffiche = false;
+        erreurAffichee = false;
+        afficherCartes(donnees);
+        versions.setAll(donnees.versions());
+        if (versions.isEmpty()) {
             afficherVide();
             return;
         }
-        afficherContenu();
-        compteurVersionsLabel.setText(chargees.size() + (chargees.size() == 1 ? " version" : " versions"));
-        VersionReferentielDto selection = chargees.stream()
-                .filter(VersionReferentielDto::applicable)
-                .findFirst()
-                .orElse(chargees.getFirst());
-        tableVersions.getSelectionModel().select(selection);
-        afficherVersion(selection);
+        filtrerVersions(rechercheVersionsField.getText());
+    }
+
+    private void afficherCartes(DonneesParametres donnees) {
+        afficherEntreprise(donnees.entreprise());
+        afficherPeriode(donnees.periodes());
+        afficherSession();
+        paieVersionLabel.setText(VALEUR_ABSENTE);
+        paieDateEffetLabel.setText(VALEUR_ABSENTE);
+    }
+
+    private void afficherEntreprise(Optional<EntrepriseDto> entreprise) {
+        entrepriseNomLabel.setText(entreprise
+                .map(EntrepriseDto::nom)
+                .filter(nom -> !nom.isBlank())
+                .orElse("Aucune entreprise configurée"));
+        entrepriseVilleLabel.setText(entreprise
+                .map(EntrepriseDto::ville)
+                .filter(ville -> ville != null && !ville.isBlank())
+                .orElse("Non renseignée"));
+        entrepriseLectureSeuleLabel.setText(raisonLectureSeule("des informations de l'entreprise"));
+    }
+
+    private void afficherPeriode(List<PeriodePaieDto> periodes) {
+        paiePeriodiciteLabel.setText(periodicite(periodes));
+        Optional<PeriodePaieDto> derniere = dernierePeriode(periodes);
+        paieDatePaiementLabel.setText(
+                derniere.map(periode -> DATE.format(periode.dateFin())).orElse(VALEUR_ABSENTE));
+        paieDatePaiementDetailLabel.setText(derniere.map(
+                        periode -> "Fin de la période " + periode.libelle() + " · " + libelleStatut(periode.statut()))
+                .orElse("Aucune période de paie enregistrée"));
+        paieLectureSeuleLabel.setText(raisonLectureSeule("du référentiel de paie"));
+    }
+
+    private void afficherSession() {
+        Instant maintenant = Instant.now();
+        accesNomLabel.setText(session.nomComplet());
+        accesLoginLabel.setText("Identifiant : " + session.utilisateur().login());
+        appliquerBadge(accesRoleBadge, libelleRole(session.role()), "badge-info");
+        String etat = etatSession(session, maintenant);
+        boolean active = "Active".equals(etat);
+        appliquerBadge(accesEtatBadge, etat, active ? "badge-success" : "badge-danger");
+        accesSessionLabel.setText("Ouverte à " + heure(session.ouverteLe()));
+        accesExpirationLabel.setText("Expire le " + dateHeure(session.expireLe()));
+        securiteSessionLabel.setText(texteSession(session, maintenant, ZoneId.systemDefault()));
+        securiteMotDePasseLabel.setText("Le mot de passe est géré par le compte lors de la connexion. "
+                + "Aucune politique de mot de passe n'est configurable dans cette version.");
+        securiteJournalLabel.setText("Le journal complet E4.3 n'est pas consultable depuis Paramètres. "
+                + "Les opérations de maintenance sont visibles dans Maintenance, "
+                + "dans le journal BASE_DONNEES réservé aux administrateurs.");
+    }
+
+    private static void appliquerBadge(Label badge, String texte, String classeVariante) {
+        badge.setText(texte.toUpperCase(Locale.FRANCE));
+        badge.getStyleClass().removeAll("badge-success", "badge-danger", "badge-info", "badge-neutral");
+        badge.getStyleClass().add(classeVariante);
     }
 
     private void configurerTables() {
-        tableVersions.setItems(versions);
+        tableVersions.setItems(versionsAffichees);
         tableVersions.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         tableVersions
                 .getColumns()
@@ -317,6 +497,17 @@ public final class ParametresController {
                 .setAll(List.of(colonneTranche(), colonneBorneMin(), colonneBorneMax(), colonneTauxIrpp()));
     }
 
+    private void configurerRecherche() {
+        reinitialiserVersionsButton.setDisable(true);
+        rechercheVersionsField.textProperty().addListener((observable, ancien, nouveau) -> {
+            reinitialiserVersionsButton.setDisable(nouveau == null || nouveau.isBlank());
+            if (initialise) {
+                filtrerVersions(nouveau);
+            }
+        });
+        rechercheVersionsField.setOnAction(evenement -> filtrerVersions(rechercheVersionsField.getText()));
+    }
+
     private void configurerPermission() {
         boolean administrateur = session.estAdministrateur();
         nouvelleVersionButton.setDisable(!administrateur);
@@ -330,10 +521,71 @@ public final class ParametresController {
         Tooltip tooltip = new Tooltip("Seul un administrateur actif peut créer une version du référentiel.");
         nouvelleVersionButton.setTooltip(tooltip);
         Banner lectureSeule = new Banner(
-                Banner.Variante.INFO,
+                Banner.Variante.PERMISSION,
                 "Consultation seule : la création d'une version est réservée aux administrateurs actifs.");
         lectureSeule.setFermable(false);
         permissionBox.getChildren().setAll(lectureSeule);
+    }
+
+    private void filtrerVersions(@Nullable String terme) {
+        List<VersionReferentielDto> filtrees =
+                versions.stream().filter(version -> correspondA(version, terme)).toList();
+        versionsAffichees.setAll(filtrees);
+        mettreAJourCompteur(filtrees.size());
+        boolean vide = filtrees.isEmpty();
+        TableView<VersionReferentielDto> table = tableVersions;
+        if (vide) {
+            construireAucunResultat();
+            viderDetail();
+        } else {
+            aucunResultatHost.getChildren().clear();
+            VersionReferentielDto selection = selectionCourante(filtrees);
+            table.getSelectionModel().select(selection);
+            afficherVersion(selection);
+        }
+        aucunResultat = vide;
+        rafraichirEtat();
+    }
+
+    private void construireAucunResultat() {
+        EmptyState etat = EmptyState.aucunResultat(
+                "Aucune version ne correspond à ces filtres.",
+                "Modifiez la recherche ou réinitialisez pour retrouver l'historique des versions.");
+        etat.ajouterAction("Réinitialiser", this::onReinitialiserVersions);
+        aucunResultatHost.getChildren().setAll(etat);
+    }
+
+    private VersionReferentielDto selectionCourante(List<VersionReferentielDto> filtrees) {
+        VersionReferentielDto courante = tableVersions.getSelectionModel().getSelectedItem();
+        if (courante != null && filtrees.contains(courante)) {
+            return courante;
+        }
+        return filtrees.stream()
+                .filter(VersionReferentielDto::applicable)
+                .findFirst()
+                .orElse(filtrees.getFirst());
+    }
+
+    private void mettreAJourCompteur(int affichees) {
+        String terme = rechercheVersionsField.getText();
+        if (terme == null || terme.isBlank()) {
+            compteurVersionsLabel.setText(versions.size() + (versions.size() == 1 ? " version" : " versions"));
+        } else {
+            compteurVersionsLabel.setText(affichees + " sur " + versions.size() + " versions");
+        }
+    }
+
+    private void viderDetail() {
+        versionSelectionneeLabel.setText("Aucune version affichée");
+        versionValiditeLabel.setText("—");
+        versionStatutBadge.setText("—");
+        versionStatutBadge.getStyleClass().removeAll("badge-success", "badge-info", "badge-neutral");
+        versionStatutBadge.getStyleClass().add("badge-neutral");
+        versionStatutBadge.setAccessibleText("Aucune version affichée");
+        versionNoteLabel.setText("La recherche ne retourne aucune version. Réinitialisez le filtre.");
+        parametres.clear();
+        tranches.clear();
+        parametresAppHost.getChildren().clear();
     }
 
     private void afficherVersion(VersionReferentielDto version) {
@@ -345,6 +597,8 @@ public final class ParametresController {
         versionStatutBadge.getStyleClass().add("badge-" + varianteStatut(statut).classe());
         versionStatutBadge.setAccessibleText("Statut de la version : " + statut);
         versionNoteLabel.setText(note(version));
+        paieVersionLabel.setText("Version du " + DATE.format(version.dateDebut()));
+        paieDateEffetLabel.setText(DATE.format(version.dateDebut()));
         parametres.setAll(version.parametres());
         tranches.setAll(version.baremeIrpp());
         afficherParametresApplication(version.parametresApplication());
@@ -375,37 +629,16 @@ public final class ParametresController {
         }
     }
 
-    private void afficherChargement() {
-        chargementBox.setVisible(true);
-        chargementBox.setManaged(true);
-        contenuBox.setVisible(false);
-        contenuBox.setManaged(false);
-        emptyStateHost.setVisible(false);
-        emptyStateHost.setManaged(false);
-        erreurBox.setVisible(false);
-        erreurBox.setManaged(false);
-        nouvelleVersionButton.setDisable(true);
+    void afficherChargement() {
+        chargementAffiche = true;
+        erreurAffichee = false;
+        rafraichirEtat();
     }
 
-    private void afficherContenu() {
-        chargementBox.setVisible(false);
-        chargementBox.setManaged(false);
-        contenuBox.setVisible(true);
-        contenuBox.setManaged(true);
-        emptyStateHost.setVisible(false);
-        emptyStateHost.setManaged(false);
-        erreurBox.setVisible(false);
-        erreurBox.setManaged(false);
-        nouvelleVersionButton.setDisable(!session.estAdministrateur());
-    }
-
-    private void afficherVide() {
-        chargementBox.setVisible(false);
-        chargementBox.setManaged(false);
-        contenuBox.setVisible(false);
-        contenuBox.setManaged(false);
-        erreurBox.setVisible(false);
-        erreurBox.setManaged(false);
+    void afficherVide() {
+        versions.clear();
+        versionsAffichees.clear();
+        aucunResultat = false;
         EmptyState etat = new EmptyState(
                 IconName.PARAMETRES,
                 "Aucune version de référentiel",
@@ -413,31 +646,50 @@ public final class ParametresController {
                         + "contient ses paramètres et son barème IRPP.");
         etat.ajouterAction("Réessayer", this::charger);
         emptyStateHost.getChildren().setAll(etat);
-        emptyStateHost.setVisible(true);
-        emptyStateHost.setManaged(true);
-        nouvelleVersionButton.setDisable(true);
         compteurVersionsLabel.setText("0 version");
+        rafraichirEtat();
     }
 
-    private void afficherErreur(String message) {
-        chargementBox.setVisible(false);
-        chargementBox.setManaged(false);
-        contenuBox.setVisible(false);
-        contenuBox.setManaged(false);
-        emptyStateHost.setVisible(false);
-        emptyStateHost.setManaged(false);
+    void rechercherVersions(String terme) {
+        rechercheVersionsField.setText(terme);
+        filtrerVersions(terme);
+    }
+
+    void afficherErreur(String message) {
+        chargementAffiche = false;
+        erreurAffichee = true;
         erreurBox.getChildren().clear();
         Banner banniere = new Banner(Banner.Variante.DANGER, message);
         banniere.setFermable(false);
         EmptyState etat = new EmptyState(
-                IconName.ALERTE_CERCLE,
-                "Le référentiel est indisponible",
-                "Les paramètres de paie n'ont pas pu être lus. Vérifiez la base puis réessayez.");
+                EmptyState.Variante.ERREUR,
+                "Les paramètres sont indisponibles",
+                "Les informations de l'entreprise et le référentiel n'ont pas pu être lus. "
+                        + "Vérifiez la base puis réessayez.");
         etat.ajouterAction("Réessayer", this::charger);
         erreurBox.getChildren().setAll(banniere, etat);
-        erreurBox.setVisible(true);
-        erreurBox.setManaged(true);
-        nouvelleVersionButton.setDisable(true);
+        rafraichirEtat();
+    }
+
+    private void rafraichirEtat() {
+        Etat etat = etatVisible(chargementAffiche, erreurAffichee, versions.isEmpty(), aucunResultat);
+        boolean contenu = etat == Etat.VIDE || etat == Etat.AUCUN_RESULTAT || etat == Etat.CONTENU;
+        boolean referentiel = etat == Etat.CONTENU || etat == Etat.AUCUN_RESULTAT;
+        visibilite(chargementBox, etat == Etat.CHARGEMENT);
+        visibilite(contenuBox, contenu);
+        visibilite(referentielBox, referentiel);
+        visibilite(versionDetailBox, etat == Etat.CONTENU);
+        visibilite(emptyStateHost, etat == Etat.VIDE);
+        visibilite(aucunResultatHost, etat == Etat.AUCUN_RESULTAT);
+        visibilite(tableVersions, etat == Etat.CONTENU);
+        visibilite(erreurBox, etat == Etat.ERREUR);
+        boolean creationPossible = session.estAdministrateur() && (etat == Etat.CONTENU || etat == Etat.AUCUN_RESULTAT);
+        nouvelleVersionButton.setDisable(!creationPossible);
+    }
+
+    private static void visibilite(javafx.scene.Node noeud, boolean visible) {
+        noeud.setVisible(visible);
+        noeud.setManaged(visible);
     }
 
     private void afficherSucces(String message) {
@@ -452,6 +704,97 @@ public final class ParametresController {
         banniere.setFermable(true);
         banniere.setSurFermeture(() -> messageHost.getChildren().remove(banniere));
         messageHost.getChildren().setAll(banniere);
+    }
+
+    static Etat etatVisible(boolean chargement, boolean erreur, boolean vide, boolean aucunResultat) {
+        if (chargement) {
+            return Etat.CHARGEMENT;
+        }
+        if (erreur) {
+            return Etat.ERREUR;
+        }
+        if (vide) {
+            return Etat.VIDE;
+        }
+        if (aucunResultat) {
+            return Etat.AUCUN_RESULTAT;
+        }
+        return Etat.CONTENU;
+    }
+
+    static boolean correspondA(VersionReferentielDto version, @Nullable String terme) {
+        if (terme == null || terme.isBlank()) {
+            return true;
+        }
+        String recherche = terme.strip().toLowerCase(Locale.FRANCE);
+        return Stream.of(
+                        DATE.format(version.dateDebut()),
+                        version.dateDebut().toString(),
+                        validite(version),
+                        statut(version),
+                        note(version),
+                        String.valueOf(version.parametres().size()),
+                        String.valueOf(version.baremeIrpp().size()))
+                .map(texte -> texte.toLowerCase(Locale.FRANCE))
+                .anyMatch(texte -> texte.contains(recherche));
+    }
+
+    static String periodicite(List<PeriodePaieDto> periodes) {
+        if (periodes.isEmpty()) {
+            return "Non configurée";
+        }
+        List<PeriodePaieDto> triees = periodes.stream()
+                .sorted(Comparator.comparingInt((PeriodePaieDto periode) -> periode.annee() * 12 + periode.mois()))
+                .toList();
+        for (int index = 1; index < triees.size(); index++) {
+            if (!triees.get(index)
+                    .dateDebut()
+                    .equals(triees.get(index - 1).dateDebut().plusMonths(1))) {
+                return "Irrégulière";
+            }
+        }
+        return "Mensuelle";
+    }
+
+    static Optional<PeriodePaieDto> dernierePeriode(List<PeriodePaieDto> periodes) {
+        return periodes.stream()
+                .max(Comparator.comparingInt((PeriodePaieDto periode) -> periode.annee() * 12 + periode.mois())
+                        .thenComparing(PeriodePaieDto::dateDebut));
+    }
+
+    static String libelleRole(Role role) {
+        return role.estAdministrateur() ? "Administrateur" : "Comptable";
+    }
+
+    static String etatSession(Session session, Instant maintenant) {
+        return session.estExpiree(maintenant) ? "Expirée" : "Active";
+    }
+
+    static String texteSession(Session session, Instant maintenant, ZoneId zone) {
+        return "Session " + etatSession(session, maintenant).toLowerCase(Locale.FRANCE)
+                + " · ouverte à " + HEURE.format(session.ouverteLe().atZone(zone))
+                + " · expire le " + DATE_HEURE.format(session.expireLe().atZone(zone)) + ".";
+    }
+
+    static String raisonLectureSeule(String sujet) {
+        return "Lecture seule : aucun service de mise à jour " + sujet + " n'est disponible dans cette version.";
+    }
+
+    private static String heure(Instant instant) {
+        return HEURE.format(instant.atZone(ZoneId.systemDefault()));
+    }
+
+    private static String dateHeure(Instant instant) {
+        return DATE_HEURE.format(instant.atZone(ZoneId.systemDefault()));
+    }
+
+    private static String libelleStatut(StatutPeriode statut) {
+        return switch (statut) {
+            case BROUILLON -> "brouillon";
+            case CALCULEE -> "calculée";
+            case VALIDEE -> "validée";
+            case CLOTUREE -> "clôturée";
+        };
     }
 
     private static String validite(VersionReferentielDto version) {
@@ -683,6 +1026,9 @@ public final class ParametresController {
         }
         return defaut;
     }
+
+    private record DonneesParametres(
+            List<VersionReferentielDto> versions, List<PeriodePaieDto> periodes, Optional<EntrepriseDto> entreprise) {}
 
     private static final class TauxCell<T> extends TableCell<T, BigDecimal> {
         TauxCell() {

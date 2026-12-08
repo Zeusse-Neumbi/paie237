@@ -156,7 +156,7 @@ definit uniquement les classes de layout specifiques aux ecrans.
 | Stepper | `HBox` | `.stepper` | current, done, future |
 | Bandeau | `HBox` | `.banner-success` etc. | dismissible |
 | Toast | `HBox` | `.toast` | enter, exit |
-| Etat vide | `VBox` | `.empty-state` | no-data, no-result, error |
+| Etat vide | `VBox` | `.empty-state` | vide, aucun-resultat, erreur, permission |
 | Squelette | `Region` | `.skeleton` | animating |
 | Progression | `ProgressBar` | `.progress` | determinate |
 | Graphique | `HBox` custom | `.mini-chart` | data |
@@ -195,11 +195,15 @@ definit uniquement les classes de layout specifiques aux ecrans.
 
 - `StackPane` au-dessus du shell, scrim `rgba(11,36,71,.45)`.
 - Carte 560 px, rayon 16, padding 32, ombre modale.
-- `Esc` ferme ; clic exterieur seulement si non destructif.
+- Types communs : `SUCCES`, `ERREUR`, `EXPORT`, `VALIDATION`, `CONFIRMATION` ;
+  icone et classe `modal-type-*`.
+- `Esc` ferme ; clic exterieur seulement si non destructif. Exception : la
+  modale de saisie « Nouvelle version » le refuse pour proteger la saisie.
 - Focus trap ; retour du focus au declencheur.
 - Actions alignees a droite, primaire en dernier.
 - Confirmation destructive : verbe explicite + consequence ; pas de focus par
-  defaut sur l'action dangereuse.
+  defaut sur l'action dangereuse. Le type `CONFIRMATION` est destructif par
+  defaut.
 
 ### 3.5 Panneau lateral
 
@@ -249,8 +253,9 @@ Composants disponibles : `Icon`/`IconName`, `StatCard`, `Badge`, `NavItem`,
 
 Etats couverts : default, hover, focus, pressed et disabled pour les actions ;
 focus et error pour les champs ; hover et selected pour la table ; done,
-current et future pour le stepper ; destructif, focus trap et Esc pour la
-modale.
+current et future pour le stepper ; destructif, focus trap, Esc et retour du
+focus pour la modale ; vide, aucun resultat, chargement, erreur et permission
+(`Banner.Variante.PERMISSION`, `EmptyState.Variante.PERMISSION`).
 
 La galerie de validation est volontairement dans les sources de test
 (`src/test/java/cm/paie237/ui/gallery/GalleryApp.java`) : elle n'est jamais

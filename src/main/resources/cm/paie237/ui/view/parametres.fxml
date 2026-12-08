@@ -6,142 +6,310 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox fx:id="racine" xmlns:fx="http://javafx.com/fxml" styleClass="page" spacing="20" minHeight="-Infinity">
-    <padding>
-        <Insets top="32" right="32" bottom="32" left="32"/>
-    </padding>
+<!--
+    L'hote local sert aux apercus et aux captures autonomes. Dans le shell, les
+    modales utilisent l'hote global pour couvrir toute la fenetre.
+-->
+<StackPane fx:id="modalHost" xmlns:fx="http://javafx.com/fxml">
+    <VBox fx:id="racine" styleClass="page" spacing="20" minHeight="-Infinity">
+        <padding>
+            <Insets top="32" right="32" bottom="32" left="32"/>
+        </padding>
 
-    <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
-        <VBox spacing="4" HBox.hgrow="ALWAYS">
-            <Label text="ADMINISTRATION" styleClass="eyebrow"/>
-            <Label text="Barèmes et paramètres" styleClass="page-title" wrapText="true"/>
-            <Label text="Consultez les versions du référentiel de paie et créez une version datée sans modifier l'historique."
-                   styleClass="page-subtitle" wrapText="true"/>
-        </VBox>
-        <VBox spacing="6" alignment="CENTER_RIGHT" minWidth="300" maxWidth="340">
-            <Button fx:id="nouvelleVersionButton" text="Nouvelle version" onAction="#onNouvelleVersion"
-                    maxWidth="Infinity" accessibleText="Créer une nouvelle version datée du référentiel">
-                <styleClass>
-                    <String fx:value="btn"/>
-                    <String fx:value="btn-primary"/>
-                </styleClass>
-            </Button>
-            <Button fx:id="maintenanceButton" text="Maintenance de la base" onAction="#onMaintenance"
-                    maxWidth="Infinity" accessibleText="Ouvrir la maintenance et la sauvegarde de la base">
-                <styleClass>
-                    <String fx:value="btn"/>
-                    <String fx:value="btn-secondary"/>
-                </styleClass>
-            </Button>
-            <Label fx:id="nouvelleVersionAide" styleClass="text-small" wrapText="true"
-                   textAlignment="RIGHT"/>
-        </VBox>
-    </HBox>
-
-    <VBox fx:id="permissionBox" spacing="8"/>
-
-    <VBox fx:id="messageHost" spacing="8"/>
-
-    <VBox fx:id="etatHost" minHeight="-Infinity">
-        <VBox fx:id="chargementBox" spacing="16">
-            <HBox spacing="16">
-                <Region styleClass="skeleton" prefHeight="120" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <Region styleClass="skeleton" prefHeight="120" prefWidth="340"/>
-            </HBox>
-            <Region styleClass="skeleton" prefHeight="240" maxWidth="Infinity"/>
-            <HBox spacing="16">
-                <Region styleClass="skeleton" prefHeight="260" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-                <Region styleClass="skeleton" prefHeight="260" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            </HBox>
-            <Region styleClass="skeleton" prefHeight="160" maxWidth="Infinity"/>
-        </VBox>
-
-        <VBox fx:id="contenuBox" spacing="16" visible="false" managed="false" minHeight="-Infinity">
-            <HBox spacing="16">
-                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                    <HBox spacing="12" alignment="TOP_LEFT">
-                        <VBox spacing="2" HBox.hgrow="ALWAYS">
-                            <Label text="VERSION SÉLECTIONNÉE" styleClass="eyebrow"/>
-                            <Label fx:id="versionSelectionneeLabel" styleClass="section-title" wrapText="true"/>
-                            <Label fx:id="versionValiditeLabel" styleClass="text-small" wrapText="true"/>
-                        </VBox>
-                        <Label fx:id="versionStatutBadge" styleClass="badge" accessibleText="Statut de la version"/>
-                    </HBox>
-                    <Label fx:id="versionNoteLabel" styleClass="text-body" wrapText="true"/>
-                </VBox>
-
-                <VBox spacing="6" prefWidth="340" minWidth="300">
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                <Label text="CONFIGURATION" styleClass="eyebrow"/>
+                <Label text="Paramètres de l'entreprise" styleClass="page-title" wrapText="true"/>
+                <Label text="Consultez la société, la session et le référentiel de paie. Les valeurs affichées sont en lecture seule."
+                       styleClass="page-subtitle" wrapText="true"/>
+            </VBox>
+            <VBox spacing="6" alignment="CENTER_RIGHT" minWidth="300" maxWidth="340">
+                <Button fx:id="nouvelleVersionButton" text="Nouvelle version" onAction="#onNouvelleVersion"
+                        maxWidth="Infinity" accessibleText="Créer une nouvelle version datée du référentiel">
                     <styleClass>
-                        <String fx:value="card"/>
-                        <String fx:value="settings-info-card"/>
+                        <String fx:value="btn"/>
+                        <String fx:value="btn-primary"/>
                     </styleClass>
-                    <Label text="ADMINISTRATION" styleClass="eyebrow"/>
-                    <Label text="Une version publiée n'est jamais modifiée." styleClass="text-strong" wrapText="true"/>
-                    <Label text="Une évolution crée une nouvelle version datée. Les bulletins déjà calculés conservent leurs taux figés."
-                           styleClass="text-small" wrapText="true"/>
-                    <Label text="Les paramètres applicatifs restent gérés par migration." styleClass="text-small"
-                           wrapText="true"/>
+                </Button>
+                <Button fx:id="maintenanceButton" text="Maintenance de la base" onAction="#onMaintenance"
+                        maxWidth="Infinity" accessibleText="Ouvrir la maintenance et la sauvegarde de la base">
+                    <styleClass>
+                        <String fx:value="btn"/>
+                        <String fx:value="btn-secondary"/>
+                    </styleClass>
+                </Button>
+                <Label fx:id="nouvelleVersionAide" styleClass="text-small" wrapText="true"
+                       textAlignment="RIGHT"/>
+            </VBox>
+        </HBox>
+
+        <VBox fx:id="permissionBox" spacing="8"/>
+
+        <VBox fx:id="messageHost" spacing="8"/>
+
+        <VBox fx:id="etatHost" minHeight="-Infinity">
+            <VBox fx:id="chargementBox" spacing="16">
+                <HBox spacing="24">
+                    <VBox spacing="16" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                        <Region styleClass="skeleton" prefHeight="200" maxWidth="Infinity"/>
+                        <Region styleClass="skeleton" prefHeight="230" maxWidth="Infinity"/>
+                    </VBox>
+                    <VBox spacing="16" prefWidth="340" minWidth="300" maxWidth="360">
+                        <Region styleClass="skeleton" prefHeight="190" maxWidth="Infinity"/>
+                        <Region styleClass="skeleton" prefHeight="190" maxWidth="Infinity"/>
+                    </VBox>
+                </HBox>
+                <Region styleClass="skeleton" prefHeight="220" maxWidth="Infinity"/>
+                <Region styleClass="skeleton" prefHeight="240" maxWidth="Infinity"/>
+            </VBox>
+
+            <VBox fx:id="contenuBox" spacing="20" visible="false" managed="false" minHeight="-Infinity">
+                <VBox fx:id="emptyStateHost" spacing="12" visible="false" managed="false"/>
+
+                <HBox fx:id="cartesBox" spacing="24" alignment="TOP_LEFT">
+                    <VBox spacing="20" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                        <VBox fx:id="entrepriseCard" styleClass="card" spacing="16"
+                              accessibleText="Informations de l'entreprise, en lecture seule">
+                            <HBox spacing="12" alignment="CENTER_LEFT">
+                                <Label text="Informations de l'entreprise" styleClass="card-title"
+                                       HBox.hgrow="ALWAYS" wrapText="true"/>
+                                <Label text="LECTURE SEULE">
+                                    <styleClass>
+                                        <String fx:value="badge"/>
+                                        <String fx:value="badge-neutral"/>
+                                    </styleClass>
+                                </Label>
+                            </HBox>
+                            <HBox spacing="12">
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Raison sociale" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="entrepriseNomLabel" styleClass="settings-readonly-value"
+                                           wrapText="true"/>
+                                </VBox>
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Ville" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="entrepriseVilleLabel" styleClass="settings-readonly-value"
+                                           wrapText="true"/>
+                                </VBox>
+                            </HBox>
+                            <Label fx:id="entrepriseLectureSeuleLabel" styleClass="settings-card-note"
+                                   wrapText="true"/>
+                        </VBox>
+
+                        <VBox fx:id="paieCard" styleClass="card" spacing="16"
+                              accessibleText="Paramètres de paie, en lecture seule">
+                            <HBox spacing="12" alignment="CENTER_LEFT">
+                                <Label text="Paramètres de paie" styleClass="card-title"
+                                       HBox.hgrow="ALWAYS" wrapText="true"/>
+                                <Label text="LECTURE SEULE">
+                                    <styleClass>
+                                        <String fx:value="badge"/>
+                                        <String fx:value="badge-neutral"/>
+                                    </styleClass>
+                                </Label>
+                            </HBox>
+                            <HBox spacing="12">
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Périodicité" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="paiePeriodiciteLabel" styleClass="settings-readonly-value"/>
+                                </VBox>
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Date de paiement" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="paieDatePaiementLabel" styleClass="settings-readonly-value"/>
+                                    <Label fx:id="paieDatePaiementDetailLabel" styleClass="text-small"
+                                           wrapText="true"/>
+                                </VBox>
+                            </HBox>
+                            <HBox spacing="12">
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Version du référentiel" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="paieVersionLabel" styleClass="settings-readonly-value"
+                                           wrapText="true"/>
+                                </VBox>
+                                <VBox spacing="3" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                                      styleClass="settings-readonly-field">
+                                    <Label text="Date d'effet" styleClass="settings-readonly-label"/>
+                                    <Label fx:id="paieDateEffetLabel" styleClass="settings-readonly-value"/>
+                                </VBox>
+                            </HBox>
+                            <Label fx:id="paieLectureSeuleLabel" styleClass="settings-card-note"
+                                   wrapText="true"/>
+                        </VBox>
+                    </VBox>
+
+                    <VBox spacing="20" prefWidth="340" minWidth="300" maxWidth="360">
+                        <VBox fx:id="accesCard" styleClass="card" spacing="12"
+                              accessibleText="Accès et session de l'utilisateur connecté">
+                            <Label text="Accès et session" styleClass="card-title"/>
+                            <VBox spacing="2">
+                                <Label fx:id="accesNomLabel" styleClass="section-title" wrapText="true"/>
+                                <Label fx:id="accesLoginLabel" styleClass="text-small" wrapText="true"/>
+                            </VBox>
+                            <HBox spacing="8" alignment="CENTER_LEFT">
+                                <Label fx:id="accesRoleBadge">
+                                    <styleClass>
+                                        <String fx:value="badge"/>
+                                        <String fx:value="badge-info"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="accesEtatBadge">
+                                    <styleClass>
+                                        <String fx:value="badge"/>
+                                        <String fx:value="badge-neutral"/>
+                                    </styleClass>
+                                </Label>
+                            </HBox>
+                            <Label fx:id="accesSessionLabel" styleClass="text-small" wrapText="true"/>
+                            <Label fx:id="accesExpirationLabel" styleClass="text-small" wrapText="true"/>
+                            <Label text="Le rôle vient du compte connecté. Aucun sélecteur de rôle n'est proposé."
+                                   styleClass="settings-card-note" wrapText="true"/>
+                        </VBox>
+
+                        <VBox fx:id="securiteCard" styleClass="card" spacing="12"
+                              accessibleText="Sécurité et fonctions réellement disponibles">
+                            <Label text="Sécurité" styleClass="card-title"/>
+                            <Label fx:id="securiteSessionLabel" styleClass="text-small" wrapText="true"/>
+                            <Label fx:id="securiteMotDePasseLabel" styleClass="text-small" wrapText="true"/>
+                            <Label fx:id="securiteJournalLabel" styleClass="text-small" wrapText="true"/>
+                            <Button fx:id="securiteMaintenanceButton" text="Maintenance de la base →"
+                                    onAction="#onMaintenance" maxWidth="Infinity"
+                                    accessibleText="Ouvrir la maintenance et la sauvegarde de la base">
+                                <styleClass>
+                                    <String fx:value="btn"/>
+                                    <String fx:value="btn-link"/>
+                                </styleClass>
+                            </Button>
+                        </VBox>
+
+                        <VBox spacing="6">
+                            <styleClass>
+                                <String fx:value="card"/>
+                                <String fx:value="settings-info-card"/>
+                            </styleClass>
+                            <Label text="Référentiel versionné" styleClass="text-strong"/>
+                            <Label text="Les taux et barèmes sont datés. Une version publiée n'est jamais modifiée et les bulletins figés conservent leurs taux."
+                                   styleClass="text-small" wrapText="true"/>
+                        </VBox>
+                    </VBox>
+                </HBox>
+
+                <VBox fx:id="referentielBox" spacing="16">
+                    <VBox styleClass="table-card" spacing="0">
+                        <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+                            <VBox spacing="2" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                <Label text="Historique des versions" styleClass="card-title"/>
+                                <Label text="Recherchez par date ou statut, puis sélectionnez une version."
+                                       styleClass="text-small" wrapText="true"/>
+                            </VBox>
+                            <TextField fx:id="rechercheVersionsField" promptText="Rechercher une version…"
+                                       prefWidth="240" minWidth="180"
+                                       accessibleText="Rechercher une version du référentiel">
+                                <styleClass>
+                                    <String fx:value="field"/>
+                                </styleClass>
+                            </TextField>
+                            <Button fx:id="reinitialiserVersionsButton" text="Réinitialiser"
+                                    onAction="#onReinitialiserVersions"
+                                    accessibleText="Réinitialiser la recherche des versions">
+                                <styleClass>
+                                    <String fx:value="btn"/>
+                                    <String fx:value="btn-ghost"/>
+                                </styleClass>
+                            </Button>
+                            <Label fx:id="compteurVersionsLabel" styleClass="table-count"/>
+                        </HBox>
+                        <TableView fx:id="tableVersions" styleClass="data-table" prefHeight="150"
+                                   minHeight="140" focusTraversable="true"
+                                   accessibleText="Versions du référentiel de paie"/>
+                        <VBox fx:id="aucunResultatHost" spacing="12" visible="false" managed="false"/>
+                    </VBox>
+
+                    <VBox fx:id="versionDetailBox" spacing="16">
+                        <HBox spacing="16">
+                            <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
+                                <HBox spacing="12" alignment="TOP_LEFT">
+                                    <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                        <Label text="VERSION SÉLECTIONNÉE" styleClass="eyebrow"/>
+                                        <Label fx:id="versionSelectionneeLabel" styleClass="section-title"
+                                               wrapText="true"/>
+                                        <Label fx:id="versionValiditeLabel" styleClass="text-small"
+                                               wrapText="true"/>
+                                    </VBox>
+                                    <Label fx:id="versionStatutBadge" styleClass="badge"
+                                           accessibleText="Statut de la version"/>
+                                </HBox>
+                                <Label fx:id="versionNoteLabel" styleClass="text-body" wrapText="true"/>
+                            </VBox>
+
+                            <VBox spacing="6" prefWidth="340" minWidth="300">
+                                <styleClass>
+                                    <String fx:value="card"/>
+                                    <String fx:value="settings-info-card"/>
+                                </styleClass>
+                                <Label text="ADMINISTRATION" styleClass="eyebrow"/>
+                                <Label text="Une version publiée n'est jamais modifiée." styleClass="text-strong"
+                                       wrapText="true"/>
+                                <Label text="Une évolution crée une nouvelle version datée. Les bulletins déjà calculés conservent leurs taux figés."
+                                       styleClass="text-small" wrapText="true"/>
+                                <Label text="Les paramètres applicatifs restent gérés par migration."
+                                       styleClass="text-small" wrapText="true"/>
+                            </VBox>
+                        </HBox>
+
+                        <VBox styleClass="table-card" spacing="0">
+                            <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+                                <Label text="Paramètres et taux" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="FCFA (XAF)" styleClass="text-small"/>
+                            </HBox>
+                            <TableView fx:id="parametresTable" styleClass="data-table" prefHeight="230"
+                                       minHeight="170" focusTraversable="true"
+                                       accessibleText="Paramètres et taux de la version sélectionnée"/>
+                        </VBox>
+
+                        <VBox styleClass="table-card" spacing="0">
+                            <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+                                <Label text="Barème IRPP" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="FCFA (XAF)" styleClass="text-small"/>
+                            </HBox>
+                            <TableView fx:id="baremeTable" styleClass="data-table" prefHeight="230"
+                                       minHeight="170" focusTraversable="true"
+                                       accessibleText="Barème IRPP de la version sélectionnée"/>
+                        </VBox>
+
+                        <VBox styleClass="card" spacing="10">
+                            <HBox spacing="12" alignment="CENTER_LEFT">
+                                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                    <Label text="Paramètres applicatifs" styleClass="card-title"/>
+                                    <Label text="Communs à toutes les versions · non versionnés"
+                                           styleClass="text-small"/>
+                                </VBox>
+                                <Label text="GÉRÉS PAR MIGRATION">
+                                    <styleClass>
+                                        <String fx:value="badge"/>
+                                        <String fx:value="badge-neutral"/>
+                                    </styleClass>
+                                </Label>
+                            </HBox>
+                            <VBox fx:id="parametresAppHost" spacing="0"/>
+                        </VBox>
+                    </VBox>
                 </VBox>
-            </HBox>
-
-            <VBox styleClass="table-card" spacing="0">
-                <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
-                    <VBox spacing="2">
-                        <Label text="Historique des versions" styleClass="card-title"/>
-                        <Label text="Sélectionnez une version pour afficher ses taux et son barème."
-                               styleClass="text-small"/>
-                    </VBox>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="compteurVersionsLabel" styleClass="table-count"/>
-                </HBox>
-                <TableView fx:id="tableVersions" styleClass="data-table" prefHeight="150" minHeight="140"
-                           focusTraversable="true" accessibleText="Versions du référentiel de paie"/>
             </VBox>
 
-            <VBox styleClass="table-card" spacing="0">
-                <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
-                    <Label text="Paramètres et taux" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="FCFA (XAF)" styleClass="text-small"/>
-                </HBox>
-                <TableView fx:id="parametresTable" styleClass="data-table" prefHeight="230" minHeight="170"
-                           focusTraversable="true" accessibleText="Paramètres et taux de la version sélectionnée"/>
-            </VBox>
-
-            <VBox styleClass="table-card" spacing="0">
-                <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
-                    <Label text="Barème IRPP" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="FCFA (XAF)" styleClass="text-small"/>
-                </HBox>
-                <TableView fx:id="baremeTable" styleClass="data-table" prefHeight="230" minHeight="170"
-                           focusTraversable="true" accessibleText="Barème IRPP de la version sélectionnée"/>
-            </VBox>
-
-            <VBox styleClass="card" spacing="10">
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <VBox spacing="2" HBox.hgrow="ALWAYS">
-                        <Label text="Paramètres applicatifs" styleClass="card-title"/>
-                        <Label text="Communs à toutes les versions · non versionnés"
-                               styleClass="text-small"/>
-                    </VBox>
-                    <Label text="GÉRÉS PAR MIGRATION">
-                        <styleClass>
-                            <String fx:value="badge"/>
-                            <String fx:value="badge-neutral"/>
-                        </styleClass>
-                    </Label>
-                </HBox>
-                <VBox fx:id="parametresAppHost" spacing="0"/>
-            </VBox>
+            <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>
         </VBox>
-
-        <VBox fx:id="emptyStateHost" spacing="12" visible="false" managed="false"/>
-        <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>
     </VBox>
-</VBox>
+</StackPane>

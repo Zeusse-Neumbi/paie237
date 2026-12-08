@@ -80,9 +80,10 @@ target/ui-snapshots/
 
 ## 3. Captures produites
 
-Neuf ecrans, deux tailles, dix-huit PNG. Les quatre routes non livrees sont
-capturees telles quelles : l'ecran « a venir » est une preuve honnete du
-perimetre, pas une maquette.
+Neuf ecrans et huit vues complementaires, deux tailles, 34 PNG. Toutes les
+routes sont livrees ; les vues complementaires couvrent le recu de validation,
+la variance, la modale Nouvelle version et les cinq etats transverses de
+Parametres.
 
 | Ecran | Statut | Reference 1440 | 1440x1024 | 1280x800 |
 |---|---|---|---|---|
@@ -90,15 +91,17 @@ perimetre, pas une maquette.
 | Tableau de bord | reel | page-2-002 | oui | oui |
 | Employes | reel | page-3-003 | oui | oui |
 | Dossier employe | reel (drawer 480) | page-53-053 | oui | oui |
-| Elements de paie | placeholder #28 | page-4-004 | oui | oui |
-| Calcul de la paie | placeholder #62 | page-5-005 | oui | oui |
-| Etat des paies | placeholder #62 | page-6-006 | oui | oui |
+| Elements de paie | reel #28 | page-4-004 | oui | oui |
+| Calcul de la paie | reel #62 | page-5-005 | oui | oui |
+| Etat des paies | reel #62 | page-6-006 | oui | oui |
 | Fiches de paie | reel #32 | page-7-007 | oui | oui |
-| Parametres | placeholder #63 | page-8-008 | oui | oui |
+| Parametres | reel #63 | page-8-008 | oui | oui |
 
-Aucune fidelite n'est revendiquee pour les quatre placeholders : leur diff mesure
-l'ecart entre un ecran « a venir » et une maquette qui n'est pas encore
-implementee.
+Vues complementaires #63 : `parametres-modale`,
+`parametres-etat-vide`, `parametres-etat-aucun-resultat`,
+`parametres-etat-chargement`, `parametres-etat-erreur` et
+`parametres-etat-permission`, aux deux tailles. La modale et les etats sont
+captures au-dessus de la vraie page, pas dans une maquette separee.
 
 ## 4. Diffs RMSE
 
@@ -107,15 +110,15 @@ campagne #87 du 2026-12-07 :
 
 | Ecran | Reference | RMSE | Normalise | Ecart |
 |---|---|---|---|---|
-| Connexion | page-1-001 | 20599 | 0.31 | 31.43 % |
-| Tableau de bord | page-2-002 | 11802 | 0.18 | 18.01 % |
-| Employes | page-3-003 | 10093.3 | 0.15 | 15.40 % |
-| Dossier employe | page-53-053 | 22940 | 0.35 | 35.00 % |
-| Elements de paie | page-4-004 | 10669 | 0.16 | 16.28 % |
-| Calcul de la paie | page-5-005 | 19887 | 0.30 | 30.35 % |
-| Etat des paies | page-6-006 | 18760 | 0.29 | 28.63 % |
-| Fiches de paie | page-7-007 | 11775.2 | 0.18 | 17.97 % |
-| Parametres | page-8-008 | 10478.3 | 0.16 | 15.99 % |
+| Connexion | page-1-001 | 20598.9 | 0.31 | 31.43 % |
+| Tableau de bord | page-2-002 | 11812.4 | 0.18 | 18.02 % |
+| Employes | page-3-003 | 10106.2 | 0.15 | 15.42 % |
+| Dossier employe | page-53-053 | 22923.5 | 0.35 | 34.98 % |
+| Elements de paie | page-4-004 | 10091.2 | 0.15 | 15.40 % |
+| Calcul de la paie | page-5-005 | 20545.2 | 0.31 | 31.35 % |
+| Etat des paies | page-6-006 | 15329.3 | 0.23 | 23.39 % |
+| Fiches de paie | page-7-007 | 11783.2 | 0.18 | 17.98 % |
+| Parametres | page-8-008 | 10753.9 | 0.16 | 16.41 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
 campagne courante.
@@ -140,8 +143,12 @@ Ecarts justifies :
 - **Employes** : la maquette separe « Employe » et « Matricule ». Le contrat
   `screens.md` impose nom + matricule dans la premiere colonne ; la capture suit
   le contrat.
-- **Placeholders** : les ecarts 16 a 30 % sont attendus. Le proprietaire est
-  indique dans le tableau de la section 3.
+- **Parametres** : la maquette montre des champs editables, un pays, une devise
+  et des garanties de securite qui n'ont pas de service. Le contrat #63 impose
+  des valeurs en lecture seule, uniquement nom/ville, role/session et
+  referentiel ; l'ecart de structure est assume et documente dans `screens.md`.
+- **Etats** : les cinq etats et la modale sont des vues complementaires, sans
+  reference de maquette dediee.
 
 Les captures 1280x800 n'ont pas de reference : `design/reference/` est
 exclusivement en 1440x1024.
@@ -247,26 +254,39 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
 - [x] Aucun total en dur : montants issus du document genere, aucun faux bouton
   de telechargement.
 
-### Routes non livrees
+### Parametres, modale et etats transverses
 
-- Elements de paie (#28) : `[n/a]` fidelite non revendiquee.
-- Calcul de la paie et Etat des paies (#62) : `[n/a]`.
-- Parametres (#63) : `[n/a]`.
+- [x] Palette et tokens respectes ; cartes 12 px, contrôles 8 px.
+- [x] Sidebar 236 px, top bar 76 px, page 8 en deux colonnes.
+- [x] Informations de l'entreprise limitees a nom/ville, sans champ editable.
+- [x] Session, role, expiration, periodicite et date de paiement issus des
+  services et de `Session`.
+- [x] Version du referentiel et date d'effet visibles ; aucun taux editable.
+- [x] Securite limitee aux fonctions reelles ; aucun checkmark non implemente.
+- [x] Modale Nouvelle version sur `ModalOverlay`, focus trap, Esc, retour du
+  focus et clic exterieur destructif/non destructif verifies par le harnais.
+- [x] Cinq etats captures : vide, aucun resultat, chargement, erreur, permission.
+- [x] Aucun montant, taux ou nom en dur ; aucune sauvegarde simulee.
+- [x] 1440x1024 et 1280x800 : contenu defilant sans coupe horizontale.
 
-Les captures de ces routes montrent l'ecran « Ecran a venir » du shell, sans
-donnee simulee ni action factice.
+### Ecrans livres
+
+Toutes les routes du shell sont livrees. Parametres (#63) est capture avec la
+modale Nouvelle version et les cinq etats transverses ; aucun ecran « a venir »
+ne subsiste. Les ecarts de contenu sont justifies en section 4.
 
 ## 6. Ecarts et proprietaires
 
 | Ecart | Proprietaire |
 |---|---|
 | Contraste texte/focus/bordures, libelle Identifiant, focus de la navigation active | corrige dans #87 |
-| Ecran Elements de paie | #28 |
-| Ecrans Calcul et Etat des paies | #62 |
+| Ecran Elements de paie | livre dans #28 |
+| Ecrans Calcul et Etat des paies | livres dans #62 |
 | Apercu PDF/Excel et telechargement des documents | livre dans #32 ; nommage et chemins verrouilles par #33 |
-| Ecrans Parametres, modales et etats transverses | #63 |
+| Ecrans Parametres, modales et etats transverses | livre dans #63 |
+| Champs editables de la maquette Parametres sans service de mise a jour | supprimes par #63 |
 
-Aucun autre ecart de fidelite n'est constate sur les cinq ecrans livres. Les
+Aucun autre ecart de fidelite n'est constate sur les neuf ecrans livres. Les
 differences de marque, de donnees et de variante de dossier sont justifiees en
 section 4.
 

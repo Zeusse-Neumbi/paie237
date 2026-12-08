@@ -24,7 +24,9 @@ public final class Banner extends HBox {
         /** Erreur. */
         DANGER("danger", IconName.ALERTE_CERCLE, "Message d'erreur"),
         /** Information. */
-        INFO("info", IconName.INFO, "Message d'information");
+        INFO("info", IconName.INFO, "Message d'information"),
+        /** Permission insuffisante. */
+        PERMISSION("permission", IconName.VERROU, "Acces restreint");
 
         private final String classe;
         private final IconName icone;

@@ -412,6 +412,8 @@ public final class ShellController {
         ParametresController controleur = new ParametresController(
                 session,
                 config.referentielPaieService(),
+                config.entrepriseService(),
+                config.periodePaieService(),
                 overlayHost,
                 this::retourConnexion,
                 () -> ouvrirRoute(Route.MAINTENANCE));

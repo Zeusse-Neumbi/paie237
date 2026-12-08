@@ -4,7 +4,10 @@ import cm.paie237.config.AppConfig;
 import cm.paie237.domain.security.Session;
 import cm.paie237.ui.Navigation;
 import cm.paie237.ui.Route;
+import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.controller.LoginController;
+import cm.paie237.ui.controller.ParametresEtatBridge;
+import cm.paie237.ui.controller.ParametresEtatBridge.Etat;
 import cm.paie237.ui.controller.ShellController;
 import cm.paie237.ui.theme.Theme;
 import java.awt.image.BufferedImage;
@@ -41,6 +44,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -49,6 +53,9 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
@@ -86,6 +93,9 @@ public final class SnapshotApp extends Application {
 
     @SuppressWarnings("NullAway.Init")
     private Session session;
+
+    @SuppressWarnings("NullAway.Init")
+    private Session sessionComptable;
 
     @SuppressWarnings("NullAway.Init")
     private Navigation navigation;
@@ -148,6 +158,8 @@ public final class SnapshotApp extends Application {
         config = AppConfig.creer(baseDeDonnees, true, ADMIN, COMPTABLE);
         session = Objects.requireNonNull(
                 config.authentificationService().connecter("admin", ADMIN), "session de capture");
+        sessionComptable = Objects.requireNonNull(
+                config.authentificationService().connecter("comptable", COMPTABLE), "session comptable de capture");
         navigation = new Navigation(stage, config);
         if (getParameters().getRaw().contains("--audit-seulement")) {
             lancerAuditAccessibilite();
@@ -208,6 +220,33 @@ public final class SnapshotApp extends Application {
             captures.add(new Capture("variance-paie", taille, Type.VARIANCE, Route.ETAT));
             captures.add(new Capture("fiches-de-paie", taille, Type.ROUTE, Route.FICHES));
             captures.add(new Capture("parametres", taille, Type.ROUTE, Route.PARAMETRES));
+            captures.add(new Capture("parametres-modale", taille, Type.MODALE_PARAMETRES, Route.PARAMETRES));
+            captures.add(new Capture(
+                    "parametres-etat-vide",
+                    taille,
+                    Type.ETAT_PARAMETRES,
+                    Route.PARAMETRES,
+                    ParametresEtatBridge.Etat.VIDE));
+            captures.add(new Capture(
+                    "parametres-etat-aucun-resultat",
+                    taille,
+                    Type.ETAT_PARAMETRES,
+                    Route.PARAMETRES,
+                    ParametresEtatBridge.Etat.AUCUN_RESULTAT));
+            captures.add(new Capture(
+                    "parametres-etat-chargement",
+                    taille,
+                    Type.ETAT_PARAMETRES,
+                    Route.PARAMETRES,
+                    ParametresEtatBridge.Etat.CHARGEMENT));
+            captures.add(new Capture(
+                    "parametres-etat-erreur",
+                    taille,
+                    Type.ETAT_PARAMETRES,
+                    Route.PARAMETRES,
+                    ParametresEtatBridge.Etat.ERREUR));
+            captures.add(new Capture(
+                    "parametres-etat-permission", taille, Type.PERMISSION_PARAMETRES, Route.PARAMETRES, null, true));
         }
     }
 
@@ -231,6 +270,9 @@ public final class SnapshotApp extends Application {
             case VALIDATION -> preparerValidation(capture);
             case VARIANCE -> preparerVariance(capture);
             case DOSSIER -> preparerDossier(capture);
+            case MODALE_PARAMETRES -> preparerModaleParametres(capture);
+            case ETAT_PARAMETRES -> preparerEtatParametres(capture);
+            case PERMISSION_PARAMETRES -> preparerPermissionParametres(capture);
         }
     }
 
@@ -240,7 +282,8 @@ public final class SnapshotApp extends Application {
             LoginController controleur = new LoginController(navigation, config.authentificationService());
             nouvelleRacine = navigation.chargerVue(LOGIN_FXML, controleur);
         } else {
-            ShellController controleur = new ShellController(navigation, session, config);
+            Session sessionScene = capture.comptable() ? sessionComptable : session;
+            ShellController controleur = new ShellController(navigation, sessionScene, config);
             nouvelleRacine = navigation.chargerVue(SHELL_FXML, controleur);
         }
         Scene nouvelleScene = new Scene(
@@ -310,6 +353,74 @@ public final class SnapshotApp extends Application {
                 variance.get().fire();
                 attendreJusqua("vue variance", this::variancePrete, () -> capturer(capture));
             });
+        });
+    }
+
+    private void preparerModaleParametres(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.PARAMETRES);
+            attendreJusqua("parametres", this::parametresPrets, () -> {
+                Optional<Button> nouvelleVersion =
+                        trouverBouton(racine, bouton -> "Nouvelle version".equals(bouton.getText()));
+                if (nouvelleVersion.isEmpty()) {
+                    echec = true;
+                    System.err.println("[snapshots] bouton Nouvelle version introuvable.");
+                    capturer(capture);
+                    return;
+                }
+                nouvelleVersion.get().fire();
+                attendreJusqua(
+                        "modale nouvelle version", () -> chercher(".modal-card") != null, () -> capturer(capture));
+            });
+        });
+    }
+
+    private void preparerEtatParametres(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.PARAMETRES);
+            attendreJusqua("parametres", this::parametresPrets, () -> {
+                Node page = chercher("#modalHost");
+                if (page == null || capture.etat() == null) {
+                    echec = true;
+                    System.err.println("[snapshots] etat Parametres introuvable.");
+                    capturer(capture);
+                    return;
+                }
+                ParametresEtatBridge.appliquer(page, capture.etat());
+                if (capture.etat() == ParametresEtatBridge.Etat.AUCUN_RESULTAT) {
+                    defilerEnBas();
+                    attendreFixe(250, () -> capturer(capture));
+                } else {
+                    capturer(capture);
+                }
+            });
+        });
+    }
+
+    private void defilerEnBas() {
+        Parent actuelle = racine;
+        if (actuelle != null) {
+            actuelle.applyCss();
+            actuelle.layout();
+        }
+        Node defilement = chercher("#defilement");
+        if (defilement instanceof ScrollPane scroll) {
+            scroll.setVvalue(1);
+            scroll.layout();
+        }
+        if (actuelle != null) {
+            actuelle.applyCss();
+            actuelle.layout();
+        }
+    }
+
+    private void preparerPermissionParametres(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.PARAMETRES);
+            attendreJusqua(
+                    "permission parametres",
+                    () -> chercher("#permissionBox .banner-permission") != null,
+                    () -> attendreJusqua("contenu permission", this::parametresPrets, () -> capturer(capture)));
         });
     }
 
@@ -483,6 +594,12 @@ public final class SnapshotApp extends Application {
         actuelle.resize(largeur, hauteur);
         actuelle.applyCss();
         actuelle.layout();
+        if (capture.type() == Type.ETAT_PARAMETRES && capture.etat() == Etat.AUCUN_RESULTAT) {
+            Node defilement = actuelle.lookup("#defilement");
+            if (defilement instanceof ScrollPane scroll) {
+                scroll.setVvalue(1);
+            }
+        }
         WritableImage image = actuelleScene.snapshot(null);
         if (Math.round(image.getWidth()) != largeur || Math.round(image.getHeight()) != hauteur) {
             echec = true;
@@ -788,13 +905,13 @@ public final class SnapshotApp extends Application {
                         abandonnerAudit(journal, "F5 a laisse la liste Employes vide.");
                         return;
                     }
-                    testerBanniereSucces(journal);
+                    testerBanniereSucces(journal, shellScene);
                 });
             });
         });
     }
 
-    private void testerBanniereSucces(StringBuilder journal) {
+    private void testerBanniereSucces(StringBuilder journal, Scene shellScene) {
         journal.append("\nBandeau de succes Employes : persistance et fermeture\n");
         Optional<Button> dossier = trouverBouton(racine, bouton -> {
             String texte = bouton.getAccessibleText();
@@ -858,6 +975,21 @@ public final class SnapshotApp extends Application {
                                     .append(", parent=")
                                     .append(cible.getParent())
                                     .append('\n');
+                            journal.append("Racine: ")
+                                    .append(racine)
+                                    .append(" · scene=")
+                                    .append(racine == null ? null : racine.getScene())
+                                    .append(" · shellScene.root=")
+                                    .append(shellScene.getRoot())
+                                    .append('\n');
+                            Node hoteMessages = chercher("#messageHost");
+                            journal.append("messageHost: ")
+                                    .append(hoteMessages)
+                                    .append(" · scene=")
+                                    .append(hoteMessages == null ? null : hoteMessages.getScene())
+                                    .append(" · parent=")
+                                    .append(hoteMessages == null ? null : hoteMessages.getParent())
+                                    .append('\n');
                             signalerEchecAudit(journal, "le bandeau de succes a disparu sans fermeture explicite.");
                         }
                         Optional<Button> fermer =
@@ -874,12 +1006,161 @@ public final class SnapshotApp extends Application {
                         if (!retire) {
                             signalerEchecAudit(journal, "le bandeau reste present apres fermeture explicite.");
                         }
-                        ecrireAuditClavier(journal);
-                        terminer();
+                        testerModaleParametres(journal, shellScene);
                     });
                 });
             });
         });
+    }
+
+    private void testerModaleParametres(StringBuilder journal, Scene shellScene) {
+        journal.append("\n3. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur\n");
+        naviguer(Route.PARAMETRES);
+        attendreJusqua("parametres pour la modale", this::parametresPrets, () -> {
+            Optional<Button> declencheur = trouverBouton(racine, bouton -> "Nouvelle version".equals(bouton.getText()));
+            if (declencheur.isEmpty()) {
+                abandonnerAudit(journal, "le bouton « Nouvelle version » est introuvable.");
+                return;
+            }
+            declencheur.get().requestFocus();
+            declencheur.get().fire();
+            attendreJusqua("modale nouvelle version", () -> chercher(".modal-overlay") != null, () -> {
+                Node modale = chercher(".modal-overlay");
+                if (modale == null) {
+                    abandonnerAudit(journal, "la modale Nouvelle version ne s'est pas ouverte.");
+                    return;
+                }
+                attendreJusqua("focus initial de la modale", () -> estDans(shellScene.getFocusOwner(), modale), () -> {
+                    boolean initial = estDans(shellScene.getFocusOwner(), modale);
+                    journal.append("Focus initial dans la modale : ")
+                            .append(initial ? "oui (PASS)" : "non (FAIL)")
+                            .append(" · ")
+                            .append(decrire(shellScene.getFocusOwner()))
+                            .append('\n');
+                    if (!initial) {
+                        signalerEchecAudit(journal, "le focus initial n'est pas dans la modale.");
+                    }
+                    for (int index = 1; index <= 12; index++) {
+                        touche(shellScene, KeyCode.TAB, false);
+                        boolean dedans = estDans(shellScene.getFocusOwner(), modale);
+                        journal.append("Tab ")
+                                .append(index)
+                                .append(" : ")
+                                .append(decrire(shellScene.getFocusOwner()))
+                                .append(dedans ? " (dans la modale)" : " (hors modale)")
+                                .append('\n');
+                        if (!dedans) {
+                            signalerEchecAudit(journal, "Tab " + index + " sort du piege de focus.");
+                        }
+                    }
+                    touche(shellScene, KeyCode.TAB, true);
+                    boolean retourInterne = estDans(shellScene.getFocusOwner(), modale);
+                    journal.append("Shift+Tab : ")
+                            .append(decrire(shellScene.getFocusOwner()))
+                            .append(retourInterne ? " (dans la modale)" : " (hors modale)")
+                            .append('\n');
+                    if (!retourInterne) {
+                        signalerEchecAudit(journal, "Shift+Tab sort du piege de focus.");
+                    }
+                    Node scrim = chercher(".modal-scrim");
+                    cliquer(scrim);
+                    boolean reste = chercher(".modal-overlay") != null;
+                    journal.append("Clic exterieur, modale de saisie (exception) : ")
+                            .append(reste ? "reste ouverte (PASS)" : "fermee (FAIL)")
+                            .append('\n');
+                    if (!reste) {
+                        signalerEchecAudit(journal, "un clic exterieur ferme la modale de saisie protegee.");
+                    }
+                    touche(shellScene, KeyCode.ESCAPE, false);
+                    attendreFixe(300, () -> {
+                        boolean fermee = chercher(".modal-overlay") == null;
+                        boolean focusRendu = Objects.equals(shellScene.getFocusOwner(), declencheur.get());
+                        journal.append("Esc : modale ")
+                                .append(fermee ? "fermee" : "encore ouverte")
+                                .append(", focus rendu au declencheur : ")
+                                .append(focusRendu ? "oui (PASS)" : "non (FAIL)")
+                                .append('\n');
+                        if (!fermee) {
+                            signalerEchecAudit(journal, "Esc n'a pas ferme la modale.");
+                        }
+                        if (!focusRendu) {
+                            signalerEchecAudit(journal, "le focus n'est pas revenu au declencheur.");
+                        }
+                        testerClicExterieurNonDestructif(journal);
+                    });
+                });
+            });
+        });
+    }
+
+    private void testerClicExterieurNonDestructif(StringBuilder journal) {
+        Node hote = chercher("#overlayHost");
+        if (!(hote instanceof StackPane stack)) {
+            abandonnerAudit(journal, "l'hote global des modales est introuvable.");
+            return;
+        }
+        ModalOverlay modale = new ModalOverlay("Verification du clic exterieur", ModalOverlay.Type.VALIDATION);
+        Label texte = new Label("Cette modale non destructive se ferme au clic exterieur.");
+        texte.getStyleClass().add("text-body");
+        texte.setWrapText(true);
+        modale.setContenu(texte);
+        Button fermer = new Button("Fermer");
+        fermer.getStyleClass().addAll("btn", "btn-primary");
+        fermer.setOnAction(evenement -> modale.fermer());
+        modale.ajouterAction(fermer);
+        modale.ouvrir(stack);
+        attendreJusqua("modale non destructive", () -> chercher(".modal-overlay") != null, () -> {
+            Node scrim = chercher(".modal-scrim");
+            cliquer(scrim);
+            attendreFixe(250, () -> {
+                boolean fermee = chercher(".modal-overlay") == null;
+                journal.append("Clic exterieur, modale non destructive : ")
+                        .append(fermee ? "fermee (PASS)" : "reste ouverte (FAIL)")
+                        .append('\n');
+                if (!fermee) {
+                    signalerEchecAudit(journal, "un clic exterieur ne ferme pas une modale non destructive.");
+                }
+                ecrireAuditClavier(journal);
+                terminer();
+            });
+        });
+    }
+
+    private static void cliquer(@Nullable Node cible) {
+        if (cible == null) {
+            return;
+        }
+        MouseEvent evenement = new MouseEvent(
+                MouseEvent.MOUSE_CLICKED,
+                0,
+                0,
+                0,
+                0,
+                MouseButton.PRIMARY,
+                1,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                null);
+        Event.fireEvent(cible, evenement);
+    }
+
+    private static boolean estDans(@Nullable Node noeud, Node ancetre) {
+        Node courant = noeud;
+        while (courant != null) {
+            if (Objects.equals(courant, ancetre)) {
+                return true;
+            }
+            courant = courant.getParent();
+        }
+        return false;
     }
 
     private long compteLignes() {
@@ -1005,21 +1286,21 @@ public final class SnapshotApp extends Application {
     }
 
     private void ecrireAuditClavier(StringBuilder journal) {
-        journal.append("\n3. Tailles et equivalents de zoom\n");
-        journal.append("1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.\n");
-        journal.append("1280x800  : 9 captures produites, taille de repli exigee par le contrat.\n");
+        journal.append("\n4. Tailles et equivalents de zoom\n");
+        journal.append("1440x1024 : 17 captures produites (ecrans reels, modale et cinq etats), scene forcee.\n");
+        journal.append("1280x800  : 17 captures produites, taille de repli exigee par le contrat.\n");
         journal.append("Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,\n");
         journal.append("150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.\n");
         journal.append("Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.\n");
-        journal.append("\n4. Non execute\n");
+        journal.append("\n5. Non execute\n");
         journal.append("- NVDA (Windows) : indisponible sur cette machine Linux.\n");
         journal.append("- VoiceOver (macOS) : indisponible sur cette machine Linux.\n");
         journal.append("- Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.\n");
-        journal.append("- Pieges de focus des modales et Ctrl+S : verifies par les controleurs, pas rejoues ici.\n");
+        journal.append("- Ctrl+S de la modale Nouvelle version : verifie par le controleur, pas rejoue ici.\n");
         journal.append("- Annonce automatique des bandeaux : JavaFX 21 n'expose pas de live region ;\n");
         journal.append("  le bandeau reste jusqu'a fermeture explicite et son texte est expose, mais\n");
         journal.append("  l'annonce NVDA/VoiceOver n'a pas ete verifiee.\n");
-        journal.append("\n5. Verdict\n");
+        journal.append("\n6. Verdict\n");
         journal.append("AUDIT_CLAVIER: ").append(echec ? "FAIL" : "PASS").append('\n');
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-clavier.txt"), journal.toString());
@@ -1210,11 +1491,28 @@ public final class SnapshotApp extends Application {
         ROUTE,
         VALIDATION,
         VARIANCE,
-        DOSSIER
+        DOSSIER,
+        MODALE_PARAMETRES,
+        ETAT_PARAMETRES,
+        PERMISSION_PARAMETRES
     }
 
     private record Taille(int largeur, int hauteur) {}
 
     private record Capture(
-            String nom, Taille taille, Type type, @Nullable Route route) {}
+            String nom,
+            Taille taille,
+            Type type,
+            @Nullable Route route,
+            @Nullable Etat etat,
+            boolean comptable) {
+
+        Capture(String nom, Taille taille, Type type, @Nullable Route route) {
+            this(nom, taille, type, route, null, false);
+        }
+
+        Capture(String nom, Taille taille, Type type, @Nullable Route route, @Nullable Etat etat) {
+            this(nom, taille, type, route, etat, false);
+        }
+    }
 }
