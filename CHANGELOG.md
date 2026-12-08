@@ -8,6 +8,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
+  demo, avec trois employes et contrats, primes multiples, absence, avance, controles
+  avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
+  profil `COMPTABLE`, validation et cloture `ADMIN`, lecture seule, PDF et Excel,
+  verification de l'audit sans doublon ni secret. La recette
+  `docs/recipes/scenario-paie-mensuelle.md` documente les valeurs attendues, les roles,
+  les commandes et la piste d'audit.
 - Commentaires des elements de paie (#91) : `commentaire` persiste a la creation et a
   la mise a jour, normalise (espaces de bord retires, vide converti en `null`) et limite
   a 500 caracteres. La modale de detail affiche et edite le commentaire des lignes
@@ -43,6 +50,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Commentaires des elements de paie : un commentaire historique de plus de 500
+  caracteres reste lisible et n'est ni tronque ni perdu par une mise a jour de montant ;
+  l'interface le signale et bloque son enregistrement tant qu'il n'a pas ete raccourci.
+  Le compteur utilise desormais la longueur normalisee, coherente avec la validation.
 - Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
   ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
   reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
