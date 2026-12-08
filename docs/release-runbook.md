@@ -9,7 +9,7 @@ la procedure de tag sont detaillees dans [`release-1.0.md`](release-1.0.md).
 
 ## 1. Prerequis
 
-- La PR documentaire #42 est mergee : manuel, exploitation, checklist 1.0, README,
+- La PR documentaire #128 (issue #42) est mergee : manuel, exploitation, checklist 1.0, README,
   CHANGELOG et planning a jour.
 - `main` propre, a jour, en `1.0.0-SNAPSHOT`, avec tous les checks verts.
 - `CHANGELOG.md` contient la section `[Unreleased]` complete ; `prepare-release.sh`

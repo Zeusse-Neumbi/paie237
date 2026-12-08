@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Documentation
 
 - Finalisation de la documentation de release 1.0 (#42) : manuel utilisateur (statuts

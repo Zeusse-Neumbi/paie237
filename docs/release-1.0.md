@@ -5,12 +5,12 @@ les limites acceptees. La procedure operatoire detaillee (build, publication, re
 signature optionnelle) est dans [`release-runbook.md`](release-runbook.md).
 
 > **Etat au 2026-12-08.** Le perimetre fonctionnel est livre depuis la v0.5.0 (#63, #61,
-> #86, #35) et la documentation 1.0 est finalisee par la PR `docs/42-manuel-exploitation-release-1.0`
-> (#42). La version **1.0.0 n'est pas encore publiee**. Le tag `v1.0.0` sera cree apres le
-> merge de cette documentation et de la PR de release `release/v1.0.0` (#125). La
-> publication et la verification des archives se font **apres le tag**, dans l'ordre de la
-> section 10. Aucune installation sur VM propre Windows ou macOS n'est revendiquee par
-> cette documentation ; voir la limite CI-only de la section 7.2.
+> #86, #35) et la documentation 1.0 est mergee via la PR
+> [#128](https://github.com/Zeusse-Neumbi/paie237/pull/128) (#42). La version **1.0.0 n'est
+> pas encore publiee**. Le tag `v1.0.0` sera cree apres le merge de la PR de release
+> `release/v1.0.0` (#125). La publication et la verification des archives se font **apres
+> le tag**, dans l'ordre de la section 10. Aucune installation sur VM propre Windows ou
+> macOS n'est revendiquee par cette documentation ; voir la limite CI-only de la section 7.2.
 
 ## 1. Conditions de sortie (Go / No-Go)
 
@@ -23,10 +23,10 @@ signature optionnelle) est dans [`release-runbook.md`](release-runbook.md).
 | Parametres | Versions datees, saisie controlee, modales et cinq etats transverses | **Go** | 2026-12-08 | #35/#63 ; `ParametresControllerTest`, `ModalOverlayTest` ; 34 PNG #61 | CI + mainteneur |
 | Sauvegarde et restauration | Services et ecran Maintenance livres | **Go** | 2026-12-08 | `SauvegardeSqliteTest`, `SauvegardeServiceTest`, `MaintenanceControllerTest` ; #39/#86 | CI + mainteneur |
 | Comptes, roles et audit | Services livres, aucun ecran dedie ; limite acceptee | **Go avec limite** | 2026-12-08 | #34/#36 ; journal `BASE_DONNEES` en lecture seule dans Maintenance (`MaintenanceControllerTest`) ; section 7.1 | Mainteneur |
-| Qualite locale | `format` et `version` PASS sur cette PR ; `all` dans la PR de release | **Go** | 2026-12-08 | `./scripts/gates.sh format version` PASS ; `prepare-release.sh` rejoue `gates.sh all` | CI + mainteneur |
-| CI | `Gates`, `Conventional Commits`, `Dependency review` et `CodeQL` verts sur cette PR | **Go** | 2026-12-08 | Checks de cette PR ; workflows `Cross-platform` et `Smoke packages` verts sur `main` | CI |
+| Qualite locale | `format` et `version` PASS sur la PR #128 ; `all` dans la PR de release | **Go** | 2026-12-08 | `./scripts/gates.sh format version` PASS ; `prepare-release.sh` rejoue `gates.sh all` | CI + mainteneur |
+| CI | `Gates`, `Conventional Commits`, `Dependency review` et `CodeQL` verts sur la PR #128 | **Go** | 2026-12-08 | Checks de la PR #128 ; workflows `Cross-platform` et `Smoke packages` verts sur `main` | CI |
 | Installateurs | DEB construit et smoke local ; MSI/DMG construits et smokes en CI | **Go avec limite CI-only** | 2026-12-08 | `gates.sh package` et `smoke-package.sh --skip-build` PASS sur Linux ; release v0.5.0 : six archives et `release.yml` vert ; installation VM propre Windows/macOS = controle mainteneur non realise | CI + mainteneur |
-| Documentation | Manuel, exploitation, release, README, CHANGELOG et planning a jour | **Go** | 2026-12-08 | Cette PR (#42) ; liens internes verifies ; plus aucune ligne #63/#61 en attente | Mainteneur |
+| Documentation | Manuel, exploitation, release, README, CHANGELOG et planning a jour | **Go** | 2026-12-08 | PR [#128](https://github.com/Zeusse-Neumbi/paie237/pull/128) (#42) ; liens internes verifies ; plus aucune ligne #63/#61 en attente | Mainteneur |
 | Securite et diff | Aucun secret, base, capture ou fichier genere dans le diff documentaire | **Go** | 2026-12-08 | `git diff --check`, revue du diff (docs uniquement) | Mainteneur |
 | Version | `main` en `1.0.0-SNAPSHOT`, PR release en `1.0.0`, tag `v1.0.0` | **Go sous reserve d'execution** | 2026-12-08 | `pom.xml`, gate `version` PASS ; tag non cree | Mainteneur |
 
@@ -89,7 +89,7 @@ utilisateur : ne presentez pas une fonction comme disponible si l'ecran n'existe
 
 ## 3. Preuves de sortie
 
-### 3.1 Documentation (livree avec cette PR)
+### 3.1 Documentation (livree par la PR #128)
 
 - [x] `docs/manuel-utilisateur.md` : statuts reels, installation, sauvegarde/restauration,
       depannage et limites.
@@ -121,16 +121,16 @@ reste [`recipes/scenario-paie-mensuelle.md`](recipes/scenario-paie-mensuelle.md)
 
 ### 3.3 Qualite et CI
 
-- [x] `./scripts/gates.sh format version` est `PASS` sur cette PR.
+- [x] `./scripts/gates.sh format version` est `PASS` sur la PR documentaire #128.
 - [x] `Gates`, `Conventional Commits`, `Dependency review` et `CodeQL` sont verts sur
-      cette PR.
+      la PR documentaire #128.
 - [x] `Cross-platform` et `Smoke packages` sont verts sur `main`.
 - [x] `./scripts/gates.sh package` et `./scripts/smoke-package.sh --skip-build` sont
       `PASS` sur Linux le 2026-12-08 (DEB et image applicative, schema 1, integrite OK).
-- [ ] `./scripts/gates.sh all` et `./mvnw -B -ntp verify` passeront dans la PR de release
-      (`prepare-release.sh` execute `all`).
+- [x] `./scripts/gates.sh all` est `PASS` sur la branche de release le 2026-12-08
+      (`prepare-release.sh` execute `all` : CI, mutation, package et smoke).
 - [x] Aucun gate contourne, aucun test affaibli, aucun resultat de reference modifie :
-      cette PR ne touche que la documentation.
+      la PR documentaire #128 ne touche que la documentation.
 
 ### 3.4 Packaging
 
@@ -152,13 +152,14 @@ reste [`recipes/scenario-paie-mensuelle.md`](recipes/scenario-paie-mensuelle.md)
 - [ ] Workflow `release.yml` vert sur les trois systemes.
 - [ ] Release GitHub : six archives, `SHA256SUMS` et `mise-a-jour.properties`.
 - [ ] Notes de release avec `### Limitations connues`.
-- [ ] Issue #42 fermee par cette PR ; epic #18 ferme apres verification des artefacts.
+- [x] Issue #42 fermee par la PR documentaire #128 ; epic #18 ferme apres verification
+      des artefacts.
 - [ ] Branche de release supprimee apres merge.
 
 ## 4. Procedure de version et de tag
 
-Prerequis : cette PR documentaire mergee, `main` propre, a jour, en `1.0.0-SNAPSHOT`, CI
-verte et `CHANGELOG.md` complet.
+Prerequis : documentation 1.0 mergee (PR #128), `main` propre, a jour, en
+`1.0.0-SNAPSHOT`, CI verte et `CHANGELOG.md` complet.
 
 ```bash
 git switch main
@@ -373,7 +374,7 @@ reelle. Consigner dans les preuves de release ce qui a reellement ete execute.
 
 ### 10.1 Avant le tag
 
-1. Verifier que cette PR documentaire (#42) est mergee, que #42 est close, et que `main`
+1. Verifier que la PR documentaire #128 est mergee, que #42 est close, et que `main`
    est propre, a jour et en `1.0.0-SNAPSHOT`.
 2. Lancer `./scripts/prepare-release.sh 1.0.0` : le script rejoue `gates.sh all`, passe la
    version en `1.0.0`, met a jour `CHANGELOG.md` et ouvre `release/v1.0.0`.
