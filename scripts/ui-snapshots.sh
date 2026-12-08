@@ -165,7 +165,7 @@ declare -A STATUTS=(
     [calcul-de-la-paie]="reel (#62)"
     [etat-des-paies]="reel (#62)"
     [fiches-de-paie]="reel (#32)"
-    [parametres]="reel (#63)"
+    [parametres]="reel (#35, #63)"
 )
 
 lignes_diff=()
@@ -209,7 +209,8 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo
     echo "1. Captures produites"
     echo "---------------------"
-    echo "9 ecrans x 2 tailles + 8 vues (validation, variance, modale, 5 etats) = 34 PNG,"
+    echo "9 ecrans x 2 tailles = 18 PNG, 2 vues complementaires x 2 = 4 PNG,"
+    echo "modale + 5 etats Parametres x 2 = 12 PNG, soit 34 PNG au total,"
     echo "dimensions verifiees par identify."
     echo "Les captures 1280x800 n'ont pas de reference : design/reference est en 1440x1024."
     echo
@@ -236,16 +237,16 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "PAIE 237 et la fixture 42 employes. La structure, les tokens et les tailles se"
     echo "verifient sur les captures, pas sur un seuil RMSE global."
     echo
-    echo "3. Ecarts et proprietaires"
-    echo "---------------------------"
-    echo "- Elements de paie : ecran reel #28."
-    echo "- Calcul de la paie et etat des paies : ecrans reels #62 ; l'export ouvre"
-    echo "  desormais Fiches de paie au lieu d'annoncer #32."
-    echo "- Fiches de paie et documents : ecran reel (#32), apercu PDF/Excel et"
-    echo "  telechargement verifies sur les deux tailles."
-    echo "- Parametres, modales et cinq etats transverses : ecran reel #63. La modale"
-    echo "  Nouvelle version et les etats vide, aucun resultat, chargement, erreur et"
-    echo "  permission sont captures au-dessus de la vraie page."
+    echo "3. Ecrans et vues reels"
+    echo "------------------------"
+    echo "- Neuf ecrans reels, sans ecran provisoire : connexion, tableau de bord,"
+    echo "  employes, dossier employe, elements de paie (#28), calcul et etat des"
+    echo "  paies (#62), fiches de paie (#32), parametres (#35, #63)."
+    echo "- Deux vues complementaires : recu de validation et variance (#62)."
+    echo "- Parametres : modale Nouvelle version et cinq etats transverses captures"
+    echo "  au-dessus de la vraie page (#63). Les etats vide, aucun resultat, chargement"
+    echo "  et erreur sont forces sur la vraie page (ParametresEtatBridge, source de"
+    echo "  test) ; l'etat permission utilise une session COMPTABLE."
     echo
     cat "$SORTIE/audit-contraste.txt"
     echo

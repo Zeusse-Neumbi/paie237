@@ -66,14 +66,17 @@ import org.jspecify.annotations.Nullable;
  * Harnais de captures des vrais ecrans de l'application, reserve au developpement.
  *
  * <p>Le harnais ouvre une base de demonstration temporaire, charge les vrais FXML et
- * controleurs (connexion, shell, navigation, dossier employe), force la scene a
- * 1440x1024 puis 1280x800, et ecrit les PNG dans {@code target/ui-snapshots/}. Il ne
- * montre jamais la fenetre : la taille de la scene ne depend donc ni de l'ecran ni du
- * gestionnaire de fenetres.</p>
+ * controleurs (connexion, shell, navigation, dossier employe, parametres), force la
+ * scene a 1440x1024 puis 1280x800, et ecrit les PNG dans
+ * {@code target/ui-snapshots/}. Il ne montre la fenetre que pour l'audit clavier,
+ * dans une scene non decoree de 1280x800 : la taille des captures ne depend donc ni
+ * de l'ecran ni du gestionnaire de fenetres.</p>
  *
- * <p>Les routes non livrees sont capturees telles quelles : l'ecran « a venir » est une
- * preuve honnete du perimetre livre, pas une maquette. Le rapport de fidelite genere par
- * {@code scripts/ui-snapshots.sh} distingue les ecrans reels des placeholders.</p>
+ * <p>La campagne couvre neuf ecrans reels, deux vues complementaires (recu de
+ * validation et variance) et, pour Parametres, la modale « Nouvelle version » avec
+ * les cinq etats transverses. Aucune route « a venir » n'est capturee. Le rapport
+ * genere par {@code scripts/ui-snapshots.sh} publie les statuts reels et les preuves
+ * clavier/contraste.</p>
  */
 public final class SnapshotApp extends Application {
 
@@ -1065,7 +1068,7 @@ public final class SnapshotApp extends Application {
                     Node scrim = chercher(".modal-scrim");
                     cliquer(scrim);
                     boolean reste = chercher(".modal-overlay") != null;
-                    journal.append("Clic exterieur, modale de saisie (exception) : ")
+                    journal.append("Clic exterieur, modale de saisie protegee : ")
                             .append(reste ? "reste ouverte (PASS)" : "fermee (FAIL)")
                             .append('\n');
                     if (!reste) {
@@ -1380,7 +1383,7 @@ public final class SnapshotApp extends Application {
         } else {
             ecarts.forEach(ecart -> rapport.append(ecart).append('\n'));
         }
-        rapport.append("Seuils rejoues a chaque campagne ; un FAIL fait echouer le harnais (#87).\n");
+        rapport.append("Seuils rejoues a chaque campagne ; un verdict en echec fait echouer le harnais (#87).\n");
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-contraste.txt"), rapport.toString());
         } catch (IOException ex) {

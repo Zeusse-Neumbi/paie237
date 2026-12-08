@@ -62,6 +62,19 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   créant un trou est signalée explicitement sans repli silencieux sur le référentiel
   2026.
 
+### Tests
+
+- Campagne finale de captures, fidelite et accessibilite (#61) : 34 PNG aux tailles
+  1440x1024 et 1280x800 (neuf ecrans reels, recu de validation, variance, modale
+  « Nouvelle version » et cinq etats Parametres), deux planches contact, neuf diffs
+  RMSE et cinq preuves d'audit. Les statuts de capture sont tous reels ;
+  `docs/ui/fidelity.md` couvre les neuf ecrans, la modale et les
+  etats, sans ecart sans justification. L'audit clavier rejoue le focus initial, 12
+  Tab et un Shift+Tab pieges dans la modale, Esc avec retour du focus et les deux
+  comportements de clic exterieur ; l'audit de contraste lit `tokens.css` et echoue
+  sur tout verdict en echec. Limites declarees : Ctrl+S verifie par le controleur,
+  NVDA/VoiceOver et zoom OS non executes, une seule modale reelle capturee.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
