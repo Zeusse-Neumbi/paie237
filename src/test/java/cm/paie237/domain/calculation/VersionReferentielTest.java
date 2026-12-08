@@ -98,7 +98,16 @@ class VersionReferentielTest {
                         new BigDecimal("0.04"),
                         null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("obligatoire pour une assiette plafonnee");
+                .hasMessageContaining("plafond de CNPS_PENSION est obligatoire");
+        assertThatThrownBy(() -> new ParametrePaie(
+                        "CNPS_PF",
+                        "Prestations familiales",
+                        AssiettePaie.BRUT_PLAFONNE,
+                        new BigDecimal("0.04"),
+                        new BigDecimal("0.07"),
+                        new BigDecimal("750000")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("n'est pas utilise");
         assertThatThrownBy(() ->
                         new ParametrePaie(" ", "Pension", AssiettePaie.BRUT, BigDecimal.ZERO, BigDecimal.ZERO, null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -142,13 +151,24 @@ class VersionReferentielTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("patronal");
         assertThatCode(() -> new ParametrePaie(
-                        "PLAFOND_VALIDE",
+                        "CNPS_PENSION",
                         "Plafond valide",
                         AssiettePaie.BRUT_PLAFONNE,
                         new BigDecimal("0.042"),
                         new BigDecimal("0.042"),
                         new BigDecimal("750000.00")))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void identifieLeSeulPlafondAppliqueParLeMoteur() {
+        ParametrePaie pension = parametre("CNPS_PENSION", AssiettePaie.BRUT, "0.042");
+        ParametrePaie accidents = parametre("CNPS_AT", AssiettePaie.BRUT, "0.0175");
+
+        assertThat(pension.utilisePlafond()).isTrue();
+        assertThat(accidents.utilisePlafond()).isFalse();
+        assertThat(ParametrePaie.plafondUtilise(" CNPS_PENSION ")).isTrue();
+        assertThat(ParametrePaie.plafondUtilise("CNPS_PF")).isFalse();
     }
 
     @Test
@@ -181,7 +201,7 @@ class VersionReferentielTest {
                 assiette,
                 new BigDecimal(taux),
                 new BigDecimal(taux),
-                assiette == AssiettePaie.BRUT_PLAFONNE ? new BigDecimal("750000") : null);
+                ParametrePaie.plafondUtilise(code) ? new BigDecimal("750000") : null);
     }
 
     private static TrancheIRPP tranche(String min, @Nullable String max, String taux) {

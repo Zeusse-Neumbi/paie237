@@ -483,7 +483,10 @@ son intervalle et son statut, l'historique des versions, les taux et plafonds
 versionnes, le bareme IRPP et les parametres applicatifs non versionnes en lecture
 seule. Le bouton « Nouvelle version » ouvre une modale 720 px qui reprend les codes de
 la derniere version et ne permet que la saisie d'une date d'effet posterieure et de
-valeurs valides ; l'enregistrement est transactionnel et audite une seule fois. Une
+valeurs valides ; l'enregistrement est transactionnel et audite une seule fois. Seul le
+plafond CNPS pension est editable : les autres champs de plafond sont desactives et
+expliques, et une saisie invalide bloque l'enregistrement au lieu d'etre ignoree. Le
+chargement des versions tourne dans un `Task` pour laisser le squelette se peindre. Une
 version existante, passee ou courante, n'a aucun champ editable : le bandeau precise
 qu'elle n'est jamais modifiee et que les bulletins figes restent inchanges. Un
 comptable consulte l'ecran en lecture seule ; le bouton est desactive avec un motif

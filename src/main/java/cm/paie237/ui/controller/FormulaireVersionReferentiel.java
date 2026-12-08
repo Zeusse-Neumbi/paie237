@@ -6,7 +6,6 @@ import cm.paie237.application.dto.ParametrePaieSaisieDto;
 import cm.paie237.application.dto.TrancheIRPPDto;
 import cm.paie237.application.dto.TrancheIRPPSaisieDto;
 import cm.paie237.application.dto.VersionReferentielDto;
-import cm.paie237.domain.calculation.AssiettePaie;
 import cm.paie237.ui.component.Banner;
 import cm.paie237.ui.component.FormField;
 import java.math.BigDecimal;
@@ -113,11 +112,16 @@ final class FormulaireVersionReferentiel extends VBox {
             FormField champPlafond = new FormField("Plafond (FCFA)", plafond);
             champPlafond.setMontant(true);
             champPlafond.setMaxWidth(Double.MAX_VALUE);
-            boolean plafondRequis = parametre.assiette() == AssiettePaie.BRUT_PLAFONNE;
-            champPlafond.setRequis(plafondRequis);
-            if (parametre.plafond() == null) {
+            boolean plafondUtilise = parametre.utilisePlafond();
+            champPlafond.setRequis(plafondUtilise);
+            if (!plafondUtilise) {
+                plafond.setDisable(true);
                 plafond.clear();
-                champPlafond.setAide(plafondRequis ? "Plafond obligatoire pour cette assiette." : "Sans plafond.");
+                plafond.setPromptText("Non utilisé");
+                champPlafond.setAide("Seul le plafond CNPS pension est appliqué par le moteur.");
+            } else if (parametre.plafond() == null) {
+                plafond.clear();
+                champPlafond.setAide("Plafond obligatoire pour le calcul CNPS.");
             } else {
                 plafond.setText(MoneyText.formater(parametre.plafond()));
             }
@@ -212,16 +216,15 @@ final class FormulaireVersionReferentiel extends VBox {
         for (LigneParametre ligne : lignesParametres) {
             BigDecimal salarie = taux(ligne.champSalarie());
             BigDecimal patronal = taux(ligne.champPatronal());
-            BigDecimal plafond = montant(ligne.champPlafond(), false);
-            if (ligne.source().assiette() == AssiettePaie.BRUT_PLAFONNE && plafond == null) {
-                ligne.champPlafond().setErreur("Le plafond est obligatoire pour cette assiette.");
+            BigDecimal plafond = ligne.source().utilisePlafond() ? montant(ligne.champPlafond(), false) : null;
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champSalarie());
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champPatronal());
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champPlafond());
+            if (ligne.source().utilisePlafond()
+                    && plafond == null
+                    && !ligne.champPlafond().estEnErreur()) {
+                ligne.champPlafond().setErreur("Le plafond est obligatoire pour le calcul CNPS.");
                 premierEnErreur = premierEnErreur == null ? ligne.champPlafond() : premierEnErreur;
-            }
-            if (salarie == null) {
-                premierEnErreur = premierEnErreur == null ? ligne.champSalarie() : premierEnErreur;
-            }
-            if (patronal == null) {
-                premierEnErreur = premierEnErreur == null ? ligne.champPatronal() : premierEnErreur;
             }
             parametres.add(new ParametrePaieSaisieDto(
                     ligne.source().code(),
@@ -237,15 +240,9 @@ final class FormulaireVersionReferentiel extends VBox {
             BigDecimal borneMin = montant(ligne.champMin(), true);
             BigDecimal borneMax = ligne.derniere() ? null : montant(ligne.champMax(), true);
             BigDecimal taux = taux(ligne.champTaux());
-            if (borneMin == null) {
-                premierEnErreur = premierEnErreur == null ? ligne.champMin() : premierEnErreur;
-            }
-            if (!ligne.derniere() && borneMax == null) {
-                premierEnErreur = premierEnErreur == null ? ligne.champMax() : premierEnErreur;
-            }
-            if (taux == null) {
-                premierEnErreur = premierEnErreur == null ? ligne.champTaux() : premierEnErreur;
-            }
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champMin());
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champMax());
+            premierEnErreur = premierErreur(premierEnErreur, ligne.champTaux());
             tranches.add(new TrancheIRPPSaisieDto(borneMin, borneMax, taux));
         }
 
@@ -281,16 +278,9 @@ final class FormulaireVersionReferentiel extends VBox {
 
     private @Nullable BigDecimal montant(FormField champ, boolean obligatoire) {
         TextField controle = (TextField) champ.controle();
-        SaisieNumerique.Resultat resultat = SaisieNumerique.analyser(controle.getText(), false);
-        if (resultat.etat() == SaisieNumerique.Etat.VIDE) {
-            if (obligatoire) {
-                champ.setErreur("Le montant est obligatoire.");
-            }
-            return null;
-        }
-        if (resultat.etat() == SaisieNumerique.Etat.INVALIDE) {
-            champ.setErreur(SaisieNumerique.messageFormat(false));
-            return null;
+        SaisiePlafond.Resultat resultat = SaisiePlafond.analyser(controle.getText(), obligatoire);
+        if (resultat.estEnErreur()) {
+            champ.setErreur(resultat.erreur());
         }
         return resultat.valeur();
     }
@@ -299,6 +289,10 @@ final class FormulaireVersionReferentiel extends VBox {
         TextField champ = new TextField();
         champ.setPromptText("0,0");
         return champ;
+    }
+
+    private static @Nullable FormField premierErreur(@Nullable FormField premier, FormField champ) {
+        return premier == null && champ.estEnErreur() ? champ : premier;
     }
 
     void afficherErreur(String message) {

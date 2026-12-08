@@ -10,6 +10,7 @@ import cm.paie237.domain.calculation.VersionReferentiel;
 import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
+import cm.paie237.infrastructure.persistence.ReferentielNonCouvertException;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -59,6 +60,20 @@ class JdbcReferentielRepositoryTest {
             assertThat(version.parametresApplication())
                     .extracting(parametre -> parametre.cle())
                     .doesNotContain("DEMO_FIXTURE_VERSION");
+            assertThat(version.parametres())
+                    .filteredOn(parametre -> "CNPS_PENSION".equals(parametre.code()))
+                    .singleElement()
+                    .satisfies(parametre -> {
+                        assertThat(parametre.plafond()).isEqualByComparingTo("750000");
+                        assertThat(parametre.utilisePlafond()).isTrue();
+                    });
+            assertThat(version.parametres())
+                    .filteredOn(parametre -> "CNPS_PF".equals(parametre.code()))
+                    .singleElement()
+                    .satisfies(parametre -> {
+                        assertThat(parametre.plafond()).isNull();
+                        assertThat(parametre.utilisePlafond()).isFalse();
+                    });
         });
         assertThat(repository.trouverApplicable(DATE_INITIALE)).isPresent();
         assertThat(repository.trouverApplicable(DATE_INITIALE.minusDays(1))).isEmpty();
@@ -133,8 +148,38 @@ class JdbcReferentielRepositoryTest {
 
     @Test
     void neRemplitPasLesParametresApplicatifsAvecLeMarqueurDeDemonstration() {
-        assertThat(repository.listerVersions().getFirst().parametresApplication())
-                .allSatisfy(parametre -> assertThat(parametre.cle()).isNotEqualTo("DEMO_FIXTURE_VERSION"));
+        executer("""
+                INSERT INTO parametre_app (cle, valeur, description)
+                VALUES ('DEMO_FIXTURE_VERSION', '2026.11', 'Fixture de demonstration')
+                """);
+
+        List<VersionReferentiel> versions = repository.listerVersions();
+
+        assertThat(versions).isNotEmpty().allSatisfy(version -> {
+            assertThat(version.parametresApplication()).hasSize(5);
+            assertThat(version.parametresApplication())
+                    .extracting(parametre -> parametre.cle())
+                    .doesNotContain("DEMO_FIXTURE_VERSION");
+        });
+        assertThat(compter("parametre_app")).isEqualTo(6);
+    }
+
+    @Test
+    void refuseUnTrouDeDateEtNeRepliePasSurLeReferentielDeReference() {
+        VersionReferentiel source = repository.listerVersions().getFirst();
+        repository.creerVersion(new VersionReferentiel(
+                DATE_NOUVELLE, null, source.parametres(), source.baremeIrpp(), source.parametresApplication()));
+        executer("UPDATE parametre_paie SET date_fin = '2026-10-07' WHERE date_debut = '2026-01-01'");
+        executer("UPDATE bareme_irpp SET date_fin = '2026-10-07' WHERE date_debut = '2026-01-01'");
+
+        assertThatThrownBy(repository::listerVersions)
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("intervalle non couvert");
+        assertThatThrownBy(() -> repository.charger(LocalDate.of(2026, 11, 1)))
+                .isInstanceOf(ReferentielNonCouvertException.class)
+                .hasMessageContaining("ne couvre");
+        assertThat(repository.charger(DATE_INITIALE).tauxCnpsPensionSalarie()).isEqualByComparingTo("0.042");
+        assertThat(repository.charger(DATE_NOUVELLE).tauxCnpsPensionSalarie()).isEqualByComparingTo("0.042");
     }
 
     private int compter(String table) {

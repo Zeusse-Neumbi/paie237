@@ -60,6 +60,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
+  d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
+  champs sont désactivés et refusés par le service. Le chargement des versions passe
+  dans un `Task`, la version créée est relue depuis la base et une `date_fin` héritée
+  créant un trou est signalée explicitement sans repli silencieux sur le référentiel
+  2026.
 - Commentaires des elements de paie : un commentaire historique de plus de 500
   caracteres reste lisible et n'est ni tronque ni perdu par une mise a jour de montant ;
   l'interface le signale et bloque son enregistrement tant qu'il n'a pas ete raccourci.

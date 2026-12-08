@@ -10,6 +10,7 @@ import cm.paie237.domain.repository.ReferentielAdministrationRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
+import cm.paie237.infrastructure.persistence.ReferentielNonCouvertException;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -52,6 +53,8 @@ public final class JdbcReferentielRepository implements ReferentielRepository, R
     public ReferentielPaie charger(LocalDate date) {
         try {
             return database.avecConnexion(connection -> construire(connection, date));
+        } catch (ReferentielNonCouvertException ex) {
+            throw ex;
         } catch (RuntimeException ex) {
             LOG.warn("Referentiel SQLite illisible, utilisation du referentiel de reference.", ex);
             return ReferentielPaie.reference2026();
@@ -66,8 +69,10 @@ public final class JdbcReferentielRepository implements ReferentielRepository, R
             List<VersionReferentiel> versions = new ArrayList<>();
             for (int index = 0; index < dates.size(); index++) {
                 LocalDate dateDebut = dates.get(index);
-                LocalDate dateFin =
+                LocalDate dateFinSuivante =
                         index + 1 < dates.size() ? dates.get(index + 1).minusDays(1) : null;
+                LocalDate dateFin =
+                        calculerDateFin(dateDebut, lireDateFinVersion(connection, dateDebut), dateFinSuivante);
                 List<ParametrePaie> parametres = lireParametresVersion(connection, dateDebut);
                 List<TrancheIRPP> bareme = lireBaremeVersion(connection, dateDebut);
                 if (parametres.isEmpty() || bareme.isEmpty()) {
@@ -93,21 +98,28 @@ public final class JdbcReferentielRepository implements ReferentielRepository, R
         return database.enTransaction(connection -> {
             insererParametres(connection, version);
             insererBareme(connection, version);
-            return version;
+            return listerVersions().stream()
+                    .filter(candidate -> candidate.dateDebut().equals(version.dateDebut()))
+                    .findFirst()
+                    .orElseThrow(() -> new DataAccessException(
+                            "Version du referentiel introuvable apres insertion : " + version.dateDebut() + "."));
         });
     }
 
     private static ReferentielPaie construire(Connection connection, LocalDate date) throws SQLException {
         Map<String, Parametre> parametres = lireParametres(connection, date);
+        Map<String, String> app = lireParametresApp(connection);
+        List<TrancheIRPP> bareme = lireBareme(connection, date);
+        if (parametres.isEmpty() && bareme.isEmpty() && contientDesVersions(connection)) {
+            throw new ReferentielNonCouvertException(
+                    "Aucune version du referentiel ne couvre le " + date + " : verifiez les dates d'effet.");
+        }
         for (String code : CODES_REQUIS) {
             if (!parametres.containsKey(code)) {
                 LOG.warn("Parametre de paie absent : {}. Repli sur le referentiel 2026.", code);
                 return ReferentielPaie.reference2026();
             }
         }
-
-        Map<String, String> app = lireParametresApp(connection);
-        List<TrancheIRPP> bareme = lireBareme(connection, date);
         if (bareme.isEmpty()) {
             LOG.warn("Bareme IRPP absent. Repli sur le referentiel 2026.");
             return ReferentielPaie.reference2026();
@@ -202,6 +214,58 @@ public final class JdbcReferentielRepository implements ReferentielRepository, R
         return tranches;
     }
 
+    private static @Nullable LocalDate calculerDateFin(
+            LocalDate dateDebut, @Nullable LocalDate dateFinStockee, @Nullable LocalDate dateFinSuivante) {
+        if (dateFinStockee != null && dateFinStockee.isBefore(dateDebut)) {
+            throw new DataAccessException("La date de fin de la version du " + dateDebut + " precede sa date d'effet.");
+        }
+        if (dateFinStockee != null && dateFinSuivante != null && dateFinStockee.isBefore(dateFinSuivante)) {
+            throw new DataAccessException("La version du " + dateDebut + " se termine le " + dateFinStockee
+                    + " avant la version suivante : intervalle non couvert.");
+        }
+        if (dateFinStockee == null) {
+            return dateFinSuivante;
+        }
+        if (dateFinSuivante == null) {
+            return dateFinStockee;
+        }
+        return dateFinStockee.isAfter(dateFinSuivante) ? dateFinSuivante : dateFinStockee;
+    }
+
+    private static @Nullable LocalDate lireDateFinVersion(Connection connection, LocalDate dateDebut)
+            throws SQLException {
+        String sql = """
+                SELECT MIN(date_fin) AS date_fin FROM (
+                    SELECT date_fin FROM parametre_paie
+                    WHERE date_debut = ? AND actif = 1 AND date_fin IS NOT NULL
+                    UNION ALL
+                    SELECT date_fin FROM bareme_irpp
+                    WHERE date_debut = ? AND date_fin IS NOT NULL
+                )
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, dateDebut.toString());
+            statement.setString(2, dateDebut.toString());
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return null;
+                }
+                String dateFin = resultSet.getString("date_fin");
+                return dateFin == null ? null : LocalDate.parse(dateFin);
+            }
+        }
+    }
+
+    private static boolean contientDesVersions(Connection connection) throws SQLException {
+        String sql = """
+                SELECT (SELECT COUNT(*) FROM parametre_paie) + (SELECT COUNT(*) FROM bareme_irpp) AS total
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()) {
+            return resultSet.next() && resultSet.getInt("total") > 0;
+        }
+    }
+
     private static List<LocalDate> lireDatesVersions(Connection connection) throws SQLException {
         String sql = """
                 SELECT date_debut FROM parametre_paie WHERE actif = 1
@@ -232,14 +296,19 @@ public final class JdbcReferentielRepository implements ReferentielRepository, R
             statement.setString(1, date.toString());
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
+                    String code = resultSet.getString("code");
                     Integer plafond = Jdbc.intNullable(resultSet, "plafond");
+                    BigDecimal plafondEffectif = plafond == null ? null : BigDecimal.valueOf(plafond);
+                    if (!ParametrePaie.plafondUtilise(code)) {
+                        plafondEffectif = null;
+                    }
                     parametres.add(new ParametrePaie(
-                            resultSet.getString("code"),
+                            code,
                             resultSet.getString("libelle"),
                             AssiettePaie.valueOf(resultSet.getString("assiette")),
                             resultSet.getBigDecimal("taux_salarie"),
                             resultSet.getBigDecimal("taux_patronal"),
-                            plafond == null ? null : BigDecimal.valueOf(plafond)));
+                            plafondEffectif));
                 }
             }
         }

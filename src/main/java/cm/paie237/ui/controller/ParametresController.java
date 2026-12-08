@@ -73,6 +73,7 @@ public final class ParametresController {
     private final ObservableList<VersionReferentielDto> versions = FXCollections.observableArrayList();
     private final ObservableList<ParametrePaieDto> parametres = FXCollections.observableArrayList();
     private final ObservableList<TrancheIRPPDto> tranches = FXCollections.observableArrayList();
+    private boolean chargementEnCours;
 
     @FXML
     private Button nouvelleVersionButton;
@@ -229,28 +230,48 @@ public final class ParametresController {
     }
 
     private void charger() {
+        if (chargementEnCours) {
+            return;
+        }
+        chargementEnCours = true;
         afficherChargement();
-        try {
-            List<VersionReferentielDto> chargees = referentielPaieService.lister(session);
-            versions.setAll(chargees);
-            if (chargees.isEmpty()) {
-                afficherVide();
+        Task<List<VersionReferentielDto>> tache = new Task<>() {
+            @Override
+            protected List<VersionReferentielDto> call() {
+                return referentielPaieService.lister(session);
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            chargementEnCours = false;
+            afficherListe(tache.getValue());
+        });
+        tache.setOnFailed(evenement -> {
+            chargementEnCours = false;
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                surSessionExpiree.run();
                 return;
             }
-            afficherContenu();
-            compteurVersionsLabel.setText(chargees.size() + (chargees.size() == 1 ? " version" : " versions"));
-            VersionReferentielDto selection = chargees.stream()
-                    .filter(VersionReferentielDto::applicable)
-                    .findFirst()
-                    .orElse(chargees.getFirst());
-            tableVersions.getSelectionModel().select(selection);
-            afficherVersion(selection);
-        } catch (AccesRefuseException ex) {
-            surSessionExpiree.run();
-        } catch (RuntimeException ex) {
-            LOG.error("Chargement du referentiel impossible", ex);
-            afficherErreur(messageErreur(ex, "Le référentiel n'a pas pu être chargé."));
+            LOG.error("Chargement du referentiel impossible", erreur);
+            afficherErreur(messageErreur(erreur, "Le référentiel n'a pas pu être chargé."));
+        });
+        demarrer(tache, "chargement-referentiel-paie237");
+    }
+
+    private void afficherListe(List<VersionReferentielDto> chargees) {
+        versions.setAll(chargees);
+        if (chargees.isEmpty()) {
+            afficherVide();
+            return;
         }
+        afficherContenu();
+        compteurVersionsLabel.setText(chargees.size() + (chargees.size() == 1 ? " version" : " versions"));
+        VersionReferentielDto selection = chargees.stream()
+                .filter(VersionReferentielDto::applicable)
+                .findFirst()
+                .orElse(chargees.getFirst());
+        tableVersions.getSelectionModel().select(selection);
+        afficherVersion(selection);
     }
 
     private void configurerTables() {
@@ -355,6 +376,7 @@ public final class ParametresController {
         emptyStateHost.setManaged(false);
         erreurBox.setVisible(false);
         erreurBox.setManaged(false);
+        nouvelleVersionButton.setDisable(true);
     }
 
     private void afficherContenu() {
@@ -407,6 +429,7 @@ public final class ParametresController {
         erreurBox.getChildren().setAll(banniere, etat);
         erreurBox.setVisible(true);
         erreurBox.setManaged(true);
+        nouvelleVersionButton.setDisable(true);
     }
 
     private void afficherSucces(String message) {

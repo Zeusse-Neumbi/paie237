@@ -45,6 +45,7 @@ class ReferentielPaieServiceTest {
     private static final String COMPTABLE = "Comptable@237!2026";
     private static final LocalDate DATE_INITIALE = LocalDate.of(2026, 1, 1);
     private static final LocalDate DATE_NOUVELLE = LocalDate.of(2026, 12, 8);
+    private static final LocalDate DATE_FUTURE = LocalDate.of(2027, 1, 1);
     private static final Clock HORLOGE = Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC);
 
     @TempDir
@@ -210,7 +211,11 @@ class ReferentielPaieServiceTest {
                 "strictement positif");
         assertInvalide(
                 new NouvelleVersionReferentielDto(DATE_NOUVELLE, remplacerPlafond(parametres, 0, null), tranches),
-                "obligatoire pour une assiette plafonnee");
+                "plafond de CNPS_PENSION est obligatoire");
+        assertInvalide(
+                new NouvelleVersionReferentielDto(
+                        DATE_NOUVELLE, remplacerPlafond(parametres, 1, new BigDecimal("750000")), tranches),
+                "n'est pas utilise");
 
         assertInvalide(new NouvelleVersionReferentielDto(DATE_NOUVELLE, parametres, List.of()), "au moins une tranche");
         assertInvalide(new NouvelleVersionReferentielDto(DATE_NOUVELLE, parametres, null), "au moins une tranche");
@@ -282,15 +287,28 @@ class ReferentielPaieServiceTest {
         EtatPaieDto avant = config.paieService().etatPeriode(periodeId, admin);
 
         VersionReferentielDto source = service.lister(admin).getFirst();
-        service.creerVersion(
-                dto(source, DATE_NOUVELLE, new BigDecimal("0.1234"), new BigDecimal("0.1111"), null), admin);
+        VersionReferentielDto creee = service.creerVersion(
+                dto(source, DATE_FUTURE, new BigDecimal("0.1234"), new BigDecimal("0.1111"), null), admin);
+        assertThat(creee.dateDebut()).isEqualTo(DATE_FUTURE);
+        assertThat(creee.future()).isTrue();
+        assertThat(creee.applicable()).isFalse();
+
+        List<VersionReferentielDto> versions = service.lister(admin);
+        assertThat(versions.getFirst().dateDebut()).isEqualTo(DATE_FUTURE);
+        assertThat(versions.getFirst().future()).isTrue();
+        assertThat(versions.getLast().applicable()).isTrue();
+        assertThat(versions.getLast().dateFin()).isEqualTo(DATE_FUTURE.minusDays(1));
 
         EtatPaieDto apres =
                 config.paieService().calculerPeriode(periodeId, admin).etat();
         assertThat(apres).isEqualTo(avant);
         assertThat(repository.charger(periode.dateFin()).tauxCnpsPensionSalarie())
                 .isEqualByComparingTo("0.042");
-        assertThat(repository.charger(DATE_NOUVELLE).tauxCnpsPensionSalarie()).isEqualByComparingTo("0.1234");
+        assertThat(repository.charger(LocalDate.now(HORLOGE)).tauxCnpsPensionSalarie())
+                .isEqualByComparingTo("0.042");
+        assertThat(repository.charger(DATE_FUTURE.minusDays(1)).tauxCnpsPensionSalarie())
+                .isEqualByComparingTo("0.042");
+        assertThat(repository.charger(DATE_FUTURE).tauxCnpsPensionSalarie()).isEqualByComparingTo("0.1234");
     }
 
     @Test

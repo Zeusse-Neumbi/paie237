@@ -13,7 +13,8 @@ public record ParametrePaieDto(
         AssiettePaie assiette,
         BigDecimal tauxSalarie,
         BigDecimal tauxPatronal,
-        @Nullable BigDecimal plafond) {
+        @Nullable BigDecimal plafond,
+        boolean utilisePlafond) {
 
     public ParametrePaieDto {
         Objects.requireNonNull(code, "Le code du parametre est obligatoire.");
@@ -30,6 +31,7 @@ public record ParametrePaieDto(
                 parametre.assiette(),
                 parametre.tauxSalarie(),
                 parametre.tauxPatronal(),
-                parametre.plafond());
+                parametre.plafond(),
+                parametre.utilisePlafond());
     }
 }

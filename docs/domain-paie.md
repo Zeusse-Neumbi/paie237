@@ -161,8 +161,18 @@ chevauchement, avec une derniere tranche ouverte. L'insertion et l'unique entree
 d'audit `CREATION_VERSION_REFERENTIEL` partagent la meme transaction ; un echec laisse
 la base inchangee.
 
+Seul le plafond de `CNPS_PENSION` est applique par le moteur : il plafonne la base CNPS
+commune a la pension, aux prestations familiales et aux accidents du travail. Les autres
+parametres ne portent pas de plafond, meme lorsque leur assiette est
+`BRUT_PLAFONNE` ; l'ecran desactive leur champ et le service refuse une valeur non
+utilisee. Un plafond saisi mais invalide (par exemple `12,5` ou `-5`) bloque
+l'enregistrement au lieu d'etre ignore.
+
 La date de fin d'une version est derivee de la date de debut de la suivante : aucune
-ligne historique n'est mise a jour. Les bulletins deja calcules restent figes et un
+ligne historique n'est mise a jour. Si une migration a pose une `date_fin` explicite
+anterieure a la version suivante, l'intervalle non couvert est signale comme une erreur
+explicite ; le chargement d'une date sans version ne bascule plus silencieusement sur
+`ReferentielPaie.reference2026()`. Les bulletins deja calcules restent figes et un
 recalcul d'une periode anterieure continue de charger la version applicable a sa date.
 Les parametres de `parametre_app` (CAC, abattements, seuil d'exoneration, jours
 ouvrables) ne sont pas versionnes : ils sont affiches en lecture seule et restent
