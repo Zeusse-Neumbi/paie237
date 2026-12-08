@@ -5,7 +5,7 @@ remplace pas le [`runbook de release`](release-runbook.md) : il fixe les conditi
 sortie, la procedure exacte et les limites a accepter avant le tag.
 
 > **Statut a la redaction.** La documentation est prete, mais la version 1.0 n'est pas
-> publiee. Plusieurs ecrans sont encore en cours de fusion (voir le tableau ci-dessous).
+> publiee. Plusieurs ecrans restent a livrer (voir le tableau ci-dessous).
 > Le tag `v1.0.0` ne doit etre cree qu'apres la checklist complete et la validation du
 > mainteneur. La PR de documentation utilise `Refs #42`, pas `Closes`, puisque la release
 > reste a faire.
