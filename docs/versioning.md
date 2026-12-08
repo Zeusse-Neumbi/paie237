@@ -262,7 +262,8 @@ tag Git vX.Y.Z == pom.xml X.Y.Z
 CHANGELOG.md contient ## [X.Y.Z]
 ```
 
-Le compte GitHub actuel a un blocage de facturation qui empeche le demarrage des jobs
-Actions. La variable `CI_BILLING_BLOCKED=true` fait sauter les jobs. Les scripts locaux
-restent la source de verite ; une fois la facturation retablie, passer la variable a
-`false` et rendre les checks CI obligatoires dans la protection de `main`.
+La CI GitHub Actions est active : `Gates`, `Conventional Commits`, `Dependency review`
+et `CodeQL` sont obligatoires sur `main`, et les workflows `cross-platform`,
+`smoke-packages` et `release` couvrent Windows et macOS. Les gates locaux restent la
+reference de preparation ; ne jamais affirmer qu'un check CI est vert s'il n'a pas
+tourne. Voir [`ci.md`](ci.md).

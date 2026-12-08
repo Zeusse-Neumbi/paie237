@@ -86,6 +86,7 @@ Voir [`docs/versioning.md`](docs/versioning.md) :
 
 ## Etat de la CI
 
-Les workflows sont configures, mais le compte GitHub a actuellement un blocage de
-facturation. La variable `CI_BILLING_BLOCKED=true` fait sauter les jobs pour eviter des
-echecs rouges. Les gates locaux sont la source de verite jusqu'a resolution.
+La CI GitHub Actions est active et obligatoire : `Gates`, `Conventional Commits`,
+`Dependency review` et `CodeQL` doivent etre verts avant un merge. Les gates locaux
+preparent la PR ; ne jamais affirmer qu'un check est vert s'il n'a pas tourne. Voir
+[`docs/ci.md`](docs/ci.md).
