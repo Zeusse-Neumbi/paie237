@@ -6,6 +6,18 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Added
+
+- Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
+  sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
+  calcul, la validation et la cloture des periodes, les mutations employe et contrat,
+  la consultation de l'audit et la sauvegarde/restauration. Le test verifie une entree
+  d'audit par mutation et par refus, l'immuabilite du journal, l'absence de mot de passe
+  ou de hash dans l'audit et les DTO, la protection du dernier administrateur, la
+  revocation de session pendant un calcul et la recuperation des anciens comptes par
+  defaut. Reference : `docs/securite-roles-audit.md` ; recette :
+  `docs/recipes/administrer-la-securite.md`.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
