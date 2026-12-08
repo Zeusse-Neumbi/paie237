@@ -22,11 +22,6 @@ public final class CommentaireElement {
     public static final String MESSAGE_TROP_LONG =
             "Le commentaire ne peut pas depasser " + LONGUEUR_MAX + " caracteres.";
 
-    /** Message affiche lorsqu'un commentaire historique depasse la longueur maximale. */
-    public static final String MESSAGE_HISTORIQUE_TROP_LONG =
-            "Commentaire historique de %d caracteres, au-dela de la limite de " + LONGUEUR_MAX
-                    + ". Raccourcissez-le pour l'enregistrer.";
-
     private CommentaireElement() {}
 
     /**
@@ -83,7 +78,8 @@ public final class CommentaireElement {
 
     /** Message explicite pour un commentaire historique trop long. */
     public static String messageHistoriqueTropLong(@Nullable String commentaire) {
-        return MESSAGE_HISTORIQUE_TROP_LONG.formatted(longueur(commentaire));
+        return "Commentaire historique de " + longueur(commentaire) + " caracteres, au-dela de la limite de "
+                + LONGUEUR_MAX + ". Raccourcissez-le pour l'enregistrer.";
     }
 
     private static @Nullable String nettoyer(@Nullable String commentaire) {
