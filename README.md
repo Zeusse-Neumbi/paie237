@@ -1,13 +1,15 @@
 # PAIE 237
 
 Application desktop de gestion de la paie camerounaise, ecrite en Java 21 avec JavaFX.
-Ce depot est le **squelette d'implementation** du projet concu dans le rapport
-`Rapport_Conception_PAIE_237.pdf` (groupe 888, cours Ingenierie et Conception Logicielle).
+Ce depot livre l'application **1.0** issue du projet concu dans le rapport
+`Rapport_Conception_PAIE_237.pdf` (groupe 888, cours Ingenierie et Conception Logicielle) :
+paie, employes et contrats, documents, parametres, sauvegarde/restauration, comptes et
+audit cote services, installateurs natifs et documentation d'exploitation.
 
 > Les documents de conception (rapport LaTeX, PDF et diagrammes PlantUML) restent dans le
 > dossier parent `Projet ICL/`. Ce depot ne contient que le code de l'application.
 
-## Etat du squelette
+## Etat de l'application
 
 | Element | Etat |
 |---|---|
@@ -19,15 +21,26 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Adaptateurs de persistance JDBC/SQLite | Disponibles pour le noyau |
 | Authentification BCrypt, politique de mot de passe, expiration et verrouillage | Disponible |
 | Ecran de connexion et tableau de bord JavaFX | Disponibles |
-| Journal d'audit | Disponible cote persistance et services |
+| Journal d'audit | Disponible cote persistance et services ; journal `BASE_DONNEES` en lecture seule dans Maintenance (ADMIN) |
 | Garde-fous stricts (Error Prone, NullAway, ArchUnit, Spotless, JaCoCo, PIT) | Disponibles |
 | Packaging natif jpackage (Linux, Windows, macOS) | Disponible via `-Pdist` et la CI |
 | Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
 | Ecrans Employes, dossier et contrats | Disponibles (#22, #23) |
 | Saisie, calcul, etat des paies et documents | Disponibles (#28, #62, #32 ; commentaires #91) |
-| Parametres et maintenance | Disponibles (#35, #63, #86) : versions datees, modales et cinq etats transverses, sauvegarde/restauration |
-| Ecran de gestion des comptes et d'audit | Non livre ; services #34/#36 disponibles |
+| Parametres et maintenance | Disponibles (#35, #63, #86) : versions datees, modales, cinq etats transverses, sauvegarde/restauration |
+| Ecran de gestion des comptes et d'audit | Non livre ; services #34/#36 disponibles, aucun ecran dedie |
 | Manuel utilisateur et runbook d'exploitation | Disponibles (`docs/manuel-utilisateur.md`, `docs/exploitation.md`) |
+| Release 1.0.0 | Perimetre livre ; publication en preparation (#125), non taguee |
+
+**La 1.0 livre** l'application de paie complete sur poste : employes et contrats, saisie,
+calcul, validation, etat des paies, bulletins PDF et exports Excel, Parametres versionnes,
+sauvegarde/restauration, comptes et audit cote services, installateurs DEB/MSI/DMG non
+signes et documentation d'usage, d'exploitation et de release.
+
+**Reste hors perimetre 1.0** : ecrans dedies Utilisateurs et Audit, mise a jour
+automatique et ecran « A propos », signature des installateurs (ADR 0006), depot APT,
+multi-poste et reprise automatique. Le packaging Windows/macOS est valide en CI
+uniquement ; aucune installation sur VM propre n'est revendiquee.
 
 Le premier increment utilise un adaptateur **JDBC/SQLite** derriere les interfaces de
 repository. La conception prevoit Hibernate ORM 6 : l'adaptateur JPA pourra remplacer
@@ -279,7 +292,7 @@ mise a jour, puis publie la GitHub Release.
 - MCP configures : `context7`, `javadocs`, `maven-indexer` (voir `opencode.json`).
   `maven-indexer` utilise Node 22 LTS via `scripts/mcp/maven-indexer.sh`.
 
-## Prochains increments
+## Milestones
 
 Le plan detaille et les issues sont dans [`docs/planning.md`](docs/planning.md) et le
 [Project GitHub](https://github.com/users/Zeusse-Neumbi/projects/6).
@@ -289,5 +302,5 @@ Le plan detaille et les issues sont dans [`docs/planning.md`](docs/planning.md) 
 | v0.2.0 | CRUD employes et contrats ([#14](https://github.com/Zeusse-Neumbi/paie237/issues/14)). |
 | v0.3.0 | Saisie de paie et cycle des periodes ([#15](https://github.com/Zeusse-Neumbi/paie237/issues/15)). |
 | v0.4.0 | Bulletins PDF et exports Excel ([#16](https://github.com/Zeusse-Neumbi/paie237/issues/16)). |
-| v0.5.0 | Administration, audit et securite — livre (#17) : Parametres, modales, etats et captures. |
-| v1.0.0 | Release 1.0, sauvegardes, installateurs et manuel ([#18](https://github.com/Zeusse-Neumbi/paie237/issues/18)). |
+| v0.5.0 | Administration, audit et securite — livre (#17) : Parametres, modales, etats et captures (#63, #61). |
+| v1.0.0 | Release de production — perimetre livre, publication en preparation (#125) : tag, installateurs et verifications. Non publiee. |

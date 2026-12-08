@@ -1,7 +1,7 @@
 # Manuel utilisateur PAIE 237
 
-Document prepare pour la release **1.0.0**. Il decrit l'installation, la prise en main,
-le parcours de paie et les limites connues de l'application.
+Document de la version **1.0.0**. Il decrit l'installation, la prise en main, le parcours
+de paie, la sauvegarde/restauration et les limites connues de l'application.
 
 Public : administrateur de paie, comptable, exploitant informatique de la PME.
 
@@ -16,28 +16,28 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
   v0.5.0). Ce manuel decrit les ecrans et leurs libelles ; il ne remplace pas une recette
   visuelle.
 
-> **Etat a la redaction.** Ce document vise la version 1.0. Les ecrans de paie,
-> Parametres (avec ses modales et ses cinq etats transverses, #63) et Maintenance sont
-> livres. La gestion des comptes et la consultation de l'audit restent des services sans
-> ecran dedie. Le tableau ci-dessous est la reference ; une fonction marquee « en cours »
-> ne doit pas etre utilisee en production tant que son ecran n'est pas fusionne et
-> recette. Voir [`release-1.0.md`](release-1.0.md).
+> **Etat livre.** La version 1.0 livre les ecrans de paie, **Parametres** (versions
+> datees, modales et cinq etats transverses, #63) et **Maintenance** (#86). La gestion
+> des comptes (#34) et la consultation complete de l'audit (#36) restent des services
+> sans ecran dedie ; le journal `BASE_DONNEES` est visible en lecture seule dans
+> Maintenance pour un administrateur. Le tableau ci-dessous est la reference. Voir
+> [`release-1.0.md`](release-1.0.md) pour les limites exactes de la release.
 
-| Fonction | Etat dans `main` a la redaction | Reference |
+| Fonction | Etat dans la version 1.0 | Reference |
 |---|---|---|
-| Installation DEB/MSI/DMG, lanceur autonome | Disponible, artefacts non signes par defaut | #40, #41 |
+| Installation DEB/MSI/DMG, lanceur autonome | Disponible ; artefacts non signes par defaut (ADR 0006) | #40, #41 |
 | Connexion, session, verrouillage apres echecs | Disponible | #37, #60 |
 | Tableau de bord et selecteur de periode | Disponible | #60 |
 | Employes, dossier et historique des contrats | Disponible | #22, #23 |
 | Saisie des elements de paie | Disponible | #28 |
 | Calcul, etat des paies et validation | Disponible | #62 |
-| Fiches de paie, bulletins PDF et export Excel | Disponibles | #30, #31, #32 |
-| Parametres, referentiel et taux en lecture seule | Disponibles : versions datees, modales et cinq etats transverses | #35, #63 |
-| Gestion des utilisateurs et des roles | Services disponibles, aucun ecran dedie | #34 |
-| Journal d'audit | Service de consultation disponible, aucun ecran dedie | #36 |
+| Fiches de paie, bulletins PDF et export Excel | Disponible | #30, #31, #32 |
+| Parametres, referentiel et taux en lecture seule | Disponible : versions datees, creation datee, modales et cinq etats transverses | #35, #63 |
+| Gestion des utilisateurs et des roles | Service disponible ; aucun ecran dedie | #34 |
+| Journal d'audit | Service disponible ; journal `BASE_DONNEES` en lecture seule dans Maintenance ; aucun ecran dedie | #36 |
 | Sauvegarde et restauration verifiees | Coeur et ecran Maintenance disponibles | #39, #86 |
-| Commentaires des elements de paie | Disponibles, 500 caracteres maximum | #91 |
-| Mise a jour automatique | Non disponible ; verification et telechargement manuels | #40 |
+| Commentaires des elements de paie | Disponible, 500 caracteres maximum | #91 |
+| Mise a jour automatique | Non disponible : mise a jour manuelle, pas d'ecran « A propos » | #40 |
 
 ## 2. Installation
 
@@ -257,8 +257,10 @@ Le selecteur de periode en haut a droite est global : changer de periode recharg
 l'ecran courant. Une periode non calculee affiche « A calculer », jamais des zeros
 presentes comme des resultats.
 
-Les ecrans non encore livres affichent un etat « Ecran a venir ». Cet etat est normal et
-ne contient aucune donnee simulee.
+Toutes les routes de la navigation 1.0 sont livrees. Les fonctions sans ecran dedie
+(gestion des comptes, consultation complete de l'audit) ne sont pas proposees dans la
+navigation ; ne les cherchez pas dans un menu et ne les simulez pas avec des donnees
+fictives.
 
 ## 6. Employes et contrats
 
@@ -462,7 +464,21 @@ utilisez sa commande d'impression.
 
 ## 10. Sauvegarde et restauration
 
-La sauvegarde est reservee a un **administrateur actif**. Le coeur applicatif :
+La sauvegarde et la restauration sont reservees a un **administrateur actif**. L'ecran
+**Maintenance** est accessible depuis la navigation et depuis Parametres. Un compte non
+administrateur voit un refus explicite et aucune action.
+
+### 10.1 Sauvegarder
+
+1. Ouvrez **Maintenance**, section **Sauvegarder la base**.
+2. Cliquez sur **Choisir…** pour choisir la destination. Le nom propose est
+   `paie237-<horodatage>.db`.
+3. Cliquez sur **Creer la sauvegarde** et attendez la confirmation. La progression ne
+   bloque pas l'interface.
+4. Notez le chemin absolu affiche et verifiez que le fichier existe.
+5. Copiez la sauvegarde sur un support distinct si la politique de l'entreprise l'exige.
+
+Le coeur applicatif :
 
 - cree une copie coherente par `VACUUM INTO` ;
 - verifie l'entete SQLite, l'integrite, la version de schema, les tables de paie, les
@@ -470,28 +486,30 @@ La sauvegarde est reservee a un **administrateur actif**. Le coeur applicatif :
 - refuse un dossier, la base vive et ses fichiers `-wal` / `-shm` ;
 - journalise le succes et l'echec sans journaliser le contenu.
 
-La restauration :
-
-- verifie le fichier candidat avant et apres copie ;
-- refuse un fichier absent, vide, corrompu, d'une version inconnue ou accompagne d'un
-  journal chaud ;
-- cree une **sauvegarde de securite** dans `sauvegardes/` avant tout remplacement ;
-- remplace la base par un renommage atomique et rejoue les migrations ;
-- remonte la sauvegarde de securite si l'initialisation echoue apres la bascule.
-
-L'ecran **Maintenance** est accessible depuis la navigation et depuis Parametres. Un
-administrateur actif y choisit la destination d'une sauvegarde (`paie237-<horodatage>.db`
-par defaut), ou un fichier a restaurer. La restauration demande une confirmation
-destructive nommant le fichier, le remplacement de toutes les donnees et la sauvegarde
-de securite. Une restauration reussie ramene immediatement a la connexion avec la version
-de schema restauree et le chemin de la sauvegarde de securite ; la navigation, Parametres
-et Maintenance restent bloques jusqu'a une nouvelle connexion. Le journal d'audit de
-l'ecran liste les dernieres operations. Un compte non administrateur voit un refus
-explicite et aucune action.
-
 Une sauvegarde contient l'integralite des donnees, y compris les hashes de mots de passe.
 Elle doit etre protegee comme la base elle-meme : stockage prive, chiffrement au repos,
 acces limite.
+
+### 10.2 Restaurer
+
+1. Ouvrez **Maintenance**, section **Restaurer une sauvegarde**.
+2. Cliquez sur **Choisir un fichier** et selectionnez la sauvegarde.
+3. Cliquez sur **Restaurer la base**, puis lisez la confirmation destructive : elle nomme
+   le fichier, le remplacement de toutes les donnees et la sauvegarde de securite.
+   Confirmez uniquement si le fichier est le bon.
+4. L'application verifie le fichier avant et apres copie, cree une **sauvegarde de
+   securite** dans `sauvegardes/`, remplace la base par un renommage atomique et rejoue
+   les migrations.
+5. En cas de succes, l'application revient a l'ecran de connexion avec la version de
+   schema restauree et le chemin de la sauvegarde de securite. La navigation, Parametres
+   et Maintenance restent bloques jusqu'a une nouvelle connexion.
+6. Reconnectez-vous avec un compte present dans la base restauree.
+
+La restauration refuse un fichier absent, vide, corrompu, d'une version inconnue ou
+accompagne d'un journal chaud. Si l'initialisation echoue apres la bascule, la sauvegarde
+de securite est remontee. La carte **Journal d'audit** de Maintenance affiche les
+dernieres operations `BASE_DONNEES` (sauvegarde et restauration) pour un administrateur ;
+elle ne remplace pas la consultation complete du journal.
 
 ## 11. Parametres, utilisateurs et audit
 
@@ -507,11 +525,24 @@ actif peut creer une nouvelle version datee ; une version existante n'est jamais
 modifiee. Le bouton **Maintenance de la base** ouvre l'ecran de sauvegarde et de
 restauration.
 
-Les modales de confirmation, d'export et de validation partagent le composant
-`ModalOverlay` : focus piege, fermeture par `Echap`, retour du focus et confirmation
-destructive protegee contre le clic exterieur. Les etats **vide**, **aucun resultat**,
-**chargement**, **erreur** et **permission** sont homogenes sur les ecrans qui les
-utilisent ; aucune donnee n'est simulee.
+L'ecran est organise en cartes :
+
+- **Informations de l'entreprise** : nom et ville reels, en lecture seule ;
+- **Acces et session** : nom, identifiant, role, date d'ouverture et expiration de la
+  session courante ;
+- **Parametres de paie** : periodicite deduite des periodes, date de paiement, version du
+  referentiel et date d'effet ;
+- **Securite** : duree de session, regle de mot de passe et lien vers Maintenance. Le
+  journal `BASE_DONNEES` est visible dans Maintenance pour un administrateur ; le journal
+  complet n'est pas consultable depuis Parametres.
+
+L'historique des versions est filtrable. Les modales de confirmation, d'export, de
+validation, de succes et d'erreur partagent le composant `ModalOverlay` : focus piege,
+fermeture par `Echap`, retour du focus et confirmation destructive protegee contre le
+clic exterieur. Les cinq etats transverses **vide**, **aucun resultat**, **chargement**,
+**erreur** et **permission** sont homogenes sur les ecrans qui les utilisent ; aucune
+donnee n'est simulee. L'etat **permission** affiche un refus explicite lorsqu'un
+`COMPTABLE` ouvre une action reservee a l'administrateur.
 
 Aucun bareme ni taux n'est editable dans cet ecran. Les taux, plafonds et baremes sont
 versionnes dans `parametre_paie`, `bareme_irpp` et `parametre_app` ; toute evolution doit
@@ -541,9 +572,12 @@ annule la mutation.
 | Saisir les elements et calculer | Oui | Oui |
 | Valider et cloturer une periode | Oui | Non |
 | Archiver un employe | Oui | Non |
-| Gerer les comptes | Oui | Non |
+| Gerer les comptes (service) | Oui | Non |
 | Sauvegarder et restaurer | Oui | Non |
-| Consulter le journal d'audit | Oui | Non |
+| Consulter le journal `BASE_DONNEES` dans Maintenance | Oui | Non |
+
+Les lignes « Gerer les comptes » et « Consulter le journal » decrivent les services : aucun
+ecran dedie n'est livre pour ces deux fonctions en 1.0.
 
 ### 11.3 Journal d'audit
 
@@ -553,12 +587,13 @@ sauvegardes, restaurations et generations de documents. Il ne contient jamais de
 passe ni de hash.
 
 Le journal est en **insertion seule** : les triggers SQLite refusent toute modification et
-toute suppression. Sa consultation est reservee a un administrateur actif, avec des
-filtres par utilisateur, action, entite, identifiant et plage de dates, une pagination
-bornee et un tri du plus recent au plus ancien. L'ecran de consultation reste a livrer ;
-en attendant, l'exploitant peut interroger la base en lecture seule selon
-[`exploitation.md`](exploitation.md). Reference complete :
-[`securite-roles-audit.md`](securite-roles-audit.md) et recette
+toute suppression. Le service de consultation est reserve a un administrateur actif, avec
+des filtres par utilisateur, action, entite, identifiant et plage de dates, une pagination
+bornee et un tri du plus recent au plus ancien. **Aucun ecran de consultation complete
+n'est livre en 1.0** : Maintenance affiche uniquement les operations `BASE_DONNEES`
+(sauvegarde et restauration) pour un administrateur. Pour le journal complet, l'exploitant
+interroge la base en lecture seule selon [`exploitation.md`](exploitation.md). Reference
+complete : [`securite-roles-audit.md`](securite-roles-audit.md) et recette
 [`recipes/administrer-la-securite.md`](recipes/administrer-la-securite.md).
 
 ## 12. Depannage
@@ -569,12 +604,15 @@ en attendant, l'exploitant peut interroger la base en lecture seule selon
 | « Compte temporairement verrouille. » | Cinq echecs en moins de quinze minutes | Attendre quinze minutes ; aucun ecran de reinitialisation n'est livre. |
 | Aucun compte apres le premier demarrage | Variables de bootstrap absentes | Definir `PAIE237_ADMIN_PASSWORD`, relancer, puis retirer la variable. |
 | La connexion echoue apres une reinitialisation | Ancienne session ou ancien mot de passe | Fermer la session, se reconnecter avec le nouveau mot de passe. |
-| « Ecran a venir » | Fonction non livree dans cette version | Consulter le tableau du debut de ce manuel et [`release-1.0.md`](release-1.0.md). |
 | Periode non modifiable | Statut `CALCULEE`, `VALIDEE` ou `CLOTUREE` | Le service de cycle de vie controle les transitions, mais aucun bouton de cloture ou de remise en brouillon n'est livre ; une periode cloturee est terminale. |
+| Sauvegarde refusee | Destination invalide, base vive ou fichiers `-wal` / `-shm` | Choisir un fichier `.db` hors du dossier de la base ; fermer l'autre instance de l'application. |
+| Restauration refusee | Fichier absent, vide, corrompu, version inconnue ou journal chaud | Verifier le fichier et utiliser une sauvegarde valide ; ne jamais restaurer la base vive. |
+| Le journal d'audit parait incomplet | Maintenance n'affiche que les operations `BASE_DONNEES` | Interroger le journal complet en lecture seule selon [`exploitation.md`](exploitation.md). |
 | Contrat refuse | CDD sans date de fin, chevauchement, date future, salaire nul | Corriger le champ signale ; l'ancien contrat reste inchange. |
 | Archivage impossible | Profil non administrateur ou fiche deja archivee | Utiliser un compte `ADMIN` actif. |
 | Session interrompue | Expiration apres huit heures ou compte modifie | Se reconnecter ; aucune operation partielle n'est conservee. |
 | L'application ne demarre pas | Une seconde instance utilise la base, ou la base est plus recente que l'application | Fermer l'autre instance ; installer la version correspondant a la base. Voir [`exploitation.md`](exploitation.md). |
+| Mise a jour indisponible dans l'application | Aucune verification automatique n'est executee | Telecharger manuellement la release sur GitHub et verifier le SHA256 ; il n'existe pas d'ecran « A propos ». |
 | Windows/macOS bloque l'installation | Artefact non signe | Verifier le SHA256, puis suivre la procedure SmartScreen/Gatekeeper de ce manuel. |
 
 ## 13. Bonnes pratiques
