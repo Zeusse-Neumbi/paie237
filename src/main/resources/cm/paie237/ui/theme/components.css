@@ -1444,3 +1444,65 @@
     -fx-text-fill: -cp-muted;
     -fx-wrap-text: true;
 }
+
+/* Parametres et referentiel ---------------------------------------------- */
+
+.settings-info-card {
+    -fx-background-color: -cp-surface-alt;
+}
+
+.settings-form {
+    -fx-padding: 0 4px 8px 0;
+}
+
+.settings-form-section {
+    -fx-padding: 16px 0 0 0;
+    -fx-border-color: -cp-border transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.settings-form-row {
+    -fx-background-color: -cp-surface-alt;
+    -fx-background-radius: 8px;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-padding: 10px 12px;
+}
+
+.settings-code {
+    -fx-font-family: "Inter";
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-muted;
+}
+
+.settings-app-row {
+    -fx-padding: 10px 0;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.settings-app-key {
+    -fx-font-family: "Inter";
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-text;
+}
+
+.settings-app-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-navy;
+    -fx-alignment: CENTER_RIGHT;
+    -fx-min-width: 120px;
+}
+
+.settings-form-scroll {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.settings-form-scroll > .viewport {
+    -fx-background-color: transparent;
+}

@@ -71,6 +71,7 @@ public final class ShellController {
     private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
     private static final String MAINTENANCE_FXML = "/cm/paie237/ui/view/maintenance.fxml";
+    private static final String PARAMETRES_FXML = "/cm/paie237/ui/view/parametres.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -331,7 +332,9 @@ public final class ShellController {
         try {
             Node vue;
             PeriodePaieDto courante = periodeCourante;
-            if (courante == null) {
+            if (route == Route.PARAMETRES) {
+                vue = chargerParametres();
+            } else if (courante == null) {
                 if (route == Route.ELEMENTS) {
                     vue = chargerElements(null);
                 } else if (route == Route.FICHES) {
@@ -352,7 +355,7 @@ public final class ShellController {
                     case ETAT -> chargerEtat(courante);
                     case FICHES -> chargerDocuments(courante);
                     case MAINTENANCE -> chargerMaintenance();
-                    case PARAMETRES -> construireEcranAVenir(route);
+                    case PARAMETRES -> chargerParametres();
                 };
             }
             contenuHote.getChildren().setAll(vue);
@@ -403,6 +406,16 @@ public final class ShellController {
                 this::mettreAJourDate,
                 this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
+    }
+
+    private Node chargerParametres() {
+        ParametresController controleur = new ParametresController(
+                session,
+                config.referentielPaieService(),
+                overlayHost,
+                this::retourConnexion,
+                () -> ouvrirRoute(Route.MAINTENANCE));
+        return navigation.chargerVue(PARAMETRES_FXML, controleur);
     }
 
     private Node chargerDocuments(@Nullable PeriodePaieDto periode) {
@@ -508,23 +521,12 @@ public final class ShellController {
         titre.getStyleClass().add("page-title");
         Label sousTitre = new Label("Cet écran n'est pas encore disponible dans cette version.");
         sousTitre.getStyleClass().add("page-subtitle");
-        if (route == Route.PARAMETRES) {
-            sousTitre.setText("L'écran Paramètres complet sera livré avec #35. La maintenance de la base est "
-                    + "déjà accessible et reste reliée à cette section.");
-        }
         EmptyState etat = new EmptyState(
                 route.icone(),
                 "Écran à venir",
                 "Cet écran sera livré dans une prochaine version. Aucune donnée simulée, aucun export "
                         + "et aucune action factice ne sont affichés.");
         etat.ajouterAction("Retour au tableau de bord", () -> ouvrirRoute(Route.TABLEAU_DE_BORD));
-        if (route == Route.PARAMETRES) {
-            Button maintenance = new Button("Ouvrir Maintenance");
-            maintenance.getStyleClass().addAll("btn", "btn-secondary");
-            maintenance.setAccessibleText("Ouvrir l'écran de maintenance de la base");
-            maintenance.setOnAction(evenement -> ouvrirRoute(Route.MAINTENANCE));
-            etat.ajouterAction(maintenance);
-        }
         page.getChildren().addAll(new VBox(4, eyebrow, titre, sousTitre), etat);
         return page;
     }

@@ -15,6 +15,7 @@ import cm.paie237.application.service.EtatPaieService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.ParametreApplicationService;
 import cm.paie237.application.service.PeriodePaieService;
+import cm.paie237.application.service.ReferentielPaieService;
 import cm.paie237.application.service.SauvegardeService;
 import cm.paie237.application.service.SessionService;
 import cm.paie237.application.service.TableauBordService;
@@ -31,7 +32,6 @@ import cm.paie237.domain.repository.EntrepriseRepository;
 import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.ParametreApplicationRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
-import cm.paie237.domain.repository.ReferentielRepository;
 import cm.paie237.domain.repository.RubriqueRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
@@ -83,6 +83,7 @@ public final class AppConfig {
     private final TableauBordService tableauBordService;
     private final EntrepriseService entrepriseService;
     private final ParametreApplicationService parametreApplicationService;
+    private final ReferentielPaieService referentielPaieService;
     private final UtilisateurService utilisateurService;
     private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
@@ -102,7 +103,7 @@ public final class AppConfig {
         ElementPaieRepository elementRepository = new JdbcElementPaieRepository(database);
         RubriqueRepository rubriqueRepository = new JdbcRubriqueRepository(database);
         BulletinRepository bulletinRepository = new JdbcBulletinRepository(database);
-        ReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
+        JdbcReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
         EntrepriseRepository entrepriseRepository = new JdbcEntrepriseRepository(database);
         JournalAuditRepository auditRepository = new JdbcJournalAuditRepository(database);
         ParametreApplicationRepository parametreApplicationRepository =
@@ -163,6 +164,8 @@ public final class AppConfig {
                 employeRepository, contratRepository, bulletinRepository, periodeRepository, sessionService);
         this.entrepriseService = new EntrepriseService(entrepriseRepository);
         this.parametreApplicationService = new ParametreApplicationService(parametreApplicationRepository);
+        this.referentielPaieService =
+                new ReferentielPaieService(referentielRepository, auditService, sessionService, database);
         GenerateurBulletinPdf generateurBulletinPdf = new GenerateurBulletinPdfBox();
         this.bulletinDocumentService = new BulletinDocumentService(
                 bulletinRepository,
@@ -296,6 +299,10 @@ public final class AppConfig {
 
     public ParametreApplicationService parametreApplicationService() {
         return parametreApplicationService;
+    }
+
+    public ReferentielPaieService referentielPaieService() {
+        return referentielPaieService;
     }
 
     public UtilisateurService utilisateurService() {

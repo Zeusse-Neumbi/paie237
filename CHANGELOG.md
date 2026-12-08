@@ -21,6 +21,30 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   securite ; la navigation, Parametres et Maintenance sont bloques avant une nouvelle
   session. `MaintenanceCaptureApp` permet les captures de revue 1440x1024 et 1280x800
   sur base temporaire.
+- Administration des baremes et parametres (#35) : la route « Paramètres » liste les
+  versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
+  puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
+  applicatifs non versionnes. Une nouvelle version datee peut etre creee dans une
+  transaction par un administrateur actif revalide : codes repris de la version source,
+  date d'effet posterieure a la derniere version, taux et tranches valides, audit unique
+  `CREATION_VERSION_REFERENTIEL`. Les versions existantes ne sont jamais modifiees ; les
+  bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
+  l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
+  couverts.
+
+### Fixed
+
+- Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
+  d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
+  champs sont désactivés et refusés par le service. Le chargement des versions passe
+  dans un `Task`, la version créée est relue depuis la base et une `date_fin` héritée
+  créant un trou est signalée explicitement sans repli silencieux sur le référentiel
+  2026.
+
+## [0.4.0] - 2026-12-08
+
+### Added
+
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
   sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
   calcul, la validation et la cloture des periodes, les mutations employe et contrat,
@@ -51,6 +75,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - README et index de documentation : suppression d'un doublon dans la liste du premier
   demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
   d'exploitation, la securite et la checklist 1.0 (#42).
+
+### Fixed
+
 
 ## [0.3.0] - 2026-12-08
 

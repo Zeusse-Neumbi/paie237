@@ -34,6 +34,7 @@ class FxmlContractTest {
             "/cm/paie237/ui/view/calcul.fxml",
             "/cm/paie237/ui/view/etat.fxml",
             "/cm/paie237/ui/view/maintenance.fxml",
+            "/cm/paie237/ui/view/parametres.fxml",
             "/cm/paie237/ui/view/shell.fxml");
     private static final String FX_NAMESPACE = "http://javafx.com/fxml";
 
@@ -95,6 +96,27 @@ class FxmlContractTest {
                         "lectureSeuleHost",
                         "recuValideHost",
                         "erreurBox");
+        assertThat(identifiants(lire("/cm/paie237/ui/view/parametres.fxml")))
+                .contains(
+                        "racine",
+                        "nouvelleVersionButton",
+                        "maintenanceButton",
+                        "nouvelleVersionAide",
+                        "permissionBox",
+                        "messageHost",
+                        "chargementBox",
+                        "contenuBox",
+                        "versionSelectionneeLabel",
+                        "versionValiditeLabel",
+                        "versionStatutBadge",
+                        "versionNoteLabel",
+                        "compteurVersionsLabel",
+                        "tableVersions",
+                        "parametresTable",
+                        "baremeTable",
+                        "parametresAppHost",
+                        "emptyStateHost",
+                        "erreurBox");
     }
 
     @Test
@@ -126,6 +148,7 @@ class FxmlContractTest {
     void laMaintenanceEstLivree() {
         assertThat(Route.MAINTENANCE.estImplemente()).isTrue();
         assertThat(Route.MAINTENANCE.libelle()).isEqualTo("Maintenance");
+        assertThat(Route.PARAMETRES.estImplemente()).isTrue();
     }
 
     private static Document lire(String chemin) throws Exception {

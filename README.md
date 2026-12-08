@@ -25,7 +25,7 @@ Ce depot est le **squelette d'implementation** du projet concu dans le rapport
 | Generation PDF et export Excel | PDF (PDFBox) et etat des paies XLSX (Apache POI) disponibles |
 | Ecrans Employes, dossier et contrats | Disponibles (#22, #23) |
 | Saisie, calcul, etat des paies et documents | Disponibles (#28, #62, #32 ; commentaires #91) |
-| Parametres | En cours (#35/#63) ; maintenance livree (#86) |
+| Parametres et maintenance | Disponibles (#35, #86) |
 | Ecran de gestion des comptes et d'audit | Non livre ; services #34/#36 disponibles |
 | Manuel utilisateur et runbook d'exploitation | Disponibles (`docs/manuel-utilisateur.md`, `docs/exploitation.md`) |
 
@@ -123,7 +123,7 @@ haches avec BCrypt (cout 12), jamais en clair.
 | [`docs/exploitation.md`](docs/exploitation.md) | Exploitants | Emplacements, sauvegarde/restauration, mise a jour, journaux, verrou, smoke, signature, surveillance. |
 | [`docs/release-1.0.md`](docs/release-1.0.md) | Mainteneurs | Checklist de release, procedure de tag, verification des artefacts, limites et rollback. |
 
-Le manuel signale honnetement les ecrans encore en cours ou absents (#35/#63),
+Le manuel signale honnetement les ecrans encore en cours ou absents (#63),
 l'absence d'ecran de comptes/audit et les limites residuelles : les services existent,
 mais une fonction sans ecran n'est pas presentee comme disponible.
 
