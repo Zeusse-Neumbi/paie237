@@ -8,6 +8,17 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Administration des baremes et parametres (#35) : la route « Paramètres » liste les
+  versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
+  puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
+  applicatifs non versionnes. Une nouvelle version datee peut etre creee dans une
+  transaction par un administrateur actif revalide : codes repris de la version source,
+  date d'effet posterieure a la derniere version, taux et tranches valides, audit unique
+  `CREATION_VERSION_REFERENTIEL`. Les versions existantes ne sont jamais modifiees ; les
+  bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
+  l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
+  couverts.
+
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
   sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
   calcul, la validation et la cloture des periodes, les mutations employe et contrat,
@@ -32,6 +43,15 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
   d'exploitation, la securite et la checklist 1.0 (#42).
 
+### Fixed
+
+- Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
+  d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
+  champs sont désactivés et refusés par le service. Le chargement des versions passe
+  dans un `Task`, la version créée est relue depuis la base et une `date_fin` héritée
+  créant un trou est signalée explicitement sans repli silencieux sur le référentiel
+  2026.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -43,16 +63,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   verification de l'audit sans doublon ni secret. La recette
   `docs/recipes/scenario-paie-mensuelle.md` documente les valeurs attendues, les roles,
   les commandes et la piste d'audit.
-- Administration des baremes et parametres (#35) : la route « Paramètres » liste les
-  versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
-  puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
-  applicatifs non versionnes. Une nouvelle version datee peut etre creee dans une
-  transaction par un administrateur actif revalide : codes repris de la version source,
-  date d'effet posterieure a la derniere version, taux et tranches valides, audit unique
-  `CREATION_VERSION_REFERENTIEL`. Les versions existantes ne sont jamais modifiees ; les
-  bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
-  l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
-  couverts.
 - Commentaires des elements de paie (#91) : `commentaire` persiste a la creation et a
   la mise a jour, normalise (espaces de bord retires, vide converti en `null`) et limite
   a 500 caracteres. La modale de detail affiche et edite le commentaire des lignes
@@ -88,12 +98,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
-- Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
-  d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
-  champs sont désactivés et refusés par le service. Le chargement des versions passe
-  dans un `Task`, la version créée est relue depuis la base et une `date_fin` héritée
-  créant un trou est signalée explicitement sans repli silencieux sur le référentiel
-  2026.
 - Commentaires des elements de paie : un commentaire historique de plus de 500
   caracteres reste lisible et n'est ni tronque ni perdu par une mise a jour de montant ;
   l'interface le signale et bloque son enregistrement tant qu'il n'a pas ete raccourci.
