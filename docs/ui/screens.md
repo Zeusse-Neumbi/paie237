@@ -617,8 +617,8 @@ sauf confirmation destructive, retour du focus, action primaire nommee par le
 verbe et la consequence. Exception de saisie : la modale « Nouvelle version »
 refuse le clic exterieur pour ne pas perdre le formulaire ; Esc reste disponible. `SnapshotApp` rejoue l'ouverture de « Nouvelle
 version », douze Tab internes, Shift+Tab, le clic exterieur refuse sur la modale
-destructive, Esc avec retour du focus et le clic exterieur accepte sur une
-modale non destructive. L'audit est ecrit dans `audit-clavier.txt`.
+de saisie (exception), Esc avec retour du focus et le clic exterieur accepte sur
+une modale non destructive. L'audit est ecrit dans `audit-clavier.txt`.
 
 ## 12. Responsive et clavier
 
