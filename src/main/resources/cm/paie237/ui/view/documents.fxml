@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" styleClass="page" spacing="20" minHeight="-Infinity">
+    <padding>
+        <Insets top="32" right="32" bottom="32" left="32"/>
+    </padding>
+
+    <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="FICHES DE PAIE" styleClass="eyebrow"/>
+            <Label text="Documents de paie" styleClass="page-title"/>
+            <Label fx:id="sousTitreLabel" styleClass="page-subtitle" wrapText="true"/>
+        </VBox>
+        <Button fx:id="exporterButton" text="État des paies (Excel)" onAction="#onExporterEtat"
+                accessibleText="Télécharger l'état des paies de la période au format Excel">
+            <styleClass>
+                <String fx:value="btn"/>
+                <String fx:value="btn-secondary"/>
+            </styleClass>
+        </Button>
+    </HBox>
+
+    <HBox styleClass="table-toolbar" spacing="12" alignment="CENTER_LEFT">
+        <StackPane fx:id="rechercheBox" minWidth="260" prefWidth="320" maxWidth="320">
+            <TextField fx:id="rechercheField" promptText="Rechercher un employé, un bulletin…"
+                       accessibleText="Rechercher un document par employé, matricule ou numéro de bulletin">
+                <styleClass>
+                    <String fx:value="field"/>
+                    <String fx:value="field-search"/>
+                </styleClass>
+            </TextField>
+        </StackPane>
+        <ComboBox fx:id="filtreType" prefWidth="220" minWidth="180"
+                  accessibleText="Filtrer les documents par format">
+            <styleClass>
+                <String fx:value="field"/>
+            </styleClass>
+        </ComboBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Réinitialiser" onAction="#onReinitialiser"
+                accessibleText="Réinitialiser la recherche et le filtre de format">
+            <styleClass>
+                <String fx:value="btn"/>
+                <String fx:value="btn-ghost"/>
+            </styleClass>
+        </Button>
+        <Label fx:id="compteurLabel" styleClass="table-count"/>
+    </HBox>
+
+    <VBox fx:id="messageHost" spacing="8"/>
+
+    <VBox fx:id="etatHost" minHeight="-Infinity" spacing="16">
+        <VBox fx:id="chargementBox">
+            <styleClass>
+                <String fx:value="table-card"/>
+                <String fx:value="table-loading"/>
+            </styleClass>
+        </VBox>
+
+        <VBox fx:id="contenuBox" spacing="16" visible="false" managed="false" minHeight="-Infinity">
+            <HBox spacing="24" alignment="TOP_LEFT">
+                <VBox styleClass="table-card" prefWidth="400" minWidth="340" maxWidth="430"
+                      minHeight="-Infinity">
+                    <HBox styleClass="document-list-header" spacing="8" alignment="CENTER_LEFT">
+                        <VBox spacing="1" HBox.hgrow="ALWAYS">
+                            <Label text="Documents de la période" styleClass="card-title"/>
+                            <Label text="Bulletins PDF et état des paies" styleClass="text-small"/>
+                        </VBox>
+                    </HBox>
+                    <TableView fx:id="tableDocuments" styleClass="data-table" prefHeight="560" minHeight="320"
+                               focusTraversable="true" accessibleText="Liste des documents de paie de la période"/>
+                    <HBox styleClass="table-footer" spacing="12" alignment="CENTER_LEFT">
+                        <Label fx:id="piedLabel" styleClass="table-count"/>
+                    </HBox>
+                </VBox>
+
+                <VBox styleClass="card" spacing="16" HBox.hgrow="ALWAYS"
+                      maxWidth="Infinity" minHeight="-Infinity">
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label fx:id="apercuTitre" styleClass="card-title" wrapText="true"/>
+                            <Label fx:id="apercuSousTitre" styleClass="text-small" wrapText="true"/>
+                        </VBox>
+                        <Label fx:id="apercuFormatLabel" styleClass="document-format-badge"/>
+                        <Button fx:id="ouvrirButton" text="Ouvrir" onAction="#onOuvrir" disable="true"
+                                accessibleText="Ouvrir le document dans l'application associée">
+                            <styleClass>
+                                <String fx:value="btn"/>
+                                <String fx:value="btn-secondary"/>
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="telechargerButton" text="Télécharger" onAction="#onTelecharger" disable="true"
+                                accessibleText="Enregistrer le document dans un dossier">
+                            <styleClass>
+                                <String fx:value="btn"/>
+                                <String fx:value="btn-primary"/>
+                            </styleClass>
+                        </Button>
+                    </HBox>
+
+                    <GridPane fx:id="metaGrid" hgap="24" vgap="8"/>
+
+                    <StackPane fx:id="apercuHost" styleClass="document-preview" minHeight="480" prefHeight="560"/>
+
+                    <Label fx:id="apercuNote" styleClass="text-small" wrapText="true"/>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <VBox fx:id="aucunDocumentHost" styleClass="table-card"/>
+
+        <VBox fx:id="erreurBox" spacing="16" visible="false" managed="false"/>
+    </VBox>
+</VBox>

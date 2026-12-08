@@ -95,6 +95,21 @@ bulletins, les employes et l'employeur, trie les lignes par matricule, delegue l
 puis journalise l'export. Une periode sans bulletin est refusee avec un message
 explicite ; le nom et le chemin du fichier restent a la charge de l'appelant (#33).
 
+### Apercu et telechargement
+
+L'ecran Fiches de paie expose les documents d'une periode calculee. Les noms proposes
+derivent du numero de bulletin (`PAIE-202611-MAT-001.pdf`) et de la periode
+(`etat-paies-2026-11.xlsx`) ; le dossier est choisi par l'utilisateur, jamais code en
+dur. L'enregistrement passe par un temporaire du dossier de destination puis un
+renommage atomique : un echec de generation ne laisse pas de document partiel.
+
+Le port `domain.document.LecteurApercuDocument` retourne l'image PNG de la premiere page
+d'un PDF ou les premieres lignes d'un classeur, sans exposer PDFBox ni Apache POI a
+l'interface. L'adaptateur `infrastructure.document.LecteurApercuDocumentLocal` realise le
+rendu, et `application.service.ApercuDocumentService` revalide la session avant lecture.
+L'interface affiche donc un apercu reel, des metadonnees et une action « Ouvrir » via le
+bureau du systeme ; aucun visualiseur PDF/XLSX embarque n'est simule.
+
 ## Persistance
 
 Le premier increment fournit un adaptateur JDBC/SQLite. Les interfaces `domain/repository`

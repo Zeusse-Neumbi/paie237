@@ -19,10 +19,7 @@ public record EtatPaieDto(
         BigDecimal cout = BigDecimal.ZERO;
         for (BulletinDto bulletin : bulletins) {
             brut = brut.add(bulletin.brut());
-            retenues = retenues.add(bulletin.cotisationsSalarie())
-                    .add(bulletin.irpp())
-                    .add(bulletin.cac())
-                    .add(bulletin.autresRetenues());
+            retenues = retenues.add(bulletin.totalRetenues());
             net = net.add(bulletin.net());
             cout = cout.add(bulletin.coutEmployeur());
         }

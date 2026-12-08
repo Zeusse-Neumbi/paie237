@@ -1343,3 +1343,104 @@
     -fx-pref-height: 44px;
     -fx-background-color: -cp-surface-alt;
 }
+
+/* Recu de validation ----------------------------------------------------- */
+
+.approval-receipt {
+    -fx-background-color: -cp-surface-alt;
+    -fx-background-radius: 10px;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-padding: 16px;
+    -fx-spacing: 12px;
+}
+
+.receipt-eyebrow {
+    -fx-font-size: 9px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-muted;
+}
+
+.receipt-period {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-text;
+}
+
+.receipt-lines {
+    -fx-spacing: 0;
+}
+
+.receipt-line {
+    -fx-min-height: 30px;
+    -fx-padding: 4px 0 4px 0;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.receipt-line-strong {
+    -fx-background-color: -cp-orange-soft;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px 8px;
+    -fx-border-width: 0;
+}
+
+.receipt-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+}
+
+.receipt-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-text;
+    -fx-alignment: CENTER_RIGHT;
+}
+
+.receipt-value-strong {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-navy;
+    -fx-alignment: CENTER_RIGHT;
+}
+
+.receipt-divider {
+    -fx-min-height: 1px;
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+    -fx-background-color: -cp-border-strong;
+}
+
+.receipt-footnote {
+    -fx-font-size: 11px;
+    -fx-text-fill: -cp-muted;
+}
+
+.receipt-footnote-strong {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-success;
+}
+
+/* Variance --------------------------------------------------------------- */
+
+.variance-table .table-row-cell {
+    -fx-cell-size: 58px;
+}
+
+.variance-up {
+    -fx-text-fill: -cp-success;
+    -fx-font-weight: 600;
+}
+
+.variance-down {
+    -fx-text-fill: -cp-danger;
+    -fx-font-weight: 600;
+}
+
+.variance-explanation {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+    -fx-wrap-text: true;
+}

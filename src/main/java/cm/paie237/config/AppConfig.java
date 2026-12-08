@@ -1,13 +1,17 @@
 package cm.paie237.config;
 
+import cm.paie237.application.service.ApercuDocumentService;
 import cm.paie237.application.service.AuditService;
 import cm.paie237.application.service.AuthentificationService;
 import cm.paie237.application.service.BulletinDocumentService;
 import cm.paie237.application.service.ConsultationAuditService;
 import cm.paie237.application.service.ContratService;
+import cm.paie237.application.service.ControlePaieService;
+import cm.paie237.application.service.ElementPaieService;
 import cm.paie237.application.service.EmployeService;
 import cm.paie237.application.service.EntrepriseService;
 import cm.paie237.application.service.EtatPaieDocumentService;
+import cm.paie237.application.service.EtatPaieService;
 import cm.paie237.application.service.PaieService;
 import cm.paie237.application.service.ParametreApplicationService;
 import cm.paie237.application.service.PeriodePaieService;
@@ -28,10 +32,12 @@ import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.ParametreApplicationRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.ReferentielRepository;
+import cm.paie237.domain.repository.RubriqueRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.MotDePasseHasher;
 import cm.paie237.infrastructure.document.GenerateurBulletinPdfBox;
 import cm.paie237.infrastructure.document.GenerateurEtatPaieExcelPoi;
+import cm.paie237.infrastructure.document.LecteurApercuDocumentLocal;
 import cm.paie237.infrastructure.persistence.DataAccessException;
 import cm.paie237.infrastructure.persistence.Database;
 import cm.paie237.infrastructure.persistence.DatabaseSeeder;
@@ -47,6 +53,7 @@ import cm.paie237.infrastructure.persistence.jdbc.JdbcJournalAuditRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcParametreApplicationRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcReferentielRepository;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcRubriqueRepository;
 import cm.paie237.infrastructure.persistence.jdbc.JdbcUtilisateurRepository;
 import cm.paie237.infrastructure.security.BcryptMotDePasseHasher;
 import java.io.IOException;
@@ -68,8 +75,11 @@ public final class AppConfig {
     private final AuthentificationService authentificationService;
     private final EmployeService employeService;
     private final ContratService contratService;
+    private final ElementPaieService elementPaieService;
     private final PeriodePaieService periodePaieService;
     private final PaieService paieService;
+    private final ControlePaieService controlePaieService;
+    private final EtatPaieService etatPaieService;
     private final TableauBordService tableauBordService;
     private final EntrepriseService entrepriseService;
     private final ParametreApplicationService parametreApplicationService;
@@ -77,6 +87,7 @@ public final class AppConfig {
     private final ConsultationAuditService consultationAuditService;
     private final BulletinDocumentService bulletinDocumentService;
     private final EtatPaieDocumentService etatPaieDocumentService;
+    private final ApercuDocumentService apercuDocumentService;
     private final SauvegardeService sauvegardeService;
     private final AuditService auditService;
 
@@ -89,6 +100,7 @@ public final class AppConfig {
         ContratRepository contratRepository = new JdbcContratRepository(database);
         PeriodePaieRepository periodeRepository = new JdbcPeriodePaieRepository(database);
         ElementPaieRepository elementRepository = new JdbcElementPaieRepository(database);
+        RubriqueRepository rubriqueRepository = new JdbcRubriqueRepository(database);
         BulletinRepository bulletinRepository = new JdbcBulletinRepository(database);
         ReferentielRepository referentielRepository = new JdbcReferentielRepository(database);
         EntrepriseRepository entrepriseRepository = new JdbcEntrepriseRepository(database);
@@ -105,6 +117,14 @@ public final class AppConfig {
         this.contratService =
                 new ContratService(contratRepository, employeRepository, auditService, sessionService, database);
         this.periodePaieService = new PeriodePaieService(periodeRepository, auditService, sessionService, database);
+        this.elementPaieService = new ElementPaieService(
+                elementRepository,
+                rubriqueRepository,
+                employeService,
+                periodePaieService,
+                auditService,
+                sessionService,
+                database);
         this.utilisateurService =
                 new UtilisateurService(utilisateurRepository, hasher, auditService, database, sessionService);
         this.consultationAuditService =
@@ -120,6 +140,25 @@ public final class AppConfig {
                 referentielRepository,
                 moteurPaie,
                 database);
+        this.controlePaieService = new ControlePaieService(
+                periodeRepository,
+                employeRepository,
+                contratRepository,
+                elementRepository,
+                referentielRepository,
+                parametreApplicationRepository,
+                sessionService);
+        this.etatPaieService = new EtatPaieService(
+                periodeRepository,
+                bulletinRepository,
+                employeRepository,
+                contratRepository,
+                elementRepository,
+                sessionService,
+                periodePaieService,
+                controlePaieService,
+                auditRepository,
+                utilisateurRepository);
         this.tableauBordService = new TableauBordService(
                 employeRepository, contratRepository, bulletinRepository, periodeRepository, sessionService);
         this.entrepriseService = new EntrepriseService(entrepriseRepository);
@@ -142,6 +181,7 @@ public final class AppConfig {
                 generateurEtatPaieExcel,
                 auditService,
                 sessionService);
+        this.apercuDocumentService = new ApercuDocumentService(new LecteurApercuDocumentLocal(), sessionService);
         this.sauvegardeService = new SauvegardeService(
                 new SauvegardeSqlite(database), utilisateurRepository, auditService, sessionService);
     }
@@ -226,12 +266,24 @@ public final class AppConfig {
         return contratService;
     }
 
+    public ElementPaieService elementPaieService() {
+        return elementPaieService;
+    }
+
     public PeriodePaieService periodePaieService() {
         return periodePaieService;
     }
 
     public PaieService paieService() {
         return paieService;
+    }
+
+    public ControlePaieService controlePaieService() {
+        return controlePaieService;
+    }
+
+    public EtatPaieService etatPaieService() {
+        return etatPaieService;
     }
 
     public TableauBordService tableauBordService() {
@@ -260,6 +312,10 @@ public final class AppConfig {
 
     public EtatPaieDocumentService etatPaieDocumentService() {
         return etatPaieDocumentService;
+    }
+
+    public ApercuDocumentService apercuDocumentService() {
+        return apercuDocumentService;
     }
 
     public SauvegardeService sauvegardeService() {
