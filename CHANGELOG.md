@@ -8,6 +8,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
+  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
+  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
+  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
+  numerote les lignes par rubrique et valide le lot projete avec
+  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
+  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
+  limitee au detail, au commentaire non disponible et a l'historique d'audit.
 - Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
   controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
   `Task` avec progression par bulletin et annulation cooperative, resultat, recu
@@ -19,14 +27,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
   en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
   chargement, erreur, non calcule, calcule, valide et cloture.
-- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
-  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
-  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
-  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
-  numerote les lignes par rubrique et valide le lot projete avec
-  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
-  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
-  limitee au detail, au commentaire non disponible et a l'historique d'audit.
+- Ecran Fiches de paie / documents (#32) : liste les bulletins PDF et l'etat des paies
+  Excel de la periode, affiche un apercu honnete de la premiere page PDF ou des
+  premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
+  le document dans l'application associee. Le telechargement et l'apercu revalident la
+  session ; chaque generation reste auditee par les services documentaires.
 
 ### Fixed
 

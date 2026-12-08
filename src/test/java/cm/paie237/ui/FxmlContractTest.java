@@ -29,6 +29,7 @@ class FxmlContractTest {
             "/cm/paie237/ui/view/login.fxml",
             "/cm/paie237/ui/view/dashboard.fxml",
             "/cm/paie237/ui/view/employes.fxml",
+            "/cm/paie237/ui/view/documents.fxml",
             "/cm/paie237/ui/view/elements.fxml",
             "/cm/paie237/ui/view/calcul.fxml",
             "/cm/paie237/ui/view/etat.fxml",

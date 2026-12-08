@@ -17,6 +17,11 @@ import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.NavItem;
 import cm.paie237.ui.component.PeriodSelector;
 import cm.paie237.ui.component.TopBar;
+import cm.paie237.ui.document.AtelierDocuments;
+import cm.paie237.ui.document.DesktopOuvreurDocument;
+import cm.paie237.ui.document.FileChooserSelecteur;
+import cm.paie237.ui.document.GenerateurDocumentsServices;
+import cm.paie237.ui.document.SelecteurFichier;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -31,6 +36,7 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -44,6 +50,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -56,6 +63,7 @@ public final class ShellController {
     private static final Logger LOG = LoggerFactory.getLogger(ShellController.class);
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
     private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
+    private static final String DOCUMENTS_FXML = "/cm/paie237/ui/view/documents.fxml";
     private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
     private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
@@ -322,6 +330,8 @@ public final class ShellController {
             if (courante == null) {
                 if (route == Route.ELEMENTS) {
                     vue = chargerElements(null);
+                } else if (route == Route.FICHES) {
+                    vue = chargerDocuments(null);
                 } else if (route == Route.TABLEAU_DE_BORD || route == Route.CALCUL || route == Route.ETAT) {
                     vue = construireSansPeriode();
                 } else {
@@ -334,7 +344,8 @@ public final class ShellController {
                     case ELEMENTS -> chargerElements(courante);
                     case CALCUL -> chargerCalcul(courante);
                     case ETAT -> chargerEtat(courante);
-                    case FICHES, PARAMETRES -> construireEcranAVenir(route);
+                    case FICHES -> chargerDocuments(courante);
+                    case PARAMETRES -> construireEcranAVenir(route);
                 };
             }
             contenuHote.getChildren().setAll(vue);
@@ -385,6 +396,23 @@ public final class ShellController {
                 this::mettreAJourDate,
                 this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
+    }
+
+    private Node chargerDocuments(@Nullable PeriodePaieDto periode) {
+        SelecteurFichier selecteur = new FileChooserSelecteur(this::fenetre);
+        AtelierDocuments atelier = new AtelierDocuments(
+                config.paieService()::bulletinsPeriode,
+                new GenerateurDocumentsServices(config.bulletinDocumentService(), config.etatPaieDocumentService()),
+                config.apercuDocumentService(),
+                selecteur,
+                new DesktopOuvreurDocument());
+        DocumentsController controleur = new DocumentsController(session, periode, atelier, this::retourConnexion);
+        return navigation.chargerVue(DOCUMENTS_FXML, controleur);
+    }
+
+    private @Nullable Window fenetre() {
+        Scene scene = racine.getScene();
+        return scene == null ? null : scene.getWindow();
     }
 
     private Node chargerCalcul(PeriodePaieDto periode) {
