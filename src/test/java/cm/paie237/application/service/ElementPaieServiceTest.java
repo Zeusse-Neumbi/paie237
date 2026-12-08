@@ -12,6 +12,7 @@ import cm.paie237.application.dto.TotauxElementsDto;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.CommentaireElement;
 import cm.paie237.domain.model.Employe;
 import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.JournalAudit;
@@ -37,6 +38,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -500,6 +502,149 @@ class ElementPaieServiceTest {
         PeriodePaieDto frais = service.periode(periodeId, sessionComptable);
         assertThat(frais.statut()).isEqualTo(StatutPeriode.CALCULEE);
         assertThat(frais.libelle()).isEqualTo("novembre 2026");
+    }
+
+    @Test
+    void persisteNormaliseEtRelitLeCommentaire() {
+        ElementPaieDto cree =
+                service.creer(saisie(null, "PRIME", "50000", "  Prime exceptionnelle  "), sessionComptable);
+
+        assertThat(cree.commentaire()).isEqualTo("Prime exceptionnelle");
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .singleElement()
+                .satisfies(element -> assertThat(element.commentaire()).isEqualTo("Prime exceptionnelle"));
+
+        ElementPaieDto modifie = service.modifier(
+                cree.id(), saisie(cree.id(), "PRIME", "50000", "Commentaire mis à jour"), sessionComptable);
+        assertThat(modifie.commentaire()).isEqualTo("Commentaire mis à jour");
+
+        ElementPaieDto vide = service.modifierCommentaire(cree.id(), "   ", sessionComptable);
+        assertThat(vide.commentaire()).isNull();
+        assertThat(elements.findById(cree.id()))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isNull());
+
+        ElementPaieDto remis = service.modifierCommentaire(cree.id(), "  Note  ", sessionComptable);
+        assertThat(remis.commentaire()).isEqualTo("Note");
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .singleElement()
+                .satisfies(element -> assertThat(element.commentaire()).isEqualTo("Note"));
+        assertThat(audit(ElementPaieService.ACTION_CREATION)).hasSize(1);
+        assertThat(audit(ElementPaieService.ACTION_MODIFICATION)).hasSize(3);
+    }
+
+    @Test
+    void refuseUnCommentaireTropLongSansEcrire() {
+        assertThatThrownBy(() -> service.creer(
+                        saisie(null, "PRIME", "50000", "a".repeat(CommentaireElement.LONGUEUR_MAX + 1)),
+                        sessionComptable))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining(String.valueOf(CommentaireElement.LONGUEUR_MAX));
+        assertThat(elements.findByPeriode(periodeId)).isEmpty();
+        assertThat(audit(ElementPaieService.ACTION_CREATION)).isEmpty();
+
+        ElementPaieDto existant = service.creer(saisie(null, "PRIME", "50000", "Note"), sessionComptable);
+        assertThatThrownBy(() -> service.modifierCommentaire(
+                        existant.id(), "a".repeat(CommentaireElement.LONGUEUR_MAX + 1), sessionComptable))
+                .isInstanceOf(DonneesInvalidesException.class)
+                .hasMessageContaining(String.valueOf(CommentaireElement.LONGUEUR_MAX));
+        assertThat(elements.findById(existant.id()))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isEqualTo("Note"));
+        assertThat(audit(ElementPaieService.ACTION_MODIFICATION)).isEmpty();
+    }
+
+    @Test
+    void conserveUnCommentaireHistoriqueTropLongSansLePerdreALaMiseAJour() {
+        ElementPaieDto cree = service.creer(saisie(null, "PRIME", "50000", "Note"), sessionComptable);
+        long id = cree.id();
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE element_paie SET commentaire = ? WHERE id = ?")) {
+                statement.setString(1, historique);
+                statement.setLong(2, id);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .singleElement()
+                .satisfies(element -> assertThat(element.commentaire()).isEqualTo(historique));
+
+        ElementPaieDto modifie = service.modifier(id, saisie(id, "PRIME", "60000", historique), sessionComptable);
+
+        assertThat(modifie.montant()).isEqualByComparingTo("60000");
+        assertThat(elements.findById(id)).hasValueSatisfying(element -> {
+            assertThat(element.commentaire()).isEqualTo(historique);
+            assertThat(element.montant()).isEqualByComparingTo("60000");
+        });
+
+        assertThatThrownBy(() -> service.modifierCommentaire(
+                        id, "b".repeat(CommentaireElement.LONGUEUR_MAX + 1), sessionComptable))
+                .isInstanceOf(DonneesInvalidesException.class);
+        assertThat(elements.findById(id))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isEqualTo(historique));
+
+        assertThat(service.modifierCommentaire(id, null, sessionComptable).commentaire())
+                .isNull();
+        assertThat(elements.findById(id))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isNull());
+    }
+
+    @Test
+    void auditeUneSeuleFoisParMutationSansRecopierLeCommentaire() {
+        String commentaireInitial = "secret-token-creation";
+        ElementPaieDto cree = service.creer(saisie(null, "PRIME", "50000", commentaireInitial), sessionComptable);
+
+        assertThat(audit(ElementPaieService.ACTION_CREATION)).singleElement().satisfies(entree -> {
+            assertThat(entree.valeurAvant()).isNull();
+            assertThat(entree.valeurApres()).contains("PRIME").doesNotContain(commentaireInitial);
+            assertThat(entree.description()).doesNotContain(commentaireInitial);
+        });
+
+        String commentaireModifie = "secret-token-modification";
+        service.modifierCommentaire(cree.id(), commentaireModifie, sessionComptable);
+
+        assertThat(audit(ElementPaieService.ACTION_MODIFICATION))
+                .singleElement()
+                .satisfies(entree -> {
+                    assertThat(entree.valeurAvant()).doesNotContain(commentaireModifie);
+                    assertThat(entree.valeurApres()).doesNotContain(commentaireModifie);
+                    assertThat(entree.description()).doesNotContain(commentaireModifie);
+                    assertThat(entree.description()).contains("commentaire");
+                });
+        assertThat(audit(ElementPaieService.ACTION_CREATION)).hasSize(1);
+    }
+
+    @Test
+    void relitLeCommentaireMaisRefuseSonEditionSurUnePeriodeFigee() {
+        ElementPaieDto cree = service.creer(saisie(null, "PRIME", "50000", "Note figée"), sessionComptable);
+        figer(StatutPeriode.CALCULEE);
+
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .singleElement()
+                .satisfies(element -> assertThat(element.commentaire()).isEqualTo("Note figée"));
+
+        assertThatThrownBy(() -> service.modifierCommentaire(cree.id(), "Nouveau", sessionAdmin))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("modifiables");
+        assertThat(elements.findById(cree.id()))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isEqualTo("Note figée"));
+        assertThat(audit(ElementPaieService.ACTION_MODIFICATION)).isEmpty();
+    }
+
+    private SaisieElementPaieDto saisie(
+            @Nullable Long elementId, String codeRubrique, String montant, @Nullable String commentaire) {
+        return new SaisieElementPaieDto(
+                elementId,
+                employeId,
+                periodeId,
+                codeRubrique,
+                BigDecimal.ZERO,
+                BigDecimal.ONE,
+                null,
+                new BigDecimal(montant),
+                commentaire);
     }
 
     private long creerEmploye(String matricule, StatutEmploye statut) {
