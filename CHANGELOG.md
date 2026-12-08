@@ -8,6 +8,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
+  demo, avec trois employes et contrats, primes multiples, absence, avance, controles
+  avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
+  profil `COMPTABLE`, validation et cloture `ADMIN`, lecture seule, PDF et Excel,
+  verification de l'audit sans doublon ni secret. La recette
+  `docs/recipes/scenario-paie-mensuelle.md` documente les valeurs attendues, les roles,
+  les commandes et la piste d'audit.
 - Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
   archives avec recherche, filtres service/saisie et badge suspendu, totaux et
   avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
