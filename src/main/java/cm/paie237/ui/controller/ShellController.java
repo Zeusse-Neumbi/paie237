@@ -22,6 +22,9 @@ import cm.paie237.ui.document.DesktopOuvreurDocument;
 import cm.paie237.ui.document.FileChooserSelecteur;
 import cm.paie237.ui.document.GenerateurDocumentsServices;
 import cm.paie237.ui.document.SelecteurFichier;
+import cm.paie237.ui.maintenance.FileChooserSauvegarde;
+import cm.paie237.ui.maintenance.PiloteMaintenance;
+import cm.paie237.ui.maintenance.SauvegardeServiceOperations;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -67,6 +70,7 @@ public final class ShellController {
     private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
     private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
+    private static final String MAINTENANCE_FXML = "/cm/paie237/ui/view/maintenance.fxml";
     private static final String PARAMETRES_FXML = "/cm/paie237/ui/view/parametres.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
@@ -335,6 +339,8 @@ public final class ShellController {
                     vue = chargerElements(null);
                 } else if (route == Route.FICHES) {
                     vue = chargerDocuments(null);
+                } else if (route == Route.MAINTENANCE) {
+                    vue = chargerMaintenance();
                 } else if (route == Route.TABLEAU_DE_BORD || route == Route.CALCUL || route == Route.ETAT) {
                     vue = construireSansPeriode();
                 } else {
@@ -348,6 +354,7 @@ public final class ShellController {
                     case CALCUL -> chargerCalcul(courante);
                     case ETAT -> chargerEtat(courante);
                     case FICHES -> chargerDocuments(courante);
+                    case MAINTENANCE -> chargerMaintenance();
                     case PARAMETRES -> chargerParametres();
                 };
             }
@@ -402,8 +409,12 @@ public final class ShellController {
     }
 
     private Node chargerParametres() {
-        ParametresController controleur =
-                new ParametresController(session, config.referentielPaieService(), overlayHost, this::retourConnexion);
+        ParametresController controleur = new ParametresController(
+                session,
+                config.referentielPaieService(),
+                overlayHost,
+                this::retourConnexion,
+                () -> ouvrirRoute(Route.MAINTENANCE));
         return navigation.chargerVue(PARAMETRES_FXML, controleur);
     }
 
@@ -417,6 +428,21 @@ public final class ShellController {
                 new DesktopOuvreurDocument());
         DocumentsController controleur = new DocumentsController(session, periode, atelier, this::retourConnexion);
         return navigation.chargerVue(DOCUMENTS_FXML, controleur);
+    }
+
+    private Node chargerMaintenance() {
+        PiloteMaintenance pilote = new PiloteMaintenance(
+                session,
+                new SauvegardeServiceOperations(config.sauvegardeService()),
+                new FileChooserSauvegarde(this::fenetre));
+        MaintenanceController controleur = new MaintenanceController(
+                session,
+                pilote,
+                config.consultationAuditService(),
+                overlayHost,
+                this::invaliderSession,
+                () -> ouvrirRoute(Route.PARAMETRES));
+        return navigation.chargerVue(MAINTENANCE_FXML, controleur);
     }
 
     private @Nullable Window fenetre() {
@@ -570,6 +596,15 @@ public final class ShellController {
 
     private void retourConnexion() {
         navigation.afficherConnexion();
+    }
+
+    /**
+     * Invalide la session courante et revient a la connexion. Appele apres une
+     * restauration de base : le shell et ses routes ne doivent plus etre accessibles
+     * avant une nouvelle authentification.
+     */
+    private void invaliderSession(String message) {
+        navigation.afficherConnexion(message);
     }
 
     private static String initiales(String nomComplet) {

@@ -31,6 +31,13 @@
                     <String fx:value="btn-primary"/>
                 </styleClass>
             </Button>
+            <Button fx:id="maintenanceButton" text="Maintenance de la base" onAction="#onMaintenance"
+                    maxWidth="Infinity" accessibleText="Ouvrir la maintenance et la sauvegarde de la base">
+                <styleClass>
+                    <String fx:value="btn"/>
+                    <String fx:value="btn-secondary"/>
+                </styleClass>
+            </Button>
             <Label fx:id="nouvelleVersionAide" styleClass="text-small" wrapText="true"
                    textAlignment="RIGHT"/>
         </VBox>

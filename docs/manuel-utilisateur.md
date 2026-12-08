@@ -30,10 +30,10 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 | Saisie des elements de paie | Disponible | #28 |
 | Calcul, etat des paies et validation | Disponible | #62 |
 | Fiches de paie, bulletins PDF et export Excel | Disponibles | #30, #31, #32 |
-| Parametres et referentiel en lecture seule | Ecran a venir | #35, #63 |
+| Parametres, referentiel et taux en lecture seule | Disponibles, nouvelle version datee (#35) | #35, #63 |
 | Gestion des utilisateurs et des roles | Services disponibles, aucun ecran dedie | #34 |
 | Journal d'audit | Service de consultation disponible, aucun ecran dedie | #36 |
-| Sauvegarde et restauration verifiees | Coeur disponible, ecran de maintenance a venir | #39, #86 |
+| Sauvegarde et restauration verifiees | Coeur et ecran Maintenance disponibles | #39, #86 |
 | Commentaires des elements de paie | Disponibles, 500 caracteres maximum | #91 |
 | Mise a jour automatique | Non disponible ; verification et telechargement manuels | #40 |
 
@@ -477,10 +477,15 @@ La restauration :
 - remplace la base par un renommage atomique et rejoue les migrations ;
 - remonte la sauvegarde de securite si l'initialisation echoue apres la bascule.
 
-> **Etat : ecran de maintenance a venir (#86).** Aucun bouton **Sauvegarder** ou
-> **Restaurer** n'est disponible dans l'interface. En production, utilisez la procedure
-> d'exploitation documentee dans [`exploitation.md`](exploitation.md). Ne copiez jamais
-> la base pendant que l'application tourne.
+L'ecran **Maintenance** est accessible depuis la navigation et depuis Parametres. Un
+administrateur actif y choisit la destination d'une sauvegarde (`paie237-<horodatage>.db`
+par defaut), ou un fichier a restaurer. La restauration demande une confirmation
+destructive nommant le fichier, le remplacement de toutes les donnees et la sauvegarde
+de securite. Une restauration reussie ramene immediatement a la connexion avec la version
+de schema restauree et le chemin de la sauvegarde de securite ; la navigation, Parametres
+et Maintenance restent bloques jusqu'a une nouvelle connexion. Le journal d'audit de
+l'ecran liste les dernieres operations. Un compte non administrateur voit un refus
+explicite et aucune action.
 
 Une sauvegarde contient l'integralite des donnees, y compris les hashes de mots de passe.
 Elle doit etre protegee comme la base elle-meme : stockage prive, chiffrement au repos,
@@ -488,18 +493,17 @@ acces limite.
 
 ## 11. Parametres, utilisateurs et audit
 
-> **Etat partiel.** L'ecran Parametres (#35/#63) et la maintenance (#86) restent a
-> livrer. Les services de comptes (#34), d'audit (#36) et de sauvegarde existent, mais
-> aucun ecran dedie n'est livre pour les comptes et l'audit.
+> **Etat livre.** L'ecran Parametres (#35) et la maintenance (#86) sont livres. Les
+> services de comptes (#34) et d'audit (#36) existent, mais aucun ecran dedie n'est
+> livre pour les comptes et l'audit.
 
 ### 11.1 Parametres
 
-L'ecran **Parametres** doit afficher :
-
-- les informations de l'entreprise (raison sociale, ville, pays, devise) ;
-- l'utilisateur connecte, son role et l'etat de la session ;
-- la periodicite, la date de paiement, la version du referentiel et sa date d'effet ;
-- les fonctions de securite reellement disponibles.
+L'ecran **Parametres** affiche les versions du referentiel de paie, leurs taux,
+plafonds, tranches IRPP et parametres applicatifs en lecture seule. Un administrateur
+actif peut creer une nouvelle version datee ; une version existante n'est jamais
+modifiee. Le bouton **Maintenance de la base** ouvre l'ecran de sauvegarde et de
+restauration.
 
 Aucun bareme ni taux n'est editable dans cet ecran. Les taux, plafonds et baremes sont
 versionnes dans `parametre_paie`, `bareme_irpp` et `parametre_app` ; toute evolution doit

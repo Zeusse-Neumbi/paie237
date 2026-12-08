@@ -70,6 +70,7 @@ public final class ParametresController {
     private final ReferentielPaieService referentielPaieService;
     private final StackPane overlayHost;
     private final Runnable surSessionExpiree;
+    private final Runnable surMaintenance;
     private final ObservableList<VersionReferentielDto> versions = FXCollections.observableArrayList();
     private final ObservableList<ParametrePaieDto> parametres = FXCollections.observableArrayList();
     private final ObservableList<TrancheIRPPDto> tranches = FXCollections.observableArrayList();
@@ -130,11 +131,13 @@ public final class ParametresController {
             Session session,
             ReferentielPaieService referentielPaieService,
             StackPane overlayHost,
-            Runnable surSessionExpiree) {
+            Runnable surSessionExpiree,
+            Runnable surMaintenance) {
         this.session = session;
         this.referentielPaieService = referentielPaieService;
         this.overlayHost = overlayHost;
         this.surSessionExpiree = surSessionExpiree;
+        this.surMaintenance = surMaintenance;
     }
 
     @FXML
@@ -143,6 +146,11 @@ public final class ParametresController {
         configurerPermission();
         afficherChargement();
         Platform.runLater(this::charger);
+    }
+
+    @FXML
+    private void onMaintenance() {
+        surMaintenance.run();
     }
 
     @FXML

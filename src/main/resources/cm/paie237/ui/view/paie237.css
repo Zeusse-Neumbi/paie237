@@ -255,6 +255,64 @@
     -fx-padding: 12px 16px;
 }
 
+/* Maintenance ------------------------------------------------------------ */
+
+.maintenance-grid {
+    -fx-alignment: top-left;
+}
+
+.maintenance-card {
+    -fx-min-width: 0;
+}
+
+.maintenance-card .banner {
+    -fx-padding: 8px 12px;
+}
+
+.maintenance-card .banner-message {
+    -fx-font-size: 12px;
+}
+
+.maintenance-path {
+    -fx-font-family: "JetBrains Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+    -fx-background-color: -cp-surface-alt;
+    -fx-background-radius: 8px;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-padding: 8px 10px;
+}
+
+.maintenance-result {
+    -fx-background-color: -cp-surface-alt;
+    -fx-background-radius: 10px;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-padding: 12px;
+}
+
+.maintenance-result .maintenance-path {
+    -fx-background-color: -cp-surface;
+}
+
+.maintenance-journal-item {
+    -fx-padding: 10px 0;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.maintenance-empty {
+    -fx-padding: 16px;
+}
+
+.maintenance-permission {
+    -fx-background-color: -cp-warning-bg;
+    -fx-border-color: -cp-warning;
+}
+
 /* Elements de paie -------------------------------------------------------- */
 
 .period-banner {

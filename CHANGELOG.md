@@ -8,6 +8,19 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Ecran de maintenance sauvegarde et restauration (#86) : route `MAINTENANCE`
+  accessible depuis la navigation et depuis Parametres, choix de destination et de
+  fichier via `FileChooser`, nom `paie237-<horodatage>.db` construit a l'execution,
+  progression non bloquante, confirmation destructive nommant le remplacement et la
+  sauvegarde de securite, succes avec chemin absolu et version de schema restauree,
+  erreurs actionnables, refus non administrateur et retour a la connexion sur session
+  expiree. L'ecran delegue exclusivement a `SauvegardeService` via
+  `OperationsSauvegarde`, ne realise aucune operation de fichier et n'ecrit aucun audit :
+  le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, le shell
+  revient immediatement a la connexion avec la version restauree et la sauvegarde de
+  securite ; la navigation, Parametres et Maintenance sont bloques avant une nouvelle
+  session. `MaintenanceCaptureApp` permet les captures de revue 1440x1024 et 1280x800
+  sur base temporaire.
 - Administration des baremes et parametres (#35) : la route « Paramètres » liste les
   versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
   puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
@@ -46,7 +59,7 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
   mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
   checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
-  et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
+  et rollback). Les ecrans encore non livres (#35/#63), l'absence
   d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
   (#42).
 - Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le
