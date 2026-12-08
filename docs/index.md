@@ -14,6 +14,7 @@ Point d'entree pour les developpeurs et les agents.
 | [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
 | [Runbook release](release-runbook.md) | Installateurs, signature, verification et manifeste de mise a jour. |
 | [Smoke paquets](smoke-packages.md) | Mode smoke du lanceur, commandes Linux/Windows/macOS et limites. |
+| [Documents de paie](recipes/documents-paie.md) | Generation PDF/Excel, nommage, chemins, apercu, limites et tests. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
 | [Contribution](../CONTRIBUTING.md) | Branches, commits, verification, revue. |

@@ -32,6 +32,12 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
   le document dans l'application associee. Le telechargement et l'apercu revalident la
   session ; chaque generation reste auditee par les services documentaires.
+- Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le
+  contenu PDF (salarie, periode, lignes, accents, net 267 269, cout 346 350), le contenu
+  Excel (feuille, entetes, lignes, totaux), les noms `PAIE-YYYYMM-MATRICULE.pdf` et
+  `etat-paies-YYYY-MM.xlsx`, la correction d'extension, l'annulation du selecteur, le
+  remplacement atomique, le nettoyage des `.part` et l'absence de traversee de chemin.
+  Recette `docs/recipes/documents-paie.md` ajoutee.
 
 ### Fixed
 

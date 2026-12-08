@@ -20,12 +20,14 @@ import cm.paie237.domain.security.Session;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -138,6 +140,61 @@ class AtelierDocumentsTest {
 
         assertThat(resultat).isPresent();
         assertThat(resultat.get().getFileName().toString()).isEqualTo("etat.xlsx");
+    }
+
+    @Test
+    void remplaceUnFichierExistantSansLaisserDePartiel() throws IOException {
+        DocumentLigne document = DocumentLigne.bulletin(bulletin("MAT-001", "Ngo Bell Élodie"), PERIODE);
+        destination = dossier.resolve("bulletin.pdf");
+        Files.writeString(destination, "ancien contenu");
+
+        Optional<Path> resultat = atelier.telecharger(document, session());
+
+        assertThat(resultat).isPresent();
+        assertThat(destination).hasContent("%PDF-1.7\n");
+        try (Stream<Path> fichiers = Files.list(dossier)) {
+            assertThat(fichiers.map(fichier -> fichier.getFileName().toString()).toList())
+                    .containsExactly("bulletin.pdf");
+        }
+    }
+
+    @Test
+    void supprimeLePartielQuandLaGenerationEchoue() throws IOException {
+        AtelierDocuments enEchec = new AtelierDocuments(
+                (periodeId, session) -> List.of(),
+                (document, session, sortie) -> {
+                    try {
+                        sortie.write("partiel".getBytes(StandardCharsets.US_ASCII));
+                    } catch (IOException ex) {
+                        throw new RegleMetierException("Ecriture impossible.", ex);
+                    }
+                    throw new RegleMetierException("Generation interrompue.");
+                },
+                apercuService,
+                (titre, nomPropose, type) -> destination,
+                fichier -> {},
+                dossier);
+        destination = dossier.resolve("bulletin");
+        DocumentLigne document = DocumentLigne.bulletin(bulletin("MAT-001", "Ngo Bell Élodie"), PERIODE);
+
+        assertThatThrownBy(() -> enEchec.telecharger(document, session()))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("interrompue");
+        assertThat(dossier.resolve("bulletin.pdf")).doesNotExist();
+        try (Stream<Path> fichiers = Files.list(dossier)) {
+            assertThat(fichiers).isEmpty();
+        }
+    }
+
+    @Test
+    void refuseUnDossierCommeDestination() {
+        destination = dossier;
+        DocumentLigne document = DocumentLigne.bulletin(bulletin("MAT-001", "Ngo Bell Élodie"), PERIODE);
+
+        assertThatThrownBy(() -> atelier.telecharger(document, session()))
+                .isInstanceOf(RegleMetierException.class)
+                .hasMessageContaining("dossier");
+        assertThat(generations).hasValue(0);
     }
 
     @Test
