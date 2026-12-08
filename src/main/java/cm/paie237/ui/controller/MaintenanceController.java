@@ -11,6 +11,7 @@ import cm.paie237.ui.component.EmptyState;
 import cm.paie237.ui.component.Icon;
 import cm.paie237.ui.component.IconName;
 import cm.paie237.ui.component.ModalOverlay;
+import cm.paie237.ui.maintenance.EtatOperation;
 import cm.paie237.ui.maintenance.EtatSelection;
 import cm.paie237.ui.maintenance.PiloteMaintenance;
 import cm.paie237.ui.maintenance.ResultatOperation;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
-import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -44,7 +44,8 @@ import org.slf4j.LoggerFactory;
  * delegue au {@link PiloteMaintenance} qui appelle {@code SauvegardeService}. La
  * restauration exige une confirmation destructive nommant le fichier et la sauvegarde
  * de securite. Apres une restauration, la session n'est plus consideree comme fiable :
- * les operations sont desactivees et l'utilisateur doit se reconnecter.</p>
+ * le shell revient immediatement a la connexion avec la version restauree et la
+ * sauvegarde de securite ; l'ancienne session ne peut plus naviguer.</p>
  */
 @SuppressWarnings({"NullAway.Init", "UnusedMethod"})
 public final class MaintenanceController {
@@ -59,7 +60,7 @@ public final class MaintenanceController {
     private final PiloteMaintenance pilote;
     private final ConsultationAuditService consultationAuditService;
     private final StackPane overlayHost;
-    private final Consumer<String> surRetourConnexion;
+    private final Consumer<String> surSessionInvalidee;
     private final Runnable surParametres;
 
     private @Nullable Path destination;
@@ -114,9 +115,6 @@ public final class MaintenanceController {
     private HBox restaurationProgressBox;
 
     @FXML
-    private VBox restaurationResultHost;
-
-    @FXML
     private VBox messageHost;
 
     @FXML
@@ -131,26 +129,20 @@ public final class MaintenanceController {
     @FXML
     private Label journalEtatLabel;
 
-    @FXML
-    private HBox sessionHost;
-
-    @FXML
-    private Button reconnecterButton;
-
     public MaintenanceController(
             Session session,
             PiloteMaintenance pilote,
             ConsultationAuditService consultationAuditService,
             StackPane overlayHost,
-            Consumer<String> surRetourConnexion,
+            Consumer<String> surSessionInvalidee,
             Runnable surParametres) {
         this.session = Objects.requireNonNull(session, "La session est obligatoire.");
         this.pilote = Objects.requireNonNull(pilote, "Le pilote de maintenance est obligatoire.");
         this.consultationAuditService =
                 Objects.requireNonNull(consultationAuditService, "Le service d'audit est obligatoire.");
         this.overlayHost = Objects.requireNonNull(overlayHost, "L'hote des modales est obligatoire.");
-        this.surRetourConnexion =
-                Objects.requireNonNull(surRetourConnexion, "Le retour a la connexion est obligatoire.");
+        this.surSessionInvalidee =
+                Objects.requireNonNull(surSessionInvalidee, "Le retour a la connexion est obligatoire.");
         this.surParametres = Objects.requireNonNull(surParametres, "Le retour aux parametres est obligatoire.");
     }
 
@@ -171,8 +163,6 @@ public final class MaintenanceController {
         operationsBox.setManaged(administrateur);
         journalCard.setVisible(administrateur);
         journalCard.setManaged(administrateur);
-        sessionHost.setVisible(false);
-        sessionHost.setManaged(false);
         mettreAJourBoutons();
         if (administrateur) {
             chargerJournal();
@@ -200,8 +190,6 @@ public final class MaintenanceController {
         choisirSourceButton.setGraphic(new Icon(IconName.RECHERCHE, 16));
         restaurerButton.setGraphic(new Icon(IconName.ACTUALISER, 16));
         actualiserJournalButton.setGraphic(new Icon(IconName.ACTUALISER, 16));
-        reconnecterButton.setGraphic(new Icon(IconName.DECONNEXION, 16));
-        reconnecterButton.setOnAction(evenement -> retourConnexionApresRestauration());
         actualiserJournalButton.setOnAction(evenement -> chargerJournal());
     }
 
@@ -383,7 +371,7 @@ public final class MaintenanceController {
                 chargerJournal();
             }
             case REFUSE -> afficherBanniere(Banner.Variante.AVERTISSEMENT, resultat.message());
-            case SESSION_EXPIREE -> surRetourConnexion.accept(resultat.message());
+            case SESSION_EXPIREE -> surSessionInvalidee.accept(resultat.message());
             case ECHEC -> {
                 Banner banniere = afficherBanniere(Banner.Variante.DANGER, resultat.message());
                 Path cible = destination;
@@ -400,8 +388,6 @@ public final class MaintenanceController {
     private void lancerRestauration(Path fichier) {
         operationEnCours = true;
         messageHost.getChildren().clear();
-        restaurationResultHost.setVisible(false);
-        restaurationResultHost.setManaged(false);
         restaurationProgressBox.setVisible(true);
         restaurationProgressBox.setManaged(true);
         mettreAJourBoutons();
@@ -437,23 +423,46 @@ public final class MaintenanceController {
         switch (resultat.etat()) {
             case SUCCES -> {
                 restaurationEffectuee = true;
-                afficherResultatRestauration(resultat);
-                afficherBanniere(Banner.Variante.SUCCES, resultat.message());
-                sessionHost.setVisible(true);
-                sessionHost.setManaged(true);
-                journalCard.setDisable(true);
-                journalEtatLabel.setText("Journal relu après reconnexion : la base active vient d'être restaurée.");
-                journalHost.getChildren().clear();
-                Platform.runLater(reconnecterButton::requestFocus);
+                invaliderSession(resultat, surSessionInvalidee);
             }
             case REFUSE -> afficherBanniere(Banner.Variante.AVERTISSEMENT, resultat.message());
-            case SESSION_EXPIREE -> surRetourConnexion.accept(resultat.message());
+            case SESSION_EXPIREE -> surSessionInvalidee.accept(resultat.message());
             case ECHEC -> {
                 Banner banniere = afficherBanniere(Banner.Variante.DANGER, resultat.message());
                 banniere.setAction("Réessayer", this::onRestaurer);
             }
             case ANNULE -> afficherBanniere(Banner.Variante.INFO, resultat.message());
         }
+    }
+
+    /**
+     * Invalide la session apres une restauration reussie : le shell revient
+     * immediatement a la connexion avec la version restauree et la sauvegarde de
+     * securite. Aucune navigation, Parametres ou Maintenance ne reste accessible avant
+     * une nouvelle connexion.
+     *
+     * @param resultat resultat de restauration
+     * @param surSessionInvalidee callback du shell vers la connexion
+     */
+    static void invaliderSession(ResultatOperation resultat, Consumer<String> surSessionInvalidee) {
+        Objects.requireNonNull(resultat, "Le resultat est obligatoire.");
+        Objects.requireNonNull(surSessionInvalidee, "Le callback de session est obligatoire.");
+        if (resultat.etat() == EtatOperation.SUCCES) {
+            surSessionInvalidee.accept(messageApresRestauration(resultat));
+        }
+    }
+
+    static String messageApresRestauration(ResultatOperation resultat) {
+        Objects.requireNonNull(resultat, "Le resultat est obligatoire.");
+        Integer version = resultat.versionSource();
+        Path sauvegarde = resultat.sauvegardeSecurite();
+        String versionTexte = version == null ? "inconnue" : String.valueOf(version);
+        String securiteTexte = sauvegarde == null
+                ? "indisponible"
+                : sauvegarde.toAbsolutePath().normalize().toString();
+        return "La base a été restaurée (version de schéma " + versionTexte + "). Sauvegarde de sécurité : "
+                + securiteTexte + ". Reconnectez-vous pour continuer. Pour revenir à l'état précédent, utilisez "
+                + "cette sauvegarde avec l'action de restauration après la connexion.";
     }
 
     private void afficherResultatSauvegarde(ResultatOperation resultat) {
@@ -468,31 +477,6 @@ public final class MaintenanceController {
         sauvegardeResultHost.getChildren().setAll(contenu);
         sauvegardeResultHost.setVisible(true);
         sauvegardeResultHost.setManaged(true);
-    }
-
-    private void afficherResultatRestauration(ResultatOperation resultat) {
-        Path sauvegarde = Objects.requireNonNull(
-                resultat.sauvegardeSecurite(), "La sauvegarde de securite est obligatoire apres restauration.");
-        Integer version = Objects.requireNonNull(
-                resultat.versionSource(), "La version source est obligatoire apres restauration.");
-        Label titre = new Label("Restauration terminée");
-        titre.getStyleClass().add("card-title");
-        Label versionLabel = new Label("Version de schéma restaurée : " + version);
-        versionLabel.getStyleClass().add("text-strong");
-        Label securiteLabel = new Label("Sauvegarde de sécurité de la base remplacée :");
-        securiteLabel.getStyleClass().add("text-small");
-        Label audit = new Label("Journal d'audit : une entrée RESTAURATION_BASE a été écrite par le service.");
-        audit.getStyleClass().add("text-small");
-        audit.setWrapText(true);
-        Label reprise = new Label("Pour revenir à l'état précédent, utilisez la sauvegarde de sécurité ci-dessus "
-                + "avec l'action de restauration, après vous être reconnecté.");
-        reprise.getStyleClass().add("text-small");
-        reprise.setWrapText(true);
-        VBox contenu = new VBox(6, titre, versionLabel, securiteLabel, cheminLabel(sauvegarde), audit, reprise);
-        contenu.getStyleClass().add("maintenance-result");
-        restaurationResultHost.getChildren().setAll(contenu);
-        restaurationResultHost.setVisible(true);
-        restaurationResultHost.setManaged(true);
     }
 
     private Label cheminLabel(Path chemin) {
@@ -531,7 +515,7 @@ public final class MaintenanceController {
             }
             Throwable erreur = tache.getException();
             if (erreur instanceof AccesRefuseException acces) {
-                surRetourConnexion.accept(Objects.requireNonNullElse(
+                surSessionInvalidee.accept(Objects.requireNonNullElse(
                         acces.getMessage(), "Votre session n'est plus valide. Reconnectez-vous."));
                 return;
             }
@@ -589,11 +573,6 @@ public final class MaintenanceController {
 
     private void afficherRefus() {
         afficherBanniere(Banner.Variante.AVERTISSEMENT, PiloteMaintenance.MESSAGE_REFUS);
-    }
-
-    private void retourConnexionApresRestauration() {
-        surRetourConnexion.accept("La base a été restaurée. Reconnectez-vous avec un compte présent dans la base "
-                + "restaurée pour continuer.");
     }
 
     private void mettreAJourBoutons() {

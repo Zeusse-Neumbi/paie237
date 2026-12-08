@@ -38,22 +38,6 @@
 
     <VBox fx:id="messageHost" spacing="8"/>
 
-    <HBox fx:id="sessionHost" styleClass="maintenance-session" spacing="12" alignment="CENTER_LEFT"
-          visible="false" managed="false">
-        <VBox spacing="2" HBox.hgrow="ALWAYS">
-            <Label text="Session à réouvrir" styleClass="text-strong" wrapText="true"/>
-            <Label text="La base active a été remplacée. Les comptes et les droits peuvent avoir changé : reconnectez-vous pour continuer."
-                   styleClass="text-small" wrapText="true"/>
-        </VBox>
-        <Button fx:id="reconnecterButton" text="Se reconnecter"
-                accessibleText="Se reconnecter après la restauration">
-            <styleClass>
-                <String fx:value="btn"/>
-                <String fx:value="btn-primary"/>
-            </styleClass>
-        </Button>
-    </HBox>
-
     <VBox fx:id="permissionHost" spacing="12" visible="false" managed="false">
         <styleClass>
             <String fx:value="card"/>
@@ -175,8 +159,6 @@
                     <Label text="Restauration en cours… Ne fermez pas l'application tant que l'opération n'est pas terminée."
                            styleClass="text-small" wrapText="true"/>
                 </HBox>
-
-                <VBox fx:id="restaurationResultHost" spacing="8" visible="false" managed="false"/>
 
                 <Label text="Une sauvegarde de sécurité de la base remplacée est créée dans le dossier sauvegardes. Elle permet de revenir à l'état précédent."
                        styleClass="text-small" wrapText="true"/>

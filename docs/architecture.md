@@ -170,8 +170,9 @@ une sauvegarde, base vive, fichiers `-wal`/`-shm`), et journalise succes et eche
 exposer de secret. L'ecran `ui.controller.MaintenanceController` (route
 `Route.MAINTENANCE`) choisit les chemins via `FileChooser`, delegue au service par
 `OperationsSauvegarde` et affiche progression, succes, erreur, refus et expiration. La
-restauration exige une confirmation destructive et force une reconnexion, car le compte
-acteur peut ne plus exister dans la base restauree. Le journal d'audit des operations
+restauration exige une confirmation destructive et force un retour immediat a la
+connexion, car le compte acteur peut ne plus exister dans la base restauree ; le shell
+et ses routes ne sont pas reutilisables avant une nouvelle session. Le journal d'audit des operations
 `BASE_DONNEES` est visible dans le meme ecran ; l'interface n'ecrit jamais d'audit.
 
 ## Securite

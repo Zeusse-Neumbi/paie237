@@ -427,7 +427,7 @@ public final class ShellController {
                 pilote,
                 config.consultationAuditService(),
                 overlayHost,
-                this::retourConnexion,
+                this::invaliderSession,
                 () -> ouvrirRoute(Route.PARAMETRES));
         return navigation.chargerVue(MAINTENANCE_FXML, controleur);
     }
@@ -596,7 +596,12 @@ public final class ShellController {
         navigation.afficherConnexion();
     }
 
-    private void retourConnexion(String message) {
+    /**
+     * Invalide la session courante et revient a la connexion. Appele apres une
+     * restauration de base : le shell et ses routes ne doivent plus etre accessibles
+     * avant une nouvelle authentification.
+     */
+    private void invaliderSession(String message) {
         navigation.afficherConnexion(message);
     }
 

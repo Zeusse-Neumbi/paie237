@@ -16,9 +16,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   erreurs actionnables, refus non administrateur et retour a la connexion sur session
   expiree. L'ecran delegue exclusivement a `SauvegardeService` via
   `OperationsSauvegarde`, ne realise aucune operation de fichier et n'ecrit aucun audit :
-  le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, la session
-  est invalidee cote interface et une reconnexion est exigee. `MaintenanceCaptureApp`
-  permet les captures de revue 1440x1024 et 1280x800 sur base temporaire.
+  le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, le shell
+  revient immediatement a la connexion avec la version restauree et la sauvegarde de
+  securite ; la navigation, Parametres et Maintenance sont bloques avant une nouvelle
+  session. `MaintenanceCaptureApp` permet les captures de revue 1440x1024 et 1280x800
+  sur base temporaire.
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
   sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
   calcul, la validation et la cloture des periodes, les mutations employe et contrat,
@@ -33,7 +35,7 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
   mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
   checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
-  et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
+  et rollback). Les ecrans encore non livres (#35/#63), l'absence
   d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
   (#42).
 - Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le

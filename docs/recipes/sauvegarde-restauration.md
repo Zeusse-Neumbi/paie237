@@ -16,9 +16,10 @@ audit lui-meme.
    « Restaurer la base » ouvre une confirmation destructive qui nomme le fichier, le
    remplacement de toutes les donnees et la sauvegarde de securite. Annuler ferme la
    modale sans operation ni audit.
-4. Apres une restauration, la version de schema restauree et le chemin de la sauvegarde
-   de securite sont affiches. La session est consideree comme non fiable : les actions
-   sont desactivees et « Se reconnecter » ramene a la connexion.
+4. Apres une restauration reussie, le shell revient immediatement a la connexion avec la
+   version de schema restauree, le chemin de la sauvegarde de securite et la consigne de
+   retour arriere. La navigation, Parametres et Maintenance sont bloques jusqu'a une
+   nouvelle connexion : l'ancienne session n'est jamais reutilisee.
 5. Le journal d'audit de l'ecran liste les dernieres operations `BASE_DONNEES`. Il ne
    rejoue jamais l'audit : une operation produit exactement une entree par le service.
 

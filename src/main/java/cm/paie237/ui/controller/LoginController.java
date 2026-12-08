@@ -93,7 +93,7 @@ public final class LoginController {
         masquerErreur();
         masquerMotDePasse();
         if (messageInitial != null && !messageInitial.isBlank()) {
-            afficherErreur(messageInitial);
+            afficherMessage(messageInitial, false);
         }
         Platform.runLater(loginField::requestFocus);
     }
@@ -203,6 +203,12 @@ public final class LoginController {
     }
 
     private void afficherErreur(String message) {
+        afficherMessage(message, true);
+    }
+
+    private void afficherMessage(String message, boolean erreur) {
+        errorBanner.getChildren().set(0, new Icon(erreur ? IconName.ALERTE_CERCLE : IconName.INFO, 18));
+        errorBanner.getStyleClass().setAll("banner", erreur ? "banner-danger" : "banner-info");
         messageLabel.setText(message);
         errorBanner.setVisible(true);
         errorBanner.setManaged(true);

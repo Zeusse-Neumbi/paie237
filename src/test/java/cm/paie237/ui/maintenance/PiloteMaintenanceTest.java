@@ -17,10 +17,10 @@ import org.junit.jupiter.api.Test;
 /**
  * Tests de la logique de l'ecran de maintenance, sans toolkit JavaFX.
  *
- * <p>Le faux service compte chaque appel et chaque entree d'audit qu'il aurait emise :
- * cela verifie que l'interface ne rejoue jamais l'audit et qu'une annulation ne touche
- * ni au fichier ni a la base. Le faux selecteur permet de simuler un dialogue annule
- * sans ouvrir de fenetre.</p>
+ * <p>Le faux service compte uniquement les appels : l'audit reste la responsabilite du
+ * service applicatif et n'est jamais simule par l'interface. Une annulation ne touche ni
+ * au fichier ni a la base. Le faux selecteur permet de simuler un dialogue annule sans
+ * ouvrir de fenetre et de verifier le nom propose.</p>
  */
 class PiloteMaintenanceTest {
 
@@ -47,6 +47,16 @@ class PiloteMaintenanceTest {
     }
 
     @Test
+    void leNomDeSauvegardeEstConstruitEtTransmisAuSelecteur() {
+        FauxSelecteur selecteur = new FauxSelecteur(null, null);
+        PiloteMaintenance pilote = pilote(Role.ADMIN, new FauxOperations(DESTINATION), selecteur);
+
+        pilote.choisirDestination();
+
+        assertThat(selecteur.dernierNomPropose).matches("paie237-\\d{8}-\\d{6}\\.db");
+    }
+
+    @Test
     void annulerLeChoixDeDestinationNeDeclencheAucuneOperation() {
         FauxOperations operations = new FauxOperations(DESTINATION);
         FauxSelecteur selecteur = new FauxSelecteur(null, null);
@@ -58,7 +68,6 @@ class PiloteMaintenanceTest {
         assertThat(selection.chemin()).isNull();
         assertThat(selecteur.destinationsDemanded).isEqualTo(1);
         assertThat(operations.sauvegardes).isZero();
-        assertThat(operations.audits).isZero();
     }
 
     @Test
@@ -73,7 +82,6 @@ class PiloteMaintenanceTest {
         assertThat(selection.chemin()).isNull();
         assertThat(selecteur.sourcesDemandees).isEqualTo(1);
         assertThat(operations.restaurations).isZero();
-        assertThat(operations.audits).isZero();
     }
 
     @Test
@@ -87,7 +95,6 @@ class PiloteMaintenanceTest {
         assertThat(selection.etat()).isEqualTo(EtatSelection.REFUSE);
         assertThat(selecteur.destinationsDemanded).isZero();
         assertThat(operations.sauvegardes).isZero();
-        assertThat(operations.audits).isZero();
     }
 
     @Test
@@ -103,7 +110,6 @@ class PiloteMaintenanceTest {
         assertThat(restauration.etat()).isEqualTo(EtatOperation.REFUSE);
         assertThat(operations.sauvegardes).isZero();
         assertThat(operations.restaurations).isZero();
-        assertThat(operations.audits).isZero();
     }
 
     @Test
@@ -117,11 +123,10 @@ class PiloteMaintenanceTest {
         assertThat(resultat.chemin()).isEqualTo(DESTINATION);
         assertThat(resultat.message()).contains(DESTINATION.toString()).contains("SAUVEGARDE_BASE");
         assertThat(operations.sauvegardes).isEqualTo(1);
-        assertThat(operations.audits).isEqualTo(1);
     }
 
     @Test
-    void uneSauvegardeEchoueeRemonteLeMessageSansRejouerLAudit() {
+    void uneSauvegardeEchoueeRemonteLeMessageSansRejouerLOperation() {
         FauxOperations operations = new FauxOperations(DESTINATION);
         operations.erreurSauvegarde = new IllegalStateException("Le dossier de destination n'existe pas.");
         PiloteMaintenance pilote = pilote(Role.ADMIN, operations, new FauxSelecteur(null, null));
@@ -131,7 +136,6 @@ class PiloteMaintenanceTest {
         assertThat(resultat.etat()).isEqualTo(EtatOperation.ECHEC);
         assertThat(resultat.message()).isEqualTo("Le dossier de destination n'existe pas.");
         assertThat(operations.sauvegardes).isEqualTo(1);
-        assertThat(operations.audits).isEqualTo(1);
     }
 
     @Test
@@ -169,7 +173,6 @@ class PiloteMaintenanceTest {
         assertThat(resultat.etat()).isEqualTo(EtatOperation.ANNULE);
         assertThat(resultat.message()).contains("n'a pas été modifiée");
         assertThat(operations.restaurations).isZero();
-        assertThat(operations.audits).isZero();
     }
 
     @Test
@@ -188,7 +191,6 @@ class PiloteMaintenanceTest {
                 .contains(SAUVEGARDE_SECURITE.toString())
                 .contains("RESTAURATION_BASE");
         assertThat(operations.restaurations).isEqualTo(1);
-        assertThat(operations.audits).isEqualTo(1);
     }
 
     @Test
@@ -202,7 +204,6 @@ class PiloteMaintenanceTest {
         assertThat(resultat.etat()).isEqualTo(EtatOperation.ECHEC);
         assertThat(resultat.message()).isEqualTo("La sauvegarde est corrompue.");
         assertThat(operations.restaurations).isEqualTo(1);
-        assertThat(operations.audits).isEqualTo(1);
     }
 
     @Test
@@ -252,6 +253,7 @@ class PiloteMaintenanceTest {
         private final @Nullable Path source;
         private int destinationsDemanded;
         private int sourcesDemandees;
+        private @Nullable String dernierNomPropose;
 
         private FauxSelecteur(@Nullable Path destination, @Nullable Path source) {
             this.destination = destination;
@@ -261,6 +263,7 @@ class PiloteMaintenanceTest {
         @Override
         public @Nullable Path choisirDestination(String nomPropose) {
             destinationsDemanded++;
+            dernierNomPropose = nomPropose;
             return destination;
         }
 
@@ -279,7 +282,6 @@ class PiloteMaintenanceTest {
         private ResultatRestauration resultatRestauration = new ResultatRestauration(SAUVEGARDE_SECURITE, 4);
         private int sauvegardes;
         private int restaurations;
-        private int audits;
 
         private FauxOperations(Path resultatSauvegarde) {
             this.resultatSauvegarde = resultatSauvegarde;
@@ -288,7 +290,6 @@ class PiloteMaintenanceTest {
         @Override
         public Path sauvegarder(Session session, Path destination) {
             sauvegardes++;
-            audits++;
             if (erreurSauvegarde != null) {
                 throw erreurSauvegarde;
             }
@@ -298,7 +299,6 @@ class PiloteMaintenanceTest {
         @Override
         public ResultatRestauration restaurer(Session session, Path source) {
             restaurations++;
-            audits++;
             if (erreurRestauration != null) {
                 throw erreurRestauration;
             }

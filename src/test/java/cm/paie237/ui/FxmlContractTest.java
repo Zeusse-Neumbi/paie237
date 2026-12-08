@@ -116,13 +116,10 @@ class FxmlContractTest {
                         "choisirSourceButton",
                         "restaurerButton",
                         "restaurationProgressBox",
-                        "restaurationResultHost",
                         "messageHost",
                         "journalCard",
                         "journalHost",
-                        "journalEtatLabel",
-                        "sessionHost",
-                        "reconnecterButton");
+                        "journalEtatLabel");
     }
 
     @Test

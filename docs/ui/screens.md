@@ -494,8 +494,10 @@ choisie par `FileChooser`, bouton « Creer la sauvegarde ») et « Restaurer une
 sauvegarde » (fichier source, bouton danger « Restaurer la base »). Sous les
 cartes, le journal d'audit des operations `BASE_DONNEES` (6 dernieres entrees,
 action, date, description) et un rappel que chaque operation produit exactement
-une entree. Apres une restauration, un bandeau « Session a reouvrir » remplace
-les actions par « Se reconnecter ».
+une entree. Apres une restauration reussie, l'ecran revient immediatement a la
+connexion avec la version de schema restauree et le chemin de la sauvegarde de
+securite. Aucune route du shell (navigation, Parametres, Maintenance) n'est
+accessible avant une nouvelle connexion.
 
 **Donnees** : `SauvegardeService.sauvegarder(Session, Path)` et
 `restaurer(Session, Path)` via `OperationsSauvegarde` ; `ResultatRestauration`
@@ -505,15 +507,15 @@ sur l'entite `BASE_DONNEES`. Aucun chemin n'est code en dur : le nom par defaut
 dernier dossier choisi.
 
 **Actions** : choisir une destination, creer la sauvegarde, choisir un fichier,
-restaurer apres confirmation, actualiser le journal, se reconnecter, revenir
-aux parametres. Annuler un dialogue ne produit ni fichier, ni operation, ni
+restaurer apres confirmation, actualiser le journal, revenir aux parametres. Annuler un dialogue ne produit ni fichier, ni operation, ni
 audit.
 
 **Etats** : vide avant operation, progression non bloquante pendant la copie ou
 la restauration, succes avec chemin absolu, erreur actionnable avec
 « Reessayer », refus non administrateur, session expiree renvoyee a la connexion
-avec message, restauration terminee avec version de schema, chemin de la
-sauvegarde de securite et retour arriere documente. Le role est revalide par le
+avec message, restauration reussie avec version de schema, chemin de la
+sauvegarde de securite, retour arriere documente et retour immediat a la
+connexion. Le role est revalide par le
 service a chaque operation ; l'interface masque en plus les actions pour un
 comptable et affiche « Acces reserve aux administrateurs ».
 
@@ -535,8 +537,10 @@ comptable et affiche « Acces reserve aux administrateurs ».
 applicatif reste seul a valider les chemins, ecrire l'audit et manipuler la
 base ; aucun `SauvegardeSqlite`, aucun `PreparedStatement` et aucune ecriture
 de fichier ne sont presents dans l'interface. Apres restauration, la session
-n'est plus utilisee : les boutons sont desactives et la reconnexion est
-obligatoire, car le compte acteur peut avoir disparu de la base restauree.
+n'est plus utilisee : le callback de session invalidee ramene le shell a la
+connexion, avec la version restauree et la sauvegarde de securite. La
+navigation, Parametres et Maintenance sont bloques jusqu'a une nouvelle
+connexion, car le compte acteur peut avoir disparu de la base restauree.
 
 **Captures de revue** : `MaintenanceCaptureApp` produit les captures sur une
 base temporaire (`target/ui-snapshots/maintenance-*.png`) avec le vrai shell ;

@@ -313,15 +313,6 @@
     -fx-border-color: -cp-warning;
 }
 
-.maintenance-session {
-    -fx-background-color: -cp-warning-bg;
-    -fx-background-radius: 12px;
-    -fx-border-color: -cp-warning;
-    -fx-border-width: 1px;
-    -fx-border-radius: 12px;
-    -fx-padding: 14px 16px;
-}
-
 /* Elements de paie -------------------------------------------------------- */
 
 .period-banner {
