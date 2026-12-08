@@ -12,8 +12,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   cartes Informations de l'entreprise (nom et ville reels, lecture seule),
   Acces et session (nom, identifiant, role, ouverture et expiration reelles),
   Parametres de paie (periodicite deduite des periodes, date de paiement, version
-  du referentiel et date d'effet) et Securite (session, mot de passe, journal
-  d'audit non consultable, lien vers Maintenance). Aucun champ editable, aucun
+  du referentiel et date d'effet) et Securite (session, mot de passe, journal E4.3
+  non consultable depuis Parametres mais journal BASE_DONNEES visible dans
+  Maintenance pour un administrateur, lien vers Maintenance). Aucun champ editable, aucun
   pays/devise invente, aucune sauvegarde simulee et aucune garantie de securite
   non implementee. L'historique des versions est filtrable ; les cinq etats
   vide, aucun resultat, chargement, erreur et permission partagent `EmptyState`

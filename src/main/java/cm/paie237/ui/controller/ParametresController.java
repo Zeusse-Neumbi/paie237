@@ -281,6 +281,8 @@ public final class ParametresController {
 
         FormulaireVersionReferentiel formulaire = new FormulaireVersionReferentiel(source, dateMin);
         ModalOverlay modal = new ModalOverlay("Nouvelle version du référentiel", ModalOverlay.Type.VALIDATION);
+        // Exception de saisie : le clic extérieur est refusé pour ne pas perdre un
+        // formulaire long (date, taux, plafonds, barème). Esc reste disponible.
         modal.setDestructif(true);
         modal.carte().setMinWidth(640);
         modal.carte().setPrefWidth(720);
@@ -441,16 +443,17 @@ public final class ParametresController {
         accesNomLabel.setText(session.nomComplet());
         accesLoginLabel.setText("Identifiant : " + session.utilisateur().login());
         appliquerBadge(accesRoleBadge, libelleRole(session.role()), "badge-info");
-        boolean active = !session.estExpiree(maintenant);
-        appliquerBadge(accesEtatBadge, active ? "Active" : "Expirée", active ? "badge-success" : "badge-danger");
+        String etat = etatSession(session, maintenant);
+        boolean active = "Active".equals(etat);
+        appliquerBadge(accesEtatBadge, etat, active ? "badge-success" : "badge-danger");
         accesSessionLabel.setText("Ouverte à " + heure(session.ouverteLe()));
         accesExpirationLabel.setText("Expire le " + dateHeure(session.expireLe()));
-        securiteSessionLabel.setText("Session " + (active ? "active" : "expirée") + " · ouverte à "
-                + heure(session.ouverteLe()) + " · expire le " + dateHeure(session.expireLe()) + ".");
+        securiteSessionLabel.setText(texteSession(session, maintenant, ZoneId.systemDefault()));
         securiteMotDePasseLabel.setText("Le mot de passe est géré par le compte lors de la connexion. "
                 + "Aucune politique de mot de passe n'est configurable dans cette version.");
-        securiteJournalLabel.setText("Les opérations sensibles alimentent le journal d'audit. "
-                + "Sa consultation n'est pas disponible dans cette version.");
+        securiteJournalLabel.setText("Le journal complet E4.3 n'est pas consultable depuis Paramètres. "
+                + "Les opérations de maintenance sont visibles dans Maintenance, "
+                + "dans le journal BASE_DONNEES réservé aux administrateurs.");
     }
 
     private static void appliquerBadge(Label badge, String texte, String classeVariante) {
@@ -765,6 +768,12 @@ public final class ParametresController {
 
     static String etatSession(Session session, Instant maintenant) {
         return session.estExpiree(maintenant) ? "Expirée" : "Active";
+    }
+
+    static String texteSession(Session session, Instant maintenant, ZoneId zone) {
+        return "Session " + etatSession(session, maintenant).toLowerCase(Locale.FRANCE)
+                + " · ouverte à " + HEURE.format(session.ouverteLe().atZone(zone))
+                + " · expire le " + DATE_HEURE.format(session.expireLe().atZone(zone)) + ".";
     }
 
     static String raisonLectureSeule(String sujet) {

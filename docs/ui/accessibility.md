@@ -83,6 +83,9 @@ harnais capture `audit-focus-nav-actif.png`, `audit-focus-navigation.png` et
 
 - Aucune action disponible uniquement au survol.
 - Les modales capturent le focus et le rendent au declencheur.
+- Exception documentee : la modale de saisie « Nouvelle version » refuse le clic
+  exterieur pour ne pas perdre les taux, plafonds et le barème en cours ; Esc
+  reste disponible. Ce n'est pas une confirmation destructive.
 - Les tables ont un focus de ligne visible et des en-tetes lisibles.
 
 Parcours execute dans #61, rejoue dans #87 puis etendu dans #63 sur
@@ -244,22 +247,22 @@ Bandeau de succes Employes : affiche=oui
 Bandeau de succes apres 6.5 s : present (PASS)
 Fermeture explicite du bandeau : retire (PASS)
 
-5. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur
+3. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur
 Focus initial dans la modale : oui (PASS) · DatePicker [Date d'effet]
 Tab 1 a 12 : focus reste dans la modale (PASS)
 Shift+Tab : focus reste dans la modale (PASS)
-Clic exterieur, modale destructive : reste ouverte (PASS)
+Clic exterieur, modale de saisie (exception) : reste ouverte (PASS)
 Esc : modale fermee, focus rendu au declencheur (PASS)
 Clic exterieur, modale non destructive : fermee (PASS)
 
-3. Tailles et equivalents de zoom
+4. Tailles et equivalents de zoom
 1440x1024 : 17 captures produites (ecrans reels, modale et cinq etats), scene forcee.
 1280x800  : 17 captures produites, taille de repli exigee par le contrat.
 Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,
 150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.
 Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.
 
-4. Non execute
+5. Non execute
 - NVDA (Windows) : indisponible sur cette machine Linux.
 - VoiceOver (macOS) : indisponible sur cette machine Linux.
 - Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.
@@ -268,7 +271,7 @@ Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.
   le bandeau reste jusqu'a fermeture explicite et son texte est expose, mais
   l'annonce NVDA/VoiceOver n'a pas ete verifiee.
 
-5. Verdict
+6. Verdict
 AUDIT_CLAVIER: PASS
 ```
 

@@ -1014,7 +1014,7 @@ public final class SnapshotApp extends Application {
     }
 
     private void testerModaleParametres(StringBuilder journal, Scene shellScene) {
-        journal.append("\n5. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur\n");
+        journal.append("\n3. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur\n");
         naviguer(Route.PARAMETRES);
         attendreJusqua("parametres pour la modale", this::parametresPrets, () -> {
             Optional<Button> declencheur = trouverBouton(racine, bouton -> "Nouvelle version".equals(bouton.getText()));
@@ -1065,11 +1065,11 @@ public final class SnapshotApp extends Application {
                     Node scrim = chercher(".modal-scrim");
                     cliquer(scrim);
                     boolean reste = chercher(".modal-overlay") != null;
-                    journal.append("Clic exterieur, modale destructive : ")
+                    journal.append("Clic exterieur, modale de saisie (exception) : ")
                             .append(reste ? "reste ouverte (PASS)" : "fermee (FAIL)")
                             .append('\n');
                     if (!reste) {
-                        signalerEchecAudit(journal, "un clic exterieur ferme une modale destructive.");
+                        signalerEchecAudit(journal, "un clic exterieur ferme la modale de saisie protegee.");
                     }
                     touche(shellScene, KeyCode.ESCAPE, false);
                     attendreFixe(300, () -> {
@@ -1286,13 +1286,13 @@ public final class SnapshotApp extends Application {
     }
 
     private void ecrireAuditClavier(StringBuilder journal) {
-        journal.append("\n3. Tailles et equivalents de zoom\n");
+        journal.append("\n4. Tailles et equivalents de zoom\n");
         journal.append("1440x1024 : 17 captures produites (ecrans reels, modale et cinq etats), scene forcee.\n");
         journal.append("1280x800  : 17 captures produites, taille de repli exigee par le contrat.\n");
         journal.append("Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,\n");
         journal.append("150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.\n");
         journal.append("Limite : la densite de pixels de ces ecrans n'a pas ete capturee ici.\n");
-        journal.append("\n4. Non execute\n");
+        journal.append("\n5. Non execute\n");
         journal.append("- NVDA (Windows) : indisponible sur cette machine Linux.\n");
         journal.append("- VoiceOver (macOS) : indisponible sur cette machine Linux.\n");
         journal.append("- Zoom OS 125/150/200 % en densite reelle : ecran de developpement 1536x864.\n");
@@ -1300,7 +1300,7 @@ public final class SnapshotApp extends Application {
         journal.append("- Annonce automatique des bandeaux : JavaFX 21 n'expose pas de live region ;\n");
         journal.append("  le bandeau reste jusqu'a fermeture explicite et son texte est expose, mais\n");
         journal.append("  l'annonce NVDA/VoiceOver n'a pas ete verifiee.\n");
-        journal.append("\n5. Verdict\n");
+        journal.append("\n6. Verdict\n");
         journal.append("AUDIT_CLAVIER: ").append(echec ? "FAIL" : "PASS").append('\n');
         try {
             Files.writeString(Path.of(dossierSortie.getPath(), "audit-clavier.txt"), journal.toString());

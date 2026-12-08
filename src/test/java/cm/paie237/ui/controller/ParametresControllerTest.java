@@ -10,6 +10,7 @@ import cm.paie237.domain.model.Utilisateur;
 import cm.paie237.domain.security.Session;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -74,6 +75,17 @@ class ParametresControllerTest {
     }
 
     @Test
+    void laDateDEffetEstAfficheeEtLueAuFormatJjMmAAAA() {
+        LocalDate date = LocalDate.of(2026, 12, 8);
+
+        assertThat(FormulaireVersionReferentiel.formaterDate(date)).isEqualTo("08/12/2026");
+        assertThat(FormulaireVersionReferentiel.lireDate("08/12/2026")).isEqualTo(date);
+        assertThat(FormulaireVersionReferentiel.formaterDate(null)).isEmpty();
+        assertThat(FormulaireVersionReferentiel.lireDate(null)).isNull();
+        assertThat(FormulaireVersionReferentiel.lireDate("  ")).isNull();
+    }
+
+    @Test
     void leRoleEtLExpirationViennentDeLaSessionReelle() {
         Utilisateur utilisateur = new Utilisateur(1L, "admin", "hash", "Marie Njoya", Role.ADMIN, true, 0, null, null);
         Session session = new Session(utilisateur, OUVERTURE);
@@ -84,6 +96,11 @@ class ParametresControllerTest {
                 .isEqualTo("Active");
         assertThat(ParametresController.etatSession(session, OUVERTURE.plusSeconds(8 * 3600)))
                 .isEqualTo("Expirée");
+        ZoneId utc = ZoneId.of("UTC");
+        assertThat(ParametresController.texteSession(session, OUVERTURE.plusSeconds(3600), utc))
+                .isEqualTo("Session active · ouverte à 08:00 · expire le 08/12/2026 à 16:00.");
+        assertThat(ParametresController.texteSession(session, OUVERTURE.plusSeconds(8 * 3600), utc))
+                .isEqualTo("Session expirée · ouverte à 08:00 · expire le 08/12/2026 à 16:00.");
     }
 
     private static PeriodePaieDto periode(int annee, int mois) {

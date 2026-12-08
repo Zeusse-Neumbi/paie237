@@ -25,6 +25,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -58,7 +59,19 @@ final class FormulaireVersionReferentiel extends VBox {
         rappel.setFermable(false);
 
         dateEffet.setValue(dateMin);
+        dateEffet.setEditable(false);
         dateEffet.setPromptText("jj/mm/aaaa");
+        dateEffet.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(@Nullable LocalDate date) {
+                return formaterDate(date);
+            }
+
+            @Override
+            public @Nullable LocalDate fromString(String texte) {
+                return lireDate(texte);
+            }
+        });
         champDate.setRequis(true);
         champDate.setAide(
                 "La nouvelle version s'appliquera à partir de cette date. " + "Elle doit suivre la version existante.");
@@ -326,6 +339,14 @@ final class FormulaireVersionReferentiel extends VBox {
 
     void demanderFocus() {
         dateEffet.requestFocus();
+    }
+
+    static String formaterDate(@Nullable LocalDate date) {
+        return date == null ? "" : DATE.format(date);
+    }
+
+    static @Nullable LocalDate lireDate(@Nullable String texte) {
+        return texte == null || texte.isBlank() ? null : LocalDate.parse(texte, DATE);
     }
 
     private static String formaterTaux(BigDecimal taux) {

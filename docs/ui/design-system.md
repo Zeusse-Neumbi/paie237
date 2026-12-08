@@ -197,7 +197,8 @@ definit uniquement les classes de layout specifiques aux ecrans.
 - Carte 560 px, rayon 16, padding 32, ombre modale.
 - Types communs : `SUCCES`, `ERREUR`, `EXPORT`, `VALIDATION`, `CONFIRMATION` ;
   icone et classe `modal-type-*`.
-- `Esc` ferme ; clic exterieur seulement si non destructif.
+- `Esc` ferme ; clic exterieur seulement si non destructif. Exception : la
+  modale de saisie « Nouvelle version » le refuse pour proteger la saisie.
 - Focus trap ; retour du focus au declencheur.
 - Actions alignees a droite, primaire en dernier.
 - Confirmation destructive : verbe explicite + consequence ; pas de focus par

@@ -474,7 +474,8 @@ paiement), `ReferentielPaie` (version, date d'effet).
 
 **Actions** : creer une nouvelle version datee (administrateur, #35) ; ouvrir
 Maintenance ; rechercher une version ; reinitialiser la recherche. Aucune
-sauvegarde de l'entreprise, aucun acces a l'audit.
+sauvegarde de l'entreprise et aucun acces au journal complet E4.3 ; le journal
+`BASE_DONNEES` reste consultable dans Maintenance pour un administrateur.
 
 **Etats** : vide, aucun resultat, chargement, erreur, permission, succes.
 
@@ -512,9 +513,11 @@ l'identifiant, le rôle et l'expiration réelle de `Session` ; aucun sélecteur 
 rôle n'est proposé. « Paramètres de paie » affiche la périodicité déduite des
 périodes réelles, la date de paiement de la dernière période, la version du
 référentiel et sa date d'effet, en lecture seule. « Sécurité » ne liste que les
-fonctions réelles : état de session, gestion du mot de passe à la connexion,
-journal d'audit non consultable dans cette version et lien vers Maintenance.
-Aucune coche de garantie non implémentée n'est affichée.
+fonctions réelles : état de session, gestion du mot de passe à la connexion et
+lien vers Maintenance. Le journal complet E4.3 n'est pas consultable depuis
+Paramètres ; le journal des opérations `BASE_DONNEES` reste visible dans
+Maintenance pour un administrateur. Aucune coche de garantie non implémentée
+n'est affichée.
 
 L'historique des versions est filtrable par date ou statut ; une recherche sans
 résultat affiche `EmptyState.Variante.AUCUN_RESULTAT` avec « Réinitialiser ».
@@ -611,7 +614,8 @@ Regles communes : toutes les modales utilisent `ModalOverlay` ; aucun `Dialog`
 natif. Les types `SUCCES`, `ERREUR`, `EXPORT`, `VALIDATION` et `CONFIRMATION`
 portent l'icone et la classe de style. Scrim, focus trap, Esc, clic exterieur
 sauf confirmation destructive, retour du focus, action primaire nommee par le
-verbe et la consequence. `SnapshotApp` rejoue l'ouverture de « Nouvelle
+verbe et la consequence. Exception de saisie : la modale « Nouvelle version »
+refuse le clic exterieur pour ne pas perdre le formulaire ; Esc reste disponible. `SnapshotApp` rejoue l'ouverture de « Nouvelle
 version », douze Tab internes, Shift+Tab, le clic exterieur refuse sur la modale
 destructive, Esc avec retour du focus et le clic exterieur accepte sur une
 modale non destructive. L'audit est ecrit dans `audit-clavier.txt`.
