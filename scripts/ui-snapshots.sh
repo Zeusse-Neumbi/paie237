@@ -156,7 +156,7 @@ declare -A STATUTS=(
     [elements-de-paie]="placeholder (#28)"
     [calcul-de-la-paie]="reel"
     [etat-des-paies]="reel"
-    [fiches-de-paie]="placeholder (#32)"
+    [fiches-de-paie]="reel"
     [parametres]="placeholder (#63)"
 )
 
@@ -230,9 +230,10 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "---------------------------"
     echo "- Elements de paie : ecran a venir, capture honnete. Proprietaire #28."
     echo "- Calcul de la paie et etat des paies : captures reelles des ecrans #62."
-    echo "- Fiches de paie et documents : ecran a venir. Proprietaire #32."
+    echo "- Fiches de paie et documents : ecran reel (#32), apercu PDF/Excel et"
+    echo "  telechargement verifies sur les deux tailles."
     echo "- Parametres, modales et etats transverses : ecran a venir. Proprietaire #63."
-    echo "- Aucune fidelite n'est revendiquee pour les routes encore en placeholder :"
+    echo "- Aucune fidelite n'est revendiquee pour la route encore en placeholder :"
     echo "  le placeholder est la preuve du perimetre reellement livre."
     echo
     cat "$SORTIE/audit-contraste.txt"

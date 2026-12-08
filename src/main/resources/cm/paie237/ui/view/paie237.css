@@ -157,6 +157,104 @@
     -fx-text-fill: -cp-muted;
 }
 
+/* Documents de paie ------------------------------------------------------ */
+
+.document-list-header {
+    -fx-padding: 16px;
+    -fx-border-color: transparent transparent -cp-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.document-format-badge {
+    -fx-font-size: 10px;
+    -fx-font-weight: 700;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.document-format-pdf {
+    -fx-background-color: -cp-info-bg;
+    -fx-text-fill: -cp-info;
+}
+
+.document-format-excel {
+    -fx-background-color: -cp-success-bg;
+    -fx-text-fill: -cp-success;
+}
+
+.document-meta-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-muted;
+}
+
+.document-meta-value {
+    -fx-font-size: 13px;
+    -fx-text-fill: -cp-text;
+}
+
+.document-preview {
+    -fx-background-color: -cp-surface-alt;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 16px;
+}
+
+.document-preview-scroll {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.document-preview-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.document-preview-image {
+    -fx-effect: dropshadow(gaussian, rgba(11, 36, 71, 0.12), 16, 0, 0, 4);
+}
+
+.document-preview-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: -cp-muted;
+}
+
+.document-preview-empty {
+    -fx-padding: 32px;
+    -fx-alignment: center;
+}
+
+.document-grid {
+    -fx-background-color: -cp-border;
+}
+
+.document-grid-cell {
+    -fx-background-color: -cp-surface;
+    -fx-padding: 6px 10px;
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-text;
+}
+
+.document-grid-cell-title {
+    -fx-font-weight: 700;
+    -fx-text-fill: -cp-navy;
+}
+
+.document-grid-cell-alt {
+    -fx-background-color: -cp-surface-alt;
+}
+
+.document-progress {
+    -fx-background-color: -cp-info-bg;
+    -fx-border-color: -cp-info;
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 16px;
+}
+
 /* Elements de paie -------------------------------------------------------- */
 
 .period-banner {

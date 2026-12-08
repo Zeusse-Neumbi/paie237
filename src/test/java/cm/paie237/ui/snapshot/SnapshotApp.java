@@ -333,7 +333,21 @@ public final class SnapshotApp extends Application {
         if (route == Route.ETAT) {
             return etatPrete();
         }
+        if (route == Route.FICHES) {
+            return documentsPrets();
+        }
         return true;
+    }
+
+    private boolean documentsPrets() {
+        Node contenu = chercher("#contenuBox");
+        Node table = chercher("#tableDocuments");
+        return contenu != null
+                && contenu.isVisible()
+                && contenu.isManaged()
+                && table instanceof TableView<?> vue
+                && !vue.getItems().isEmpty()
+                && chercher(".document-preview-ready") != null;
     }
 
     private boolean calculPrete() {
@@ -752,7 +766,7 @@ public final class SnapshotApp extends Application {
                     return;
                 }
                 touche(shellScene, KeyCode.F5, false);
-                attendreFixe(300, () -> {
+                attendreJusqua("liste employes apres F5", this::employesPrete, () -> {
                     long lignes = compteLignes();
                     journal.append("F5 : route « Employés » rechargee, ")
                             .append(lignes)
@@ -802,6 +816,16 @@ public final class SnapshotApp extends Application {
                         return;
                     }
                     Node cible = banniere;
+                    StringBuilder trace = new StringBuilder();
+                    cible.sceneProperty()
+                            .addListener((observable, ancienne, nouvelle) ->
+                                    trace.append("scene=").append(nouvelle).append(';'));
+                    cible.visibleProperty()
+                            .addListener((observable, ancienne, nouvelle) ->
+                                    trace.append("visible=").append(nouvelle).append(';'));
+                    cible.parentProperty()
+                            .addListener((observable, ancienne, nouvelle) ->
+                                    trace.append("parent=").append(nouvelle).append(';'));
                     journal.append("Bandeau de succes Employes : affiche=oui\n");
                     attendreFixe(6500, () -> {
                         boolean encore = cible.getScene() != null
@@ -811,6 +835,16 @@ public final class SnapshotApp extends Application {
                                 .append(encore ? "present (PASS)" : "disparu (FAIL)")
                                 .append('\n');
                         if (!encore) {
+                            journal.append("Trace: ").append(trace).append('\n');
+                            journal.append("Etat: scene=")
+                                    .append(cible.getScene())
+                                    .append(", visible=")
+                                    .append(cible.isVisible())
+                                    .append(", lookup=")
+                                    .append(chercher(".banner-success"))
+                                    .append(", parent=")
+                                    .append(cible.getParent())
+                                    .append('\n');
                             signalerEchecAudit(journal, "le bandeau de succes a disparu sans fermeture explicite.");
                         }
                         Optional<Button> fermer =
@@ -959,7 +993,7 @@ public final class SnapshotApp extends Application {
 
     private void ecrireAuditClavier(StringBuilder journal) {
         journal.append("\n3. Tailles et equivalents de zoom\n");
-        journal.append("1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.\n");
+        journal.append("1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.\n");
         journal.append("1280x800  : 9 captures produites, taille de repli exigee par le contrat.\n");
         journal.append("Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,\n");
         journal.append("150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.\n");

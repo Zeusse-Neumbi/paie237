@@ -242,7 +242,7 @@ Bandeau de succes apres 6.5 s : present (PASS)
 Fermeture explicite du bandeau : retire (PASS)
 
 3. Tailles et equivalents de zoom
-1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.
+1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.
 1280x800  : 9 captures produites, taille de repli exigee par le contrat.
 Le meme viewport logique 1280x800 correspond a 125 % sur un ecran 1600x1000,
 150 % sur 1920x1200 et 200 % sur 2560x1600 : aucun contenu horizontal coupe.
@@ -323,7 +323,7 @@ le gate `tests`.
 
 ### 10.3 Tailles et zoom (execute)
 
-- 1440x1024 : 9 captures produites (4 ecrans reels, 5 placeholders), scene forcee.
+- 1440x1024 : 9 captures produites (5 ecrans reels, 4 placeholders), scene forcee.
 - 1280x800 : 9 captures produites, taille de repli exigee par le contrat.
 - Aucune barre horizontale sur le shell ; les tableaux et le contenu defilent
   verticalement.
