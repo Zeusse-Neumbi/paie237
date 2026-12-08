@@ -95,9 +95,9 @@ periode n'est pas calculee, afficher "A calculer", pas des zeros.
 
 **Implementation #60** : shell avec sidebar, barre haute et zone de contenu ;
 periodes reelles dans le selecteur ; KPI, graphique six mois, alertes et cycle
-issus de `TableauBordService`. Les ecrans non livres (#22/#23/#28/#32/#35)
-affichent un etat "Ecran a venir", sans donnee ni action simulee. Etats
-chargement, erreur, periode absente et aucune alerte couverts.
+issus de `TableauBordService`. Les ecrans non livres affichent un etat
+"Ecran a venir", sans donnee ni action simulee. Etats chargement, erreur,
+periode absente et aucune alerte couverts.
 
 **Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
 calculer.
@@ -467,9 +467,23 @@ seule, lien E4.2). "Securite" : uniquement les fonctions reelles.
 
 **Acceptation**
 
-- [ ] Aucun bareme editable tant que E4.2 n'est pas livre.
+- [x] Aucune version existante n'est editable ; une evolution passe par une nouvelle
+      version datee (E4.2, #35).
 - [ ] Aucune garantie de securite non implementee.
 - [ ] 1440x1024 et 1280x800.
+
+**Implementation #35** : la route « Paramètres » est branchee sur
+`ReferentielPaieService`. L'ecran affiche la version selectionnee avec sa date d'effet,
+son intervalle et son statut, l'historique des versions, les taux et plafonds
+versionnes, le bareme IRPP et les parametres applicatifs non versionnes en lecture
+seule. Le bouton « Nouvelle version » ouvre une modale 720 px qui reprend les codes de
+la derniere version et ne permet que la saisie d'une date d'effet posterieure et de
+valeurs valides ; l'enregistrement est transactionnel et audite une seule fois. Une
+version existante, passee ou courante, n'a aucun champ editable : le bandeau precise
+qu'elle n'est jamais modifiee et que les bulletins figes restent inchanges. Un
+comptable consulte l'ecran en lecture seule ; le bouton est desactive avec un motif
+explicite et le service refuse toute creation. Les etats chargement, vide, erreur et
+permission sont couverts ; les tables sont scrollables a 1280x800.
 
 ---
 

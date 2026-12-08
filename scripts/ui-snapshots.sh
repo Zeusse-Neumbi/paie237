@@ -157,7 +157,7 @@ declare -A STATUTS=(
     [calcul-de-la-paie]="reel"
     [etat-des-paies]="reel"
     [fiches-de-paie]="reel"
-    [parametres]="placeholder (#63)"
+    [parametres]="reel (#35)"
 )
 
 lignes_diff=()

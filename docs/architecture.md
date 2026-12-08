@@ -61,6 +61,16 @@ Le referentiel est versionne par date d'effet. L'adaptateur SQLite le charge dep
 `parametre_paie`, `bareme_irpp` et `parametre_app` ; `ReferentielPaie.reference2026()` sert
 de valeur de repli et de fixture de test.
 
+L'administration des versions passe par le port
+`domain.repository.ReferentielAdministrationRepository`, implemente par le meme
+adaptateur `JdbcReferentielRepository`. `ReferentielPaieService` liste les versions,
+derive leur date de fin de la version suivante et cree une nouvelle version datee sans
+modifier les lignes existantes. La creation est reservee a un administrateur actif
+revalide en base, valide les taux et les tranches, puis insere les parametres, le
+bareme et l'unique entree d'audit dans la meme transaction. L'ecran « Paramètres » ne
+lit que les DTO du service ; les parametres applicatifs non versionnes restent
+affiches en lecture seule.
+
 ## Documents
 
 Decision et alternatives : [`docs/adr/0004-generation-pdf.md`](adr/0004-generation-pdf.md).

@@ -67,6 +67,7 @@ public final class ShellController {
     private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
     private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
+    private static final String PARAMETRES_FXML = "/cm/paie237/ui/view/parametres.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -327,7 +328,9 @@ public final class ShellController {
         try {
             Node vue;
             PeriodePaieDto courante = periodeCourante;
-            if (courante == null) {
+            if (route == Route.PARAMETRES) {
+                vue = chargerParametres();
+            } else if (courante == null) {
                 if (route == Route.ELEMENTS) {
                     vue = chargerElements(null);
                 } else if (route == Route.FICHES) {
@@ -345,7 +348,7 @@ public final class ShellController {
                     case CALCUL -> chargerCalcul(courante);
                     case ETAT -> chargerEtat(courante);
                     case FICHES -> chargerDocuments(courante);
-                    case PARAMETRES -> construireEcranAVenir(route);
+                    case PARAMETRES -> chargerParametres();
                 };
             }
             contenuHote.getChildren().setAll(vue);
@@ -396,6 +399,12 @@ public final class ShellController {
                 this::mettreAJourDate,
                 this::retourConnexion);
         return navigation.chargerVue(DASHBOARD_FXML, controleur);
+    }
+
+    private Node chargerParametres() {
+        ParametresController controleur =
+                new ParametresController(session, config.referentielPaieService(), overlayHost, this::retourConnexion);
+        return navigation.chargerVue(PARAMETRES_FXML, controleur);
     }
 
     private Node chargerDocuments(@Nullable PeriodePaieDto periode) {

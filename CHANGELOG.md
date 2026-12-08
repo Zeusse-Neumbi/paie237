@@ -8,6 +8,16 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Administration des baremes et parametres (#35) : la route « Paramètres » liste les
+  versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
+  puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
+  applicatifs non versionnes. Une nouvelle version datee peut etre creee dans une
+  transaction par un administrateur actif revalide : codes repris de la version source,
+  date d'effet posterieure a la derniere version, taux et tranches valides, audit unique
+  `CREATION_VERSION_REFERENTIEL`. Les versions existantes ne sont jamais modifiees ; les
+  bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
+  l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
+  couverts.
 - Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
   archives avec recherche, filtres service/saisie et badge suspendu, totaux et
   avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
