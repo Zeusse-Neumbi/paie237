@@ -118,7 +118,8 @@ class DocumentScenarioTest {
         assertThat(etat.type()).isEqualTo(TypeDocument.ETAT_PAIE_EXCEL);
         assertThat(etat.nomFichier()).isEqualTo("etat-paies-2026-11.xlsx");
         assertThat(bulletinPdf.type()).isEqualTo(TypeDocument.BULLETIN_PDF);
-        assertThat(bulletinPdf.nomFichier()).isEqualTo(bulletin.numero() + ".pdf");
+        assertThat(bulletin.numero()).isEqualTo("PAIE-202611-MAT-DOC-001");
+        assertThat(bulletinPdf.nomFichier()).isEqualTo("PAIE-202611-MAT-DOC-001.pdf");
         assertThat(List.of(etat.nomFichier(), bulletinPdf.nomFichier()))
                 .allSatisfy(DocumentScenarioTest::verifierNomSimple);
 
@@ -128,7 +129,7 @@ class DocumentScenarioTest {
 
         Path pdf = enregistrer(bulletinPdf, "bulletin");
         assertThat(pdf.getFileName().toString()).isEqualTo("bulletin.pdf");
-        assertThat(nomsProposes.getLast()).isEqualTo(bulletin.numero() + ".pdf");
+        assertThat(nomsProposes.getLast()).isEqualTo("PAIE-202611-MAT-DOC-001.pdf");
         assertThat(typesProposes.getLast()).isEqualTo(TypeDocument.BULLETIN_PDF);
         verifierContenuPdf(pdf);
 

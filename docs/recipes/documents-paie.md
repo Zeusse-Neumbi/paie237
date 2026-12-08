@@ -67,7 +67,8 @@ pas de chemin absolu a sa place ; elle normalise ensuite le chemin choisi.
 
 Consequences :
 
-- un echec de generation ne laisse ni fichier cible ni `.part` ;
+- un echec de generation ne cree aucun fichier cible et supprime le `.part` ; si un
+  fichier existe deja sous le nom cible, il reste intact jusqu'au mouvement final ;
 - un fichier existant portant le nom cible est **remplace** sans confirmation
   supplementaire : c'est la politique de collision actuelle, le selecteur reste le seul
   point de choix ;
@@ -86,8 +87,10 @@ un arret brutal.
   6 colonnes maximum), les montants etant formates en FCFA.
 - Un fichier absent, vide ou illisible produit une erreur lisible ; l'ecran propose de
   reessayer ou de telecharger.
-- Chaque generation, apercu compris, revalide la session. Une session expiree est
-  refusee avant toute ecriture et aucun fichier n'est conserve.
+- Chaque generation, apercu compris, revalide la session. Pour un telechargement, le
+  fichier `.part` temporaire est cree dans le dossier de destination **avant** cette
+  revalidation ; si la session est expiree, il est supprime et aucun fichier final n'est
+  conserve.
 - Le telechargement et l'apercu sont journalises par les services documentaires :
   `GENERATION_BULLETIN_PDF` et `EXPORT_ETAT_PAIE_EXCEL`. Le journal ne contient ni mot
   de passe, ni hash, ni secret.
