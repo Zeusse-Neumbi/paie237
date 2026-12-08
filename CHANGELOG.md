@@ -8,6 +8,22 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Parametres, modales et etats transverses (#63) : la page 8 est etendue avec les
+  cartes Informations de l'entreprise (nom et ville reels, lecture seule),
+  Acces et session (nom, identifiant, role, ouverture et expiration reelles),
+  Parametres de paie (periodicite deduite des periodes, date de paiement, version
+  du referentiel et date d'effet) et Securite (session, mot de passe, journal
+  d'audit non consultable, lien vers Maintenance). Aucun champ editable, aucun
+  pays/devise invente, aucune sauvegarde simulee et aucune garantie de securite
+  non implementee. L'historique des versions est filtrable ; les cinq etats
+  vide, aucun resultat, chargement, erreur et permission partagent `EmptyState`
+  et `Banner` avec les nouvelles variantes `AUCUN_RESULTAT`, `ERREUR` et
+  `PERMISSION`. `ModalOverlay` expose les types `SUCCES`, `ERREUR`, `EXPORT`,
+  `VALIDATION` et `CONFIRMATION`, un filtre clavier au niveau de la scene, un
+  clic exterieur refuse sur une confirmation destructive et le retour du focus.
+  `SnapshotApp` capture la page reelle, la modale Nouvelle version et les cinq
+  etats aux deux tailles, et rejoue Esc, le piege de focus, le retour du focus
+  et les deux comportements de clic exterieur.
 - Ecran de maintenance sauvegarde et restauration (#86) : route `MAINTENANCE`
   accessible depuis la navigation et depuis Parametres, choix de destination et de
   fichier via `FileChooser`, nom `paie237-<horodatage>.db` construit a l'execution,
@@ -34,6 +50,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Les libelles d'export des ecrans Calcul et Etat des paies ne renvoient plus a
+  l'issue #32 : « Voir les fiches » ouvre la route `FICHES`, ou les PDF et
+  classeurs Excel reels sont prepares et telecharges. Aucun faux telechargement
+  n'est propose.
 - Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
   d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
   champs sont désactivés et refusés par le service. Le chargement des versions passe

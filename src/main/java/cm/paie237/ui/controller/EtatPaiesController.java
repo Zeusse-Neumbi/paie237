@@ -68,8 +68,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>La validation est reservee aux administrateurs actifs revalides par le service.
  * Le recu affiche brut, net, cout employeur, effectif, date de paiement et cutoff.
- * L'export reste un placeholder explicite : aucun fichier n'est genere dans cet
- * increment, les documents appartiennent a #32.</p>
+ * L'export ouvre l'ecran Fiches de paie, ou les vrais PDF et classeurs Excel sont
+ * prepares et telecharges ; aucun fichier n'est simule depuis cet ecran.</p>
  */
 @SuppressWarnings({"NullAway.Init", "UnusedMethod"})
 public final class EtatPaiesController {
@@ -421,9 +421,7 @@ public final class EtatPaiesController {
             afficherBanner(Banner.Variante.INFO, "Calculez d'abord la paie avant de préparer un export.");
             return;
         }
-        afficherBanner(
-                Banner.Variante.INFO,
-                "L'export PDF/Excel de l'état des paies sera livré avec #32. Aucun fichier n'a été généré.");
+        navigateur.accept(Route.FICHES);
     }
 
     private void charger() {
@@ -500,12 +498,12 @@ public final class EtatPaiesController {
                             + "distinctes ; aucune réouverture ni régularisation n'est disponible dans cette version.");
             banniere.setFermable(false);
             HBox.setHgrow(banniere, Priority.ALWAYS);
-            Button fiches = boutonSecondaire("Éditer les fiches");
-            fiches.setDisable(true);
+            Button fiches = boutonSecondaire("Voir les fiches");
             fiches.setMinWidth(Region.USE_PREF_SIZE);
-            String raison = "L'écran Fiches de paie sera livré avec l'export documentaire (#32).";
-            fiches.setAccessibleHelp(raison);
-            Tooltip.install(fiches, new Tooltip(raison));
+            String aide = "Ouvrir les documents PDF et Excel de la période.";
+            fiches.setAccessibleHelp(aide);
+            Tooltip.install(fiches, new Tooltip(aide));
+            fiches.setOnAction(evenement -> navigateur.accept(Route.FICHES));
             lectureSeuleHost.getChildren().addAll(banniere, fiches);
             Label titreRecu = new Label("Reçu de validation");
             titreRecu.getStyleClass().add("card-title");
@@ -546,7 +544,7 @@ public final class EtatPaiesController {
         if (recu.effectif() == 0) {
             Tooltip.install(exporterButton, new Tooltip("Calculez d'abord la paie avant de préparer un export."));
         } else {
-            Tooltip.install(exporterButton, new Tooltip("L'export sera livré avec #32 ; aucun fichier n'est généré."));
+            Tooltip.install(exporterButton, new Tooltip("Ouvrir les documents PDF et Excel de la période."));
         }
     }
 
@@ -834,7 +832,7 @@ public final class EtatPaiesController {
         panneau.ouvrir(overlayHost);
     }
 
-    private static Node construireFiche(BulletinDto bulletin, @Nullable String service) {
+    private Node construireFiche(BulletinDto bulletin, @Nullable String service) {
         Label titre = new Label("Bulletin " + bulletin.numero());
         titre.getStyleClass().add("drawer-section-title");
         VBox synthese = new VBox(
@@ -863,11 +861,19 @@ public final class EtatPaiesController {
             detail.getChildren().add(rangee);
         }
         detail.getStyleClass().add("drawer-section");
-        Label mention = new Label("Le PDF et l'impression des fiches seront livrés avec #32. Aucun document "
-                + "n'est généré depuis cet écran.");
+        Label mention = new Label("Les PDF et l'état Excel sont disponibles dans Fiches de paie. "
+                + "Aucun document n'est généré depuis cet écran.");
         mention.getStyleClass().add("drawer-note");
         mention.setWrapText(true);
-        return new VBox(18, titre, synthese, detailTitre, detail, mention);
+        Button ouvrir = boutonSecondaire("Ouvrir les fiches");
+        ouvrir.setOnAction(evenement -> {
+            navigateur.accept(Route.FICHES);
+            Drawer panneau = drawer;
+            if (panneau != null) {
+                panneau.fermer();
+            }
+        });
+        return new VBox(18, titre, synthese, detailTitre, detail, mention, ouvrir);
     }
 
     private static HBox ligneFiche(String libelle, String valeur) {

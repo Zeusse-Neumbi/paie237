@@ -9,7 +9,7 @@
 # target/ui-snapshots/ (jamais versionne).
 #
 # Le script est volontairement strict : code de sortie de SnapshotApp, presence de
-# SNAPSHOTS_OK, 22 captures, 2 planches, 9 diffs et 5 fichiers d'audit sont verifies
+# SNAPSHOTS_OK, 34 captures, 2 planches, 9 diffs et 5 fichiers d'audit sont verifies
 # avant d'afficher PASS. Un compare en erreur fait echouer la campagne.
 #
 # Prerequis : un affichage reel (DISPLAY), ImageMagick 6 (convert, montage, compare)
@@ -36,6 +36,14 @@ ECRANS=(
     parametres
 )
 VUES_COMPLEMENTAIRES=(validation-paie variance-paie)
+ETATS_PARAMETRES=(
+    parametres-modale
+    parametres-etat-vide
+    parametres-etat-aucun-resultat
+    parametres-etat-chargement
+    parametres-etat-erreur
+    parametres-etat-permission
+)
 TAILLES=(1440x1024 1280x800)
 
 die() {
@@ -112,7 +120,7 @@ for ecran in "${ECRANS[@]}"; do
         [[ "$dimensions" == "$taille" ]] || die "$capture fait $dimensions au lieu de $taille."
     done
 done
-for ecran in "${VUES_COMPLEMENTAIRES[@]}"; do
+for ecran in "${VUES_COMPLEMENTAIRES[@]}" "${ETATS_PARAMETRES[@]}"; do
     for taille in "${TAILLES[@]}"; do
         capture="$SORTIE/$ecran-$taille.png"
         verifier_fichier "$capture"
@@ -153,11 +161,11 @@ declare -A STATUTS=(
     [tableau-de-bord]="reel"
     [employes]="reel"
     [dossier-employe]="reel"
-    [elements-de-paie]="placeholder (#28)"
-    [calcul-de-la-paie]="reel"
-    [etat-des-paies]="reel"
-    [fiches-de-paie]="reel"
-    [parametres]="reel (#35)"
+    [elements-de-paie]="reel (#28)"
+    [calcul-de-la-paie]="reel (#62)"
+    [etat-des-paies]="reel (#62)"
+    [fiches-de-paie]="reel (#32)"
+    [parametres]="reel (#63)"
 )
 
 lignes_diff=()
@@ -201,7 +209,8 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo
     echo "1. Captures produites"
     echo "---------------------"
-    echo "9 ecrans x 2 tailles + 2 vues (validation, variance) = 22 PNG, dimensions verifiees par identify."
+    echo "9 ecrans x 2 tailles + 8 vues (validation, variance, modale, 5 etats) = 34 PNG,"
+    echo "dimensions verifiees par identify."
     echo "Les captures 1280x800 n'ont pas de reference : design/reference est en 1440x1024."
     echo
     printf '%-22s %-20s %s\n' "ECRAN" "STATUT" "FICHIERS"
@@ -209,8 +218,9 @@ RAPPORT="$SORTIE/rapport-captures.txt"
         printf '%-22s %-20s %s\n' "$ecran" "${STATUTS[$ecran]}" "$ecran-{1440x1024,1280x800}.png"
     done
     echo
-    echo "Vues additionnelles : validation-paie-{1440x1024,1280x800}.png et"
-    echo "variance-paie-{1440x1024,1280x800}.png (recu et table de variance #62)."
+    echo "Vues additionnelles : validation-paie et variance-paie (#62), puis"
+    echo "parametres-modale et parametres-etat-{vide,aucun-resultat,chargement,erreur,permission}."
+    echo "Les cinq etats et la modale sont produits sur la vraie page Parametres (#63)."
     echo
     echo "2. Diffs RMSE (1440x1024, ImageMagick compare)"
     echo "----------------------------------------------"
@@ -228,19 +238,20 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo
     echo "3. Ecarts et proprietaires"
     echo "---------------------------"
-    echo "- Elements de paie : ecran a venir, capture honnete. Proprietaire #28."
-    echo "- Calcul de la paie et etat des paies : captures reelles des ecrans #62."
+    echo "- Elements de paie : ecran reel #28."
+    echo "- Calcul de la paie et etat des paies : ecrans reels #62 ; l'export ouvre"
+    echo "  desormais Fiches de paie au lieu d'annoncer #32."
     echo "- Fiches de paie et documents : ecran reel (#32), apercu PDF/Excel et"
     echo "  telechargement verifies sur les deux tailles."
-    echo "- Parametres, modales et etats transverses : ecran a venir. Proprietaire #63."
-    echo "- Aucune fidelite n'est revendiquee pour la route encore en placeholder :"
-    echo "  le placeholder est la preuve du perimetre reellement livre."
+    echo "- Parametres, modales et cinq etats transverses : ecran reel #63. La modale"
+    echo "  Nouvelle version et les etats vide, aucun resultat, chargement, erreur et"
+    echo "  permission sont captures au-dessus de la vraie page."
     echo
     cat "$SORTIE/audit-contraste.txt"
     echo
     echo "5. Fichiers generes (non versionnes)"
     echo "-------------------------------------"
-    echo "- 22 captures PNG"
+    echo "- 34 captures PNG"
     echo "- planche-contact-1440x1024.png et planche-contact-1280x800.png"
     echo "- 9 diffs PNG nommes diff-<ecran>.png"
     echo "- audit-contraste.txt, audit-clavier.txt, audit-focus-*.png"

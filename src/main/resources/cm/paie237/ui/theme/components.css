@@ -873,6 +873,19 @@
     -fx-text-fill: -cp-text;
 }
 
+.modal-type-icon .icon-path {
+    -fx-stroke: -cp-navy;
+}
+
+.modal-type-confirmation .modal-type-icon .icon-path,
+.modal-type-erreur .modal-type-icon .icon-path {
+    -fx-stroke: -cp-danger;
+}
+
+.modal-type-succes .modal-type-icon .icon-path {
+    -fx-stroke: -cp-success;
+}
+
 .modal-body {
     -fx-spacing: 16px;
 }
@@ -950,6 +963,15 @@
     -fx-stroke: -cp-info;
 }
 
+.banner-permission {
+    -fx-background-color: -cp-neutral-bg;
+    -fx-border-color: -cp-border-strong;
+}
+
+.banner-permission .icon-path {
+    -fx-stroke: -cp-navy;
+}
+
 /* Etat vide -------------------------------------------------------------- */
 
 .empty-state {
@@ -987,6 +1009,30 @@
     -fx-spacing: 8px;
     -fx-alignment: CENTER;
     -fx-padding: 8px 0 0 0;
+}
+
+.empty-state-aucun-resultat .empty-state-icon {
+    -fx-background-color: -cp-surface-alt;
+}
+
+.empty-state-aucun-resultat .icon-path {
+    -fx-stroke: -cp-navy;
+}
+
+.empty-state-erreur .empty-state-icon {
+    -fx-background-color: -cp-danger-bg;
+}
+
+.empty-state-erreur .icon-path {
+    -fx-stroke: -cp-danger;
+}
+
+.empty-state-permission .empty-state-icon {
+    -fx-background-color: -cp-neutral-bg;
+}
+
+.empty-state-permission .icon-path {
+    -fx-stroke: -cp-navy;
 }
 
 /* Graphique -------------------------------------------------------------- */
@@ -1475,6 +1521,33 @@
     -fx-font-size: 11px;
     -fx-font-weight: 700;
     -fx-text-fill: -cp-muted;
+}
+
+.settings-readonly-field {
+    -fx-background-color: -cp-surface-alt;
+    -fx-background-radius: 8px;
+    -fx-border-color: -cp-border;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-padding: 10px 12px;
+}
+
+.settings-readonly-label {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-muted;
+}
+
+.settings-readonly-value {
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -cp-navy;
+}
+
+.settings-card-note {
+    -fx-font-size: 12px;
+    -fx-text-fill: -cp-muted;
+    -fx-wrap-text: true;
 }
 
 .settings-app-row {

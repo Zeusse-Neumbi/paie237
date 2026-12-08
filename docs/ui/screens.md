@@ -25,11 +25,11 @@ donnees, actions, etats et criteres d'acceptation. Les captures sont dans
 
 | Etat | Regle |
 |---|---|
-| Vide | Icone, titre, texte, action primaire ; remplace le tableau. |
-| Aucun resultat | "Aucun ... ne correspond a ces filtres." + "Reinitialiser". |
+| Vide | Icone, titre, texte, action primaire ; remplace le tableau. `EmptyState.Variante.VIDE`. |
+| Aucun resultat | "Aucun ... ne correspond a ces filtres." + "Reinitialiser". `EmptyState.Variante.AUCUN_RESULTAT`. |
 | Chargement | Squelettes de lignes/cartes ; pas de spinner plein ecran. |
-| Erreur | Langage clair, cause, action, "Reessayer" ; saisie preservee. |
-| Permission | Icone verrou, "Acces reserve aux administrateurs." |
+| Erreur | Langage clair, cause, action, "Reessayer" ; saisie preservee. `EmptyState.Variante.ERREUR`. |
+| Permission | Icone verrou, "Acces reserve aux administrateurs." `Banner.Variante.PERMISSION` ou `EmptyState.Variante.PERMISSION`. |
 | Desactive | Opacite 45 %, curseur par defaut, tooltip explicite. |
 | Focus | Anneau 2 px, contraste 3:1, jamais supprime. |
 
@@ -356,8 +356,8 @@ un `ProgressionCalculDto` par bulletin, l'annulation est cooperative et laisse l
 bulletins et le statut inchanges. Le resultat affiche les KPI, la repartition, le recu
 d'approbation et les trois principaux ecarts ; le recalcul est possible tant que la
 periode reste `CALCULEE`. Apres `VALIDEE` ou `CLOTUREE`, l'ecran passe en lecture seule,
-ne propose aucune reouverture et desactive le CTA « Editer les fiches » tant que #32
-n'est pas livre. La progression utilise les tokens du design system et se replie en
+ne propose aucune reouverture et le CTA « Voir les fiches » ouvre les documents reels
+de la periode (#32). La progression utilise les tokens du design system et se replie en
 deux colonnes a 1280x800.
 
 ---
@@ -405,8 +405,9 @@ bandeau explique l'acces reserve ; un compte administrateur est revalide en base
 moment de confirmer. Toute variance non revue bloque la validation. Apres validation ou
 cloture, l'ecran est en lecture seule et affiche le recu valide : la validation marque
 la periode `VALIDEE`, la cloture `CLOTUREE` reste une etape distincte. Aucune reouverture
-ni regularisation n'est proposee. L'export affiche un message explicite et ne genere aucun
-fichier : les documents restent la propriete de #32. Les etats vide, chargement, erreur,
+ni regularisation n'est proposee. L'export ouvre la route `FICHES`, ou les PDF et
+classeurs Excel reels sont prepares et telecharges ; aucun fichier n'est simule depuis
+cet ecran. Les etats vide, chargement, erreur,
 non calcule, calcule et lecture seule sont couverts. Les captures 1440x1024 et 1280x800
 sont produites par `scripts/ui-snapshots.sh`.
 
@@ -455,27 +456,34 @@ d'enregistrement sont annonces par un indicateur de progression non bloquant.
 
 **Reference** : page 8.
 
-**Objectif** : configurer la societe et consulter les parametres de paie sans
+**Objectif** : consulter la societe, la session et les parametres de paie sans
 fausse affordance.
 
-**Layout** : titre "Parametres de l'entreprise", CTA "Enregistrer". Deux
-colonnes : Informations de l'entreprise (raison sociale, ville, pays, devise) ;
-Acces et profils (utilisateur, role, session). "Parametres de paie" :
+**Layout** : titre "Parametres de l'entreprise", CTA "Nouvelle version"
+(administrateur) et acces "Maintenance de la base". La maquette proposait
+"Enregistrer" ; il est remplace par ces actions reelles, car aucun service de
+mise a jour de l'entreprise n'existe. Deux colonnes : Informations de
+l'entreprise (raison sociale et ville uniquement) ; Acces et session
+(utilisateur, role, ouverture, expiration). "Parametres de paie" :
 periodicite, date de paiement, version du referentiel, date d'effet (lecture
-seule, lien E4.2). "Securite" : uniquement les fonctions reelles.
+seule). "Securite" : uniquement les fonctions reelles.
 
-**Donnees** : societe, session, `ReferentielPaie` (version/date).
+**Donnees** : `EntrepriseService` (nom, ville), `Session` (nom, identifiant,
+role, ouverture, expiration), `PeriodePaieService` (periodicite, date de
+paiement), `ReferentielPaie` (version, date d'effet).
 
-**Actions** : enregistrer les champs supportes ; ouvrir E4.2 ; ouvrir l'audit.
+**Actions** : creer une nouvelle version datee (administrateur, #35) ; ouvrir
+Maintenance ; rechercher une version ; reinitialiser la recherche. Aucune
+sauvegarde de l'entreprise, aucun acces a l'audit.
 
-**Etats** : lecture seule, chargement, erreur, succes.
+**Etats** : vide, aucun resultat, chargement, erreur, permission, succes.
 
 **Acceptation**
 
 - [x] Aucune version existante n'est editable ; une evolution passe par une nouvelle
       version datee (E4.2, #35).
-- [ ] Aucune garantie de securite non implementee.
-- [ ] 1440x1024 et 1280x800.
+- [x] Aucune garantie de securite non implementee.
+- [x] 1440x1024 et 1280x800.
 
 **Implementation #35** : la route « Paramètres » est branchee sur
 `ReferentielPaieService`. L'ecran affiche la version selectionnee avec sa date d'effet,
@@ -495,6 +503,28 @@ permission sont couverts ; les tables sont scrollables a 1280x800.
 
 L'ecran inclut aussi un acces explicite « Maintenance de la base » vers la route
 `MAINTENANCE`, afin de ne pas laisser d'entree de navigation morte.
+
+**Implementation #63** : la page reprend la structure de la maquette page 8 sans
+fausse affordance. « Informations de l'entreprise » affiche uniquement la raison
+sociale et la ville lues dans `EntrepriseService`, avec la mention explicite
+qu'aucun service de mise a jour n'existe. « Acces et session » affiche le nom,
+l'identifiant, le rôle et l'expiration réelle de `Session` ; aucun sélecteur de
+rôle n'est proposé. « Paramètres de paie » affiche la périodicité déduite des
+périodes réelles, la date de paiement de la dernière période, la version du
+référentiel et sa date d'effet, en lecture seule. « Sécurité » ne liste que les
+fonctions réelles : état de session, gestion du mot de passe à la connexion,
+journal d'audit non consultable dans cette version et lien vers Maintenance.
+Aucune coche de garantie non implémentée n'est affichée.
+
+L'historique des versions est filtrable par date ou statut ; une recherche sans
+résultat affiche `EmptyState.Variante.AUCUN_RESULTAT` avec « Réinitialiser ».
+Les cinq états transverses sont couverts : vide, aucun résultat, chargement
+(squelettes), erreur avec « Réessayer » et permission (`Banner.Variante.PERMISSION`
+pour un comptable). La modale « Nouvelle version » utilise `ModalOverlay.Type.VALIDATION` ;
+Esc, le piège de focus, le retour du focus et le clic extérieur destructif/non
+destructif sont rejoués par `SnapshotApp`. Les captures 1440x1024 et 1280x800
+comprennent l'écran réel, la modale et les cinq états
+(`parametres-etat-*`). Aucun montant, taux ou libellé métier n'est codé en dur.
 
 ---
 
@@ -569,7 +599,7 @@ elles ne sont jamais versionnees.
 |---|---|---|---|
 | Periode de paie | Novembre 2026 ouvert ; autres mois non inclus | Revenir a la paie | info |
 | Alertes | 3 lignes avec personne, probleme, correction | Ouvrir le dossier | warning/danger |
-| Exporter | PDF / Excel ; mention simulation si non implemente | Preparer / Annuler | loading, success |
+| Exporter | PDF / Excel reels de la periode, ouvre Fiches de paie | Ouvrir les documents / Annuler | loading, success |
 | Ajouter un employe | nom, service, contrat, salaire, date d'entree, email | Creer / Annuler | validation, error |
 | Modifier un element | prime, HS, absences, avance, commentaire | Enregistrer / Annuler | validation |
 | Lancer le calcul | 39 employes eligibles, alertes restantes, simulation | Calculer / Annuler | loading |
@@ -577,9 +607,14 @@ elles ne sont jamais versionnees.
 | Succes | resume contextuel (heure, nombre, avertissements) | Fermer / Voir | success |
 | Acces refuse | role requis, action demandee | Fermer | permission |
 
-Regles communes : `ModalOverlay`, scrim, focus trap, Esc, clic exterieur sauf
-destructif, retour du focus, action primaire nommee par le verbe et la
-consequence.
+Regles communes : toutes les modales utilisent `ModalOverlay` ; aucun `Dialog`
+natif. Les types `SUCCES`, `ERREUR`, `EXPORT`, `VALIDATION` et `CONFIRMATION`
+portent l'icone et la classe de style. Scrim, focus trap, Esc, clic exterieur
+sauf confirmation destructive, retour du focus, action primaire nommee par le
+verbe et la consequence. `SnapshotApp` rejoue l'ouverture de « Nouvelle
+version », douze Tab internes, Shift+Tab, le clic exterieur refuse sur la modale
+destructive, Esc avec retour du focus et le clic exterieur accepte sur une
+modale non destructive. L'audit est ecrit dans `audit-clavier.txt`.
 
 ## 12. Responsive et clavier
 
