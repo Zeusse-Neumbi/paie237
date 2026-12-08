@@ -147,6 +147,38 @@ de production. Pour changer un taux :
 3. ajouter ou mettre a jour un cas de reference dans les tests ;
 4. mettre a jour ce document.
 
+**Administration des versions (#35)**
+
+L'ecran « Paramètres » (`ReferentielPaieService`) liste les versions avec leur date
+d'effet, leur intervalle derive de la version suivante et leur statut (applicable, a
+venir, historique). Il n'edite jamais une version existante : la seule ecriture est la
+creation d'une **nouvelle version datee**, reservee a un administrateur actif revalide
+en base. La date d'effet doit etre posterieure ou egale a aujourd'hui et strictement
+posterieure a la derniere version. Les codes de parametres sont repris exactement de la
+version source, les taux sont compris entre 0 et 1, les plafonds sont des montants
+entiers positifs, et les tranches IRPP doivent etre contigues, sans trou ni
+chevauchement, avec une derniere tranche ouverte. L'insertion et l'unique entree
+d'audit `CREATION_VERSION_REFERENTIEL` partagent la meme transaction ; un echec laisse
+la base inchangee.
+
+Seul le plafond de `CNPS_PENSION` est applique par le moteur : il plafonne la base CNPS
+commune a la pension, aux prestations familiales et aux accidents du travail. Les autres
+parametres ne portent pas de plafond, meme lorsque leur assiette est
+`BRUT_PLAFONNE` ; l'ecran desactive leur champ et le service refuse une valeur non
+utilisee. Un plafond saisi mais invalide (par exemple `12,5` ou `-5`) bloque
+l'enregistrement au lieu d'etre ignore.
+
+La date de fin d'une version est derivee de la date de debut de la suivante : aucune
+ligne historique n'est mise a jour. Si une migration a pose une `date_fin` explicite
+anterieure a la version suivante, l'intervalle non couvert est signale comme une erreur
+explicite ; le chargement d'une date sans version ne bascule plus silencieusement sur
+`ReferentielPaie.reference2026()`. Les bulletins deja calcules restent figes et un
+recalcul d'une periode anterieure continue de charger la version applicable a sa date.
+Les parametres de `parametre_app` (CAC, abattements, seuil d'exoneration, jours
+ouvrables) ne sont pas versionnes : ils sont affiches en lecture seule et restent
+administres par migration. Les comptables consultent les versions en lecture seule ;
+la creation d'une version leur est refusee et auditee.
+
 ## 5. Cas de reference
 
 | Cas | Entree | Resultat attendu |
