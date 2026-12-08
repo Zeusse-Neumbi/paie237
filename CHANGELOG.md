@@ -6,6 +6,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Added
 
 - Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
