@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.CommentaireElement;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.StatutPeriode;
@@ -58,6 +59,7 @@ class JdbcElementPaieRepositoryTest {
             assertThat(lu.quantite()).isEqualByComparingTo("1");
             assertThat(lu.taux()).isNull();
             assertThat(lu.montant()).isEqualByComparingTo("25000");
+            assertThat(lu.commentaire()).isNull();
         });
         assertThat(repository.findByEmployeEtPeriode(employeId, periodeId))
                 .extracting(ElementPaie::id)
@@ -89,6 +91,61 @@ class JdbcElementPaieRepositoryTest {
 
         assertThat(repository.findById(id)).isEmpty();
         assertThat(repository.findByPeriode(periodeId)).isEmpty();
+    }
+
+    @Test
+    void persisteEtRelitLeCommentaireALaCreationEtALaMiseAJour() {
+        long periodeId = creerPeriode(2026, 12, StatutPeriode.BROUILLON);
+        ElementPaie cree = repository.save(element(null, periodeId, 1, "25000", "  Note de novembre  "));
+        long id = idDe(cree);
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo("Note de novembre"));
+        assertThat(repository.findByPeriode(periodeId))
+                .singleElement()
+                .satisfies(lu -> assertThat(lu.commentaire()).isEqualTo("Note de novembre"));
+
+        ElementPaie modifie = cree.avecCommentaire("Note corrigée");
+        assertThat(repository.save(modifie).commentaire()).isEqualTo("Note corrigée");
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo("Note corrigée"));
+
+        ElementPaie vide = modifie.avecCommentaire("   ");
+        repository.save(vide);
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isNull());
+    }
+
+    @Test
+    void relitUnCommentaireNulInsereSansColonne() {
+        long periodeId = creerPeriode(2027, 1, StatutPeriode.BROUILLON);
+        long id = database.enTransaction(connection -> {
+            insererElementBrut(connection, periodeId, new BigDecimal("15000"));
+            return Jdbc.dernierId(connection);
+        });
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isNull());
+    }
+
+    @Test
+    void relitUnCommentaireHistoriqueTropLongSansException() {
+        long periodeId = creerPeriode(2027, 2, StatutPeriode.BROUILLON);
+        long id = idDe(repository.save(element(null, periodeId, 1, "15000")));
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE element_paie SET commentaire = ? WHERE id = ?")) {
+                statement.setString(1, historique);
+                statement.setLong(2, id);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo(historique));
     }
 
     @ParameterizedTest
@@ -223,6 +280,11 @@ class JdbcElementPaieRepositoryTest {
     }
 
     private ElementPaie element(@Nullable Long id, long periodeId, int ligneNo, String montant) {
+        return element(id, periodeId, ligneNo, montant, null);
+    }
+
+    private ElementPaie element(
+            @Nullable Long id, long periodeId, int ligneNo, String montant, @Nullable String commentaire) {
         return new ElementPaie(
                 id,
                 employeId,
@@ -232,7 +294,8 @@ class JdbcElementPaieRepositoryTest {
                 BigDecimal.ZERO,
                 BigDecimal.ONE,
                 null,
-                new BigDecimal(montant));
+                new BigDecimal(montant),
+                commentaire);
     }
 
     private long insererEmploye() {
