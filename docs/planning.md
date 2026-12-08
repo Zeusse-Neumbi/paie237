@@ -20,8 +20,8 @@ ce document explique l'ordre, les dependances et le protocole.
 | v0.2.0 | CRUD employes et contrats. | Livre |
 | v0.3.0 | Saisie de paie et cycle des periodes. | Livre |
 | v0.4.0 | Bulletins PDF et exports Excel. | Livre |
-| v0.5.0 | Administration, audit et securite. | Livre, release en preparation |
-| v1.0.0 | Release de production et exploitation. | Planifie |
+| v0.5.0 | Administration, audit et securite. | Livre (#17, #122) |
+| v1.0.0 | Release de production et exploitation. | En preparation (#125), non publie |
 
 Project GitHub : https://github.com/users/Zeusse-Neumbi/projects/6
 
@@ -139,6 +139,11 @@ Rendre l'application exploitable en production sur Linux, Windows et macOS.
 | E5.3 test: smoke tests des paquets natifs | [#41](https://github.com/Zeusse-Neumbi/paie237/issues/41) | Build | P0 | M | E5.2 | `package` |
 | E5.4 docs: manuel utilisateur, exploitation et release 1.0 | [#42](https://github.com/Zeusse-Neumbi/paie237/issues/42) | Docs | P0 | M | E5.1, E5.2, E5.3 | `format`, `version` |
 
+E5.1 a E5.3 sont livrees et fermees. E5.4 (#42) est livree par la PR documentaire
+`docs/42-manuel-exploitation-release-1.0` : manuel, exploitation, checklist Go/No-Go,
+runbook de release, README, CHANGELOG et ce planning. L'epic #18 reste ouvert jusqu'au
+tag `v1.0.0` et a la verification des six archives ; la release est pilotee par #125.
+
 ## E7 - Design system et refonte UI/UX
 
 Epic : [#55](https://github.com/Zeusse-Neumbi/paie237/issues/55) · Milestones `v0.2.0` a `v0.5.0`
@@ -161,7 +166,8 @@ JavaFX. Les chiffres viennent du moteur ; aucune affordance factice.
 Les issues UI existantes #22, #23, #28, #32 et #35 consomment ce contrat.
 
 Le perimetre UI/UX de la v0.5.0 est livre : design system, shell, ecrans, captures
-finales, fidelite et accessibilite. E7.6 (#61) et E7.8 (#63) sont livrees et fermees.
+finales, fidelite et accessibilite. E7.6 (#61) et E7.8 (#63) sont livrees et fermees ;
+l'epic #55 est clos.
 
 ## E6 - Gouvernance, gates et planning
 
@@ -193,7 +199,8 @@ Epic existante : [#2](https://github.com/Zeusse-Neumbi/paie237/issues/2) · Mile
 5. E2 (saisie et periodes), #28, puis E7.7.
 6. E3 (documents) et #32.
 7. E4 (administration/securite), puis E7.8.
-8. E5 (release 1.0).
+8. E5 (release 1.0) : documentation livree (#42) ; executer la release #125 et le tag
+   `v1.0.0`.
 
 ## Regle de mise a jour
 

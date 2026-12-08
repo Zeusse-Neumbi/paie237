@@ -4,31 +4,36 @@ Procedure operatoire pour publier PAIE 237, verifier les installateurs et alimen
 canal de mise a jour. Les gates locaux restent la reference ; le workflow de release
 rejoue le packaging sur chaque systeme.
 
-Pour la release 1.0, la checklist de sortie, les limites connues et la procedure de tag
-sont detaillees dans [`release-1.0.md`](release-1.0.md).
+Pour la release 1.0, la checklist de sortie, les preuves Go/No-Go, les limites connues et
+la procedure de tag sont detaillees dans [`release-1.0.md`](release-1.0.md).
 
 ## 1. Prerequis
 
-- `main` propre, a jour, avec tous les checks verts.
-- `CHANGELOG.md` contient la section de la version a publier.
-- `./scripts/gates.sh all` est `PASS` (dont `package` et `version`).
+- La PR documentaire #42 est mergee : manuel, exploitation, checklist 1.0, README,
+  CHANGELOG et planning a jour.
+- `main` propre, a jour, en `1.0.0-SNAPSHOT`, avec tous les checks verts.
+- `CHANGELOG.md` contient la section `[Unreleased]` complete ; `prepare-release.sh`
+  ajoutera `## [1.0.0]`.
+- `./scripts/gates.sh all` est `PASS` (dont `package`, `smoke` et `version`).
 - Aucun secret de signature n'est necessaire pour une release non signee : c'est l'etat
-  par defaut.
+  par defaut (ADR 0006).
 
-## 2. Preparer et tagger
+## 2. Preparer et tagger la 1.0.0
 
 ```bash
 git switch main
 git pull --ff-only
-./scripts/prepare-release.sh 0.2.0
+./scripts/prepare-release.sh 1.0.0
 ```
 
-Merger la PR de release (squash), puis :
+Le script execute `gates.sh all`, passe `pom.xml` en `1.0.0`, insere
+`## [1.0.0] - AAAA-MM-JJ`, cree `release/v1.0.0` et ouvre la PR. Merger la PR de
+release en squash apres les checks requis, puis :
 
 ```bash
 git switch main
 git pull --ff-only
-./scripts/tag-release.sh v0.2.0
+./scripts/tag-release.sh v1.0.0
 ```
 
 Le tag pousse declenche `.github/workflows/release.yml` et publie la release. Un
@@ -53,18 +58,19 @@ Jobs attendus :
 5. `Checksums et manifeste de mise a jour` : `SHA256SUMS` (six archives) et
    `mise-a-jour.properties`.
 6. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
-   complete les notes generees avec le resume et les limitations connues (artefacts non
-   signes, packaging Windows/macOS valide en CI, mise a jour manuelle, absence d'ecran
-   dedie de comptes/audit, documentation 1.0 #42) via
+   complete les notes generees avec le resume et les limitations connues via
    `./scripts/complete-release-notes.sh "$RELEASE_TAG"`, ou `RELEASE_TAG` est le tag
-   selectionne par le job `prepare`. Le script lit `.github/release-limitations.md`,
+   selectionne par le job `prepare`. Les limitations 1.0 sont : installateurs non signes
+   (ADR 0006), packaging Windows/macOS valide en CI uniquement, mise a jour manuelle sans
+   ecran « A propos », absence d'ecran dedie de comptes/audit (journal `BASE_DONNEES` en
+   lecture seule dans Maintenance). Le script lit `.github/release-limitations.md`,
    utilise `GH_REPO`/`GITHUB_REPOSITORY` (ou le depot du checkout) et est idempotent :
    si `### Limitations connues` est deja present, il ne modifie rien. Si l'etape echoue
    apres la creation de la release, la rejouer depuis un checkout pour restaurer les
    limitations :
 
    ```bash
-   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v0.2.0
+   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v1.0.0
    ```
 
 Le smoke echoue si le lanceur ne cree pas le schema attendu (`user_version`, tables du
@@ -80,14 +86,14 @@ Verifier que les notes publiees contiennent le resume et la section
 « Limitations connues » :
 
 ```bash
-gh release view v0.2.0 --json body --jq .body
+gh release view v1.0.0 --json body --jq .body
 ```
 
 Depuis la GitHub Release :
 
 ```bash
-gh release download v0.2.0 --dir paie237-v0.2.0
-cd paie237-v0.2.0
+gh release download v1.0.0 --dir paie237-v1.0.0
+cd paie237-v1.0.0
 sha256sum -c SHA256SUMS
 cat mise-a-jour.properties
 ```
@@ -213,7 +219,7 @@ publication), corriger `release.yml` sur `main`, merger la PR, puis rejouer le w
 corrige en visant le tag deja pousse :
 
 ```bash
-gh workflow run release.yml --ref main -f release_tag=v0.2.1
+gh workflow run release.yml --ref main -f release_tag=v1.0.0
 ```
 
 - `--ref main` selectionne la version corrigee du workflow ; sans cela, GitHub rejoue
@@ -230,15 +236,15 @@ Surveiller et verifier :
 gh run list --workflow release.yml --limit 1
 gh run watch <run-id>
 
-gh release view v0.2.1 --json tagName,assets \
+gh release view v1.0.0 --json tagName,assets \
   --jq '{tag: .tagName, assets: [.assets[].name]}'
-gh release download v0.2.1 --dir paie237-v0.2.1
-cd paie237-v0.2.1
+gh release download v1.0.0 --dir paie237-v1.0.0
+cd paie237-v1.0.0
 test "$(wc -l < SHA256SUMS)" -eq 6
 sha256sum -c SHA256SUMS
 grep -c '^asset\..*\.url=' mise-a-jour.properties      # 6
 grep -c '^asset\..*\.sha256=' mise-a-jour.properties   # 6
-gh release view v0.2.1 --json body --jq .body | grep -F '### Limitations connues'
+gh release view v1.0.0 --json body --jq .body | grep -F '### Limitations connues'
 gh attestation verify paie237-linux-app.tar.gz --repo Zeusse-Neumbi/paie237
 gh attestation verify mise-a-jour.properties --repo Zeusse-Neumbi/paie237
 ```
@@ -252,6 +258,22 @@ Ne jamais supprimer, recreer, forcer ou repousser un tag publie.
 
 ## 8. Limites connues
 
+Les notes de release reprennent `.github/release-limitations.md`. Pour la 1.0.0 :
+
+- Installateurs **non signes** par decision (ADR 0006) : SmartScreen (Windows) et
+  Gatekeeper (macOS) peuvent avertir ou bloquer. Verifier le SHA256 et l'attestation de
+  provenance avant de contourner l'avertissement.
+- Le packaging Windows et macOS est valide **en CI uniquement**. Aucune installation sur
+  VM propre Windows/macOS n'est revendiquee par la release : c'est un controle mainteneur
+  s'il dispose d'un poste de chaque famille, ou une limite CI-only acceptee et
+  documentee.
+- La mise a jour est **manuelle** : aucune installation automatique, aucun appel reseau
+  au demarrage, pas d'ecran « A propos » (#40). Le manifeste est publie mais n'est pas
+  appele par l'application.
+- Aucun ecran dedie de gestion des comptes ni de consultation du journal d'audit : les
+  services #34/#36 existent ; seul le journal `BASE_DONNEES` est affiche en lecture seule
+  dans Maintenance pour un administrateur, et le journal complet s'interroge en lecture
+  seule sur la base.
 - Linux local : `./scripts/gates.sh package` valide le DEB et l'image applicative.
   Windows et macOS ne sont pas verifiables localement ; les workflows `smoke-packages`
   et `release` construisent et demarrent leurs images.
@@ -260,22 +282,26 @@ Ne jamais supprimer, recreer, forcer ou repousser un tag publie.
   [`smoke-packages.md`](smoke-packages.md).
 - macOS : `jpackage` refuse un majeur `0`; le bundle est construit en
   `1.MINEUR.CORRECTIF`, tandis que la version Maven et le manifeste restent en `0.x.y`.
-  Le mapping est documente dans [`versioning.md`](versioning.md#installateurs-produits).
-- Par defaut, tous les installateurs sont non signes. SmartScreen (Windows) et
-  Gatekeeper (macOS) peuvent avertir ou bloquer.
+  Pour `1.0.0`, bundle et version Maven sont alignes ; le mapping est documente dans
+  [`versioning.md`](versioning.md#installateurs-produits).
 - Le DEB n'est pas signe et aucun depot APT n'est publie.
 - Le manifeste de mise a jour n'est pas signe par une cle du projet ; il est servi en
   HTTPS, atteste par GitHub Actions et ses SHA256 permettent de verifier les
   installateurs.
+- La base SQLite n'est pas chiffree au repos, le modele est mono-poste et les sauvegardes
+  ne sont ni planifiees ni chiffrees par l'application.
 - Le DMG signe est recree avec `hdiutil` apres signature : la mise en page simple ne
   contient pas de fond personnalise.
 
 ## 9. Checklist de cloture
 
-- [ ] Tag `vX.Y.Z` pousse depuis `main`.
+- [ ] Tag `v1.0.0` pousse depuis `main`.
 - [ ] Tous les jobs attendus sont verts.
 - [ ] `SHA256SUMS` verifie (six archives).
 - [ ] `mise-a-jour.properties` present et coherent (six URL et six SHA256).
 - [ ] Resume de signature lu et rapporte tel quel.
-- [ ] Installateur installe sur au moins un systeme de chaque famille disponible.
-- [ ] `CHANGELOG.md` et issue de release mis a jour.
+- [ ] Installateur installe sur au moins un systeme de chaque famille disponible ;
+      consigner s'il s'agit d'une VM mainteneur ou d'une validation CI-only.
+- [ ] Notes de release avec `### Limitations connues`.
+- [ ] `CHANGELOG.md` et issue de release #125 mis a jour ; epic #18 clos apres
+      verification des artefacts.

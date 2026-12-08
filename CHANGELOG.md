@@ -6,6 +6,16 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Documentation
+
+- Finalisation de la documentation de release 1.0 (#42) : manuel utilisateur (statuts
+  reels, sauvegarde/restauration, depannage, limites), runbook de release (build, tag,
+  publication, verification, reprise `release_tag`, rollback), checklist Go/No-Go datee
+  avec preuves, README, plan de route et limites de release. Aucune modification de code,
+  de schema ni de version. La 1.0.0 n'ajoute aucun changement fonctionnel par rapport a la
+  v0.5.0 (#122), qui a livre #63 (Parametres, modales, cinq etats) et #61 (captures,
+  fidelite, accessibilite).
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
