@@ -114,9 +114,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
   puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
   transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
-  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
-  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
-  chargement, erreur, non calcule, calcule, valide et cloture.
+  expose une progression sans dependance JavaFX. Les exports PDF/Excel ne sont pas
+  encore exposes depuis cet ecran ; ils sont livres en 0.4.0 par l'ecran Fiches de
+  paie / documents (#32). Les vues `calcul.fxml` et `etat.fxml` couvrent les etats
+  vide, chargement, erreur, non calcule, calcule, valide et cloture.
 - Ecran Fiches de paie / documents (#32) : liste les bulletins PDF et l'etat des paies
   Excel de la periode, affiche un apercu honnete de la premiere page PDF ou des
   premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre

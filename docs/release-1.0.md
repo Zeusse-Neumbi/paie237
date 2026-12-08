@@ -5,7 +5,7 @@ remplace pas le [`runbook de release`](release-runbook.md) : il fixe les conditi
 sortie, la procedure exacte et les limites a accepter avant le tag.
 
 > **Statut a la redaction.** La documentation est prete, mais la version 1.0 n'est pas
-> publiee. Plusieurs ecrans sont encore en cours de fusion (voir le tableau ci-dessous).
+> publiee. Plusieurs ecrans restent a livrer (voir le tableau ci-dessous).
 > Le tag `v1.0.0` ne doit etre cree qu'apres la checklist complete et la validation du
 > mainteneur. La PR de documentation utilise `Refs #42`, pas `Closes`, puisque la release
 > reste a faire.
@@ -20,7 +20,7 @@ sortie, la procedure exacte et les limites a accepter avant le tag.
 | Calcul et validation | Ecran #62 fusionne et recette | Disponible |
 | Etat des paies | Table, totaux, variance, validation | Disponible |
 | Documents | PDF et Excel generes depuis l'interface #32 | Disponible |
-| Parametres | Ecran #35/#63 sans affordance factice | Disponible (#35) |
+| Parametres | Ecran #35 livre, modales et etats #63 sans affordance factice | Partiel (#35) |
 | Sauvegarde/restauration | Coeur #39 et ecran #86 livres | Disponible |
 | Comptes, roles, audit | Services et ecrans disponibles ou limite acceptee | Services livres, aucun ecran dedie |
 | Qualite | `./scripts/gates.sh all` PASS sur Linux | A executer |
@@ -70,7 +70,8 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 | Consultation du journal d'audit | Service #36 | Aucun ecran dedie ; consultation par l'exploitant en lecture seule. |
 | Cloture et remise en brouillon d'une periode | Cycle de vie | Transitions disponibles cote service, sans bouton dans l'interface. |
 | Creation manuelle d'une periode | Cycle de vie | Seule la periode du mois courant est creee automatiquement. |
-| Captures finales et fidelite | #61 | Les captures de reference existent, la recette finale reste a completer. |
+| Modales et etats transverses | #63 | Les ecrans Parametres (#35) et Maintenance (#86) sont livres ; les modales et etats transverses restent a completer. |
+| Chantier UI/UX et captures | #55, #61 | Refonte et recette de fidelite non closes ; les captures de reference existent. |
 | Mise a jour automatique | #40 | Aucune installation automatique ; verification et telechargement manuels. |
 
 Les services deja livres existent et sont testes. Cela ne remplace pas une interface
@@ -253,11 +254,15 @@ reelle.
 ### 7.1 Interface et fonctions
 
 - Les ecrans **Utilisateurs** et **Audit** ne sont pas livres. Les ecrans **Parametres**
-  (#35) et **Maintenance** (#86) sont livres ; les services de comptes (#34) et d'audit
-  (#36) existent, mais l'utilisateur ne peut pas les piloter depuis l'interface.
+  (#35) et **Maintenance** (#86) sont livres, mais les modales et etats transverses
+  (#63) restent a completer ; les services de comptes (#34) et d'audit (#36) existent,
+  mais l'utilisateur ne peut pas les piloter depuis l'interface.
 - La cloture et la remise en brouillon d'une periode existent cote service, sans bouton
   dans l'interface livree.
-- Les captures finales et la checklist de fidelite restent a completer (#61).
+- Le chantier UI/UX (#55) n'est pas clos : les captures finales et la checklist de
+  fidelite restent a completer (#61).
+- La documentation de release (#42) reste a finaliser avant le tag : manuel,
+  exploitation et cette checklist seront relus apres les derniers ecrans.
 - Aucune mise a jour automatique : le manifeste est publie mais n'est pas appele au
   demarrage ; l'ecran « A propos » reste a livrer.
 - Aucune creation manuelle de periode historique n'est exposee : l'application cree la
@@ -335,7 +340,8 @@ reelle.
 
 ## 10. Ce qui reste avant de tagger
 
-1. Recetter les ecrans #35/#63 ; les ecrans Parametres (#35) et Maintenance (#86) sont livres.
+1. Recetter les modales et etats transverses #63 ; les ecrans Parametres (#35) et
+   Maintenance (#86) sont livres.
 2. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
    les services #34/#36 sont livres.
 3. Completer les captures finales et la checklist de fidelite (#61).
