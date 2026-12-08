@@ -20,13 +20,28 @@ public record ElementPaieDto(
         BigDecimal base,
         BigDecimal quantite,
         @Nullable BigDecimal taux,
-        BigDecimal montant) {
+        BigDecimal montant,
+        @Nullable String commentaire) {
 
     public ElementPaieDto {
         Objects.requireNonNull(rubrique, "La rubrique est obligatoire.");
         Objects.requireNonNull(base, "La base est obligatoire.");
         Objects.requireNonNull(quantite, "La quantite est obligatoire.");
         Objects.requireNonNull(montant, "Le montant est obligatoire.");
+    }
+
+    /** Cree une vue sans commentaire. */
+    public ElementPaieDto(
+            long id,
+            long employeId,
+            long periodeId,
+            RubriqueDto rubrique,
+            int ligneNo,
+            BigDecimal base,
+            BigDecimal quantite,
+            @Nullable BigDecimal taux,
+            BigDecimal montant) {
+        this(id, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant, null);
     }
 
     public static ElementPaieDto depuis(ElementPaie element) {
@@ -40,10 +55,17 @@ public record ElementPaieDto(
                 element.base(),
                 element.quantite(),
                 element.taux(),
-                element.montant());
+                element.montant(),
+                element.commentaire());
     }
 
     public boolean estGain() {
         return rubrique.estGain();
+    }
+
+    /** Retourne la meme ligne avec un nouveau commentaire. */
+    public ElementPaieDto avecCommentaire(@Nullable String nouveauCommentaire) {
+        return new ElementPaieDto(
+                id, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant, nouveauCommentaire);
     }
 }

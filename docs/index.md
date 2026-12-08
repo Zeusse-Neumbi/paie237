@@ -13,11 +13,13 @@ Point d'entree pour les developpeurs, les utilisateurs, les exploitants et les a
 | [Flux PR](pr-flow.md) | Issue -> branche -> gates -> PR -> merge. |
 | [Gates](gates.md) | Matrice des gates, commandes, criteres et mapping CI. |
 | [CI](ci.md) | Workflows, checks requis, protection de main, tags et hooks. |
+| [Securite, roles et audit](securite-roles-audit.md) | Modele de menace, matrice des roles, catalogue d'audit, procedures et preuves. |
 | [UI/UX](ui/README.md) | Contrat de design, tokens, ecrans, UX, accessibilite, fidelite. |
 | [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
 | [Runbook release](release-runbook.md) | Installateurs, signature, verification et manifeste de mise a jour. |
 | [Smoke paquets](smoke-packages.md) | Mode smoke du lanceur, commandes Linux/Windows/macOS et limites. |
 | [Recettes](recipes/) | Pas-a-pas pour ajouter une regle, une table, un service ou un ecran. |
+| [Recette paie mensuelle](recipes/scenario-paie-mensuelle.md) | Parcours complet : employes, elements, calcul, validation, cloture, documents et audit. |
 | [Decisions](adr/) | Decisions d'architecture datees et leurs consequences. |
 | [Contribution](../CONTRIBUTING.md) | Branches, commits, verification, revue. |
 | [Agent guide](../AGENTS.md) | Commandes, invariants et definition of done pour les agents. |

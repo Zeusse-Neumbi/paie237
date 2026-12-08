@@ -98,3 +98,9 @@ Apres archivage :
 - Ne pas modifier les valeurs de reference T7/T8 pour faire passer le scenario.
 - Un echec de calcul de janvier indique d'abord un probleme de contrat en vigueur a la
   date, pas un probleme de bareme.
+
+## 7. Suite du parcours
+
+La recette [`scenario-paie-mensuelle.md`](scenario-paie-mensuelle.md) poursuit le
+parcours avec trois employes, des elements variables, la validation administrateur, la
+cloture, les documents PDF/Excel et l'audit complet de la paie mensuelle.
