@@ -25,6 +25,14 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
   l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
   couverts.
+- Commentaires des elements de paie (#91) : `commentaire` persiste a la creation et a
+  la mise a jour, normalise (espaces de bord retires, vide converti en `null`) et limite
+  a 500 caracteres. La modale de detail affiche et edite le commentaire des lignes
+  persistees d'une periode brouillon, avec erreur inline et lecture seule sur une
+  periode figee. `ElementPaieService.modifierCommentaire` produit une seule entree
+  d'audit sans recopier le texte du commentaire ; `ElementPaieDto` et
+  `SaisieElementPaieDto` transportent le champ. Aucune migration : la colonne
+  `element_paie.commentaire` existait deja.
 - Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
   archives avec recherche, filtres service/saisie et badge suspendu, totaux et
   avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
@@ -32,7 +40,7 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   numerote les lignes par rubrique et valide le lot projete avec
   `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
   l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
-  limitee au detail, au commentaire non disponible et a l'historique d'audit.
+  limitee au detail, au commentaire persistant et a l'historique d'audit.
 - Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
   controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
   `Task` avec progression par bulletin et annulation cooperative, resultat, recu
@@ -52,6 +60,10 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Fixed
 
+- Commentaires des elements de paie : un commentaire historique de plus de 500
+  caracteres reste lisible et n'est ni tronque ni perdu par une mise a jour de montant ;
+  l'interface le signale et bloque son enregistrement tant qu'il n'a pas ete raccourci.
+  Le compteur utilise desormais la longueur normalisee, coherente avec la validation.
 - Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
   ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
   reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.

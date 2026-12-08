@@ -575,6 +575,33 @@ class ModeleValidationTest {
 
     @Test
     @SuppressWarnings("NullAway")
+    void elementPaieNormaliseLeCommentaire() {
+        Rubrique rubrique = new Rubrique(1L, "PRIME", "Prime", TypeRubrique.GAIN, true, true, true, true, 20, true);
+        ElementPaie sans = new ElementPaie(1L, 1L, 1L, rubrique, 1, null, null, null, null);
+
+        assertThat(sans.commentaire()).isNull();
+        assertThat(sans.avecCommentaire("  Note interne  ").commentaire()).isEqualTo("Note interne");
+        assertThat(sans.avecCommentaire("   ").commentaire()).isNull();
+        assertThat(sans.avecCommentaire("a".repeat(CommentaireElement.LONGUEUR_MAX))
+                        .commentaire())
+                .hasSize(CommentaireElement.LONGUEUR_MAX);
+
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+        assertThat(sans.avecCommentaire(historique).commentaire()).isEqualTo(historique);
+        assertThat(CommentaireElement.normaliserLecture("  " + historique + "  "))
+                .isEqualTo(historique);
+        assertThat(CommentaireElement.normaliserLecture("   ")).isNull();
+        assertThat(CommentaireElement.longueur("  " + historique + "  "))
+                .isEqualTo(CommentaireElement.LONGUEUR_MAX + 1);
+        assertThat(CommentaireElement.estTropLong(historique)).isTrue();
+        assertThatThrownBy(() -> CommentaireElement.normaliser(historique))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(String.valueOf(CommentaireElement.LONGUEUR_MAX));
+        assertThat(sans.avecCommentaire("Note").avecId(7L).commentaire()).isEqualTo("Note");
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
     void sessionExposeLesInformationsDeLUtilisateur() {
         Utilisateur admin = utilisateur(1L, true, 0, null);
         Session session = new Session(admin, Instant.parse("2026-11-29T10:00:00Z"));

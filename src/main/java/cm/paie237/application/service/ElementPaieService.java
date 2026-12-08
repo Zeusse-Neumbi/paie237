@@ -9,6 +9,7 @@ import cm.paie237.application.dto.TotauxElementsDto;
 import cm.paie237.domain.calculation.ArrondiMonetaire;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.CommentaireElement;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.PeriodePaie;
 import cm.paie237.domain.model.Rubrique;
@@ -186,6 +187,40 @@ public final class ElementPaieService {
     }
 
     /**
+     * Modifie uniquement le commentaire d'un element existant, sans toucher aux montants.
+     *
+     * <p>Le commentaire est facultatif : une valeur nulle, vide ou blanche efface le
+     * commentaire existant. La mutation produit exactement une entree d'audit dont le
+     * contenu ne reprend jamais le texte du commentaire.</p>
+     *
+     * @param elementId identifiant de la ligne
+     * @param commentaire nouveau commentaire, ou {@code null} pour l'effacer
+     * @param session session ouverte
+     * @return ligne mise a jour
+     */
+    public ElementPaieDto modifierCommentaire(long elementId, @Nullable String commentaire, Session session) {
+        return gestionnaireTransaction.executer(() -> {
+            sessionService.revalider(session);
+            ElementPaie existant = elementRepository
+                    .findById(elementId)
+                    .orElseThrow(() -> new DonneesInvalidesException("Element de paie introuvable."));
+            PeriodePaie periode = exigerPeriodeModifiable(existant.periodeId(), session);
+            var employe = employeService.trouver(existant.employeId(), session);
+            ElementPaie enregistre = elementRepository.save(existant.avecCommentaire(commentaireValide(commentaire)));
+            journaliser(
+                    session,
+                    ACTION_MODIFICATION,
+                    enregistre,
+                    resume(existant),
+                    resume(enregistre),
+                    "Modification du commentaire de l'element "
+                            + existant.rubrique().code() + " de " + employe.nomComplet() + " (" + employe.matricule()
+                            + ") pour " + periode.libelle() + ".");
+            return ElementPaieDto.depuis(enregistre);
+        });
+    }
+
+    /**
      * Supprime un element apres relecture du statut de sa periode.
      *
      * @param elementId identifiant de la ligne
@@ -270,7 +305,8 @@ public final class ElementPaieService {
                 arrondir(saisie.base(), "La base"),
                 exigerPositifOuNul(saisie.quantite(), "La quantite"),
                 saisie.taux() == null ? null : exigerPositifOuNul(saisie.taux(), "Le taux"),
-                arrondir(saisie.montant(), "Le montant"));
+                arrondir(saisie.montant(), "Le montant"),
+                commentaireEnregistre(saisie.commentaire(), existant));
         validerLot(existants, candidat);
 
         ElementPaie enregistre = elementRepository.save(candidat);
@@ -436,6 +472,29 @@ public final class ElementPaieService {
             throw new DonneesInvalidesException(libelle + " doit etre positif ou nul.");
         }
         return valeur;
+    }
+
+    private static @Nullable String commentaireValide(@Nullable String commentaire) {
+        try {
+            return CommentaireElement.normaliser(commentaire);
+        } catch (IllegalArgumentException ex) {
+            throw new DonneesInvalidesException(Objects.requireNonNullElse(ex.getMessage(), "Commentaire invalide."));
+        }
+    }
+
+    /**
+     * Conserve un commentaire historique trop long lorsqu'une mise a jour ne le change
+     * pas : une modification de montant ne doit pas perdre ni reecrire cette valeur.
+     * Toute nouvelle valeur reste soumise a la limite d'ecriture.
+     */
+    private static @Nullable String commentaireEnregistre(
+            @Nullable String commentaire, @Nullable ElementPaie existant) {
+        if (existant != null
+                && CommentaireElement.estTropLong(existant.commentaire())
+                && Objects.equals(commentaire, existant.commentaire())) {
+            return existant.commentaire();
+        }
+        return commentaireValide(commentaire);
     }
 
     private static String libelleStatut(StatutPeriode statut) {

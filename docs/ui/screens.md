@@ -256,8 +256,13 @@ et Avances sont les seules cellules editables : une cellule vide cree la ligne a
 enregistrement, une valeur nulle ou vide la supprime, et le bouton « Enregistrer la
 saisie » (ou Ctrl+S) envoie tout le lot dans une transaction. Aucune modification n'est
 ecrite avant cet enregistrement ni pendant la frappe. Le detail d'une ligne ouvre une
-modale en lecture seule avec le commentaire (non conserve dans cette version) et
-l'historique d'audit ; il ne reprend jamais les champs de la grille. Le bouton
+modale avec le resume, un commentaire editable pour chaque ligne persistee et
+l'historique d'audit ; il ne reprend jamais les champs de la grille. Le commentaire
+accepte une valeur vide (normalisee a `null`), affiche une erreur inline au-dela de 500
+caracteres et passe en lecture seule sur une periode figee. Un commentaire historique
+plus long que 500 caracteres reste affiche en entier avec un avertissement explicite :
+il n'est jamais tronque et son enregistrement est bloque tant qu'il n'a pas ete
+raccourci. Une ligne encore en attente n'expose pas de commentaire editable. Le bouton
 « Details » et la modale suivent l'etat visible du lot : creations et modifications
 en attente incluses, suppressions en attente exclues, lignes persistees inchangees
 conservees. L'historique ne porte que sur les lignes persistees ; une ligne encore
@@ -293,9 +298,9 @@ rechargee avant la fin du lot. La garde expose aussi un etat occupe : F5, naviga
 changement de periode, deconnexion et fermeture de fenetre sont bloques par un message
 « Enregistrement en cours » tant que le lot n'est pas termine. Hors enregistrement, ces
 actions demandent « Quitter sans enregistrer » si des modifications sont en attente ;
-« Rester sur la saisie » conserve les valeurs. Le champ `element_paie.commentaire`
-reste une limite documentee : sa persistance fera l'objet d'une issue dediee, et
-aucune modale editable factice n'est affichee.
+« Rester sur la saisie » conserve les valeurs. Le commentaire est enregistre par
+`ElementPaieService.modifierCommentaire`, une mutation auditee sans recopier son texte ;
+il est relu avec la ligne et affiche dans la modale, sans champ fictif.
 
 **Donnees de demonstration** : la fixture s'arrete en novembre 2026 `CALCULEE`, donc
 l'ecran est en lecture seule sur cette periode. Pour saisir des elements en mode demo,
