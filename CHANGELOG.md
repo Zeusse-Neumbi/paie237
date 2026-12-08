@@ -6,8 +6,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-08
-
 ### Added
 
 - Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
@@ -19,6 +17,11 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   revocation de session pendant un calcul et la recuperation des anciens comptes par
   defaut. Reference : `docs/securite-roles-audit.md` ; recette :
   `docs/recipes/administrer-la-securite.md`.
+
+## [0.3.0] - 2026-12-08
+
+### Added
+
 - Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
   demo, avec trois employes et contrats, primes multiples, absence, avance, controles
   avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
