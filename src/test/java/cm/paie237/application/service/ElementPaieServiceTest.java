@@ -553,6 +553,45 @@ class ElementPaieServiceTest {
     }
 
     @Test
+    void conserveUnCommentaireHistoriqueTropLongSansLePerdreALaMiseAJour() {
+        ElementPaieDto cree = service.creer(saisie(null, "PRIME", "50000", "Note"), sessionComptable);
+        long id = cree.id();
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE element_paie SET commentaire = ? WHERE id = ?")) {
+                statement.setString(1, historique);
+                statement.setLong(2, id);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+
+        assertThat(service.lister(periodeId, sessionAdmin))
+                .singleElement()
+                .satisfies(element -> assertThat(element.commentaire()).isEqualTo(historique));
+
+        ElementPaieDto modifie = service.modifier(id, saisie(id, "PRIME", "60000", historique), sessionComptable);
+
+        assertThat(modifie.montant()).isEqualByComparingTo("60000");
+        assertThat(elements.findById(id)).hasValueSatisfying(element -> {
+            assertThat(element.commentaire()).isEqualTo(historique);
+            assertThat(element.montant()).isEqualByComparingTo("60000");
+        });
+
+        assertThatThrownBy(() -> service.modifierCommentaire(
+                        id, "b".repeat(CommentaireElement.LONGUEUR_MAX + 1), sessionComptable))
+                .isInstanceOf(DonneesInvalidesException.class);
+        assertThat(elements.findById(id))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isEqualTo(historique));
+
+        assertThat(service.modifierCommentaire(id, null, sessionComptable).commentaire())
+                .isNull();
+        assertThat(elements.findById(id))
+                .hasValueSatisfying(element -> assertThat(element.commentaire()).isNull());
+    }
+
+    @Test
     void auditeUneSeuleFoisParMutationSansRecopierLeCommentaire() {
         String commentaireInitial = "secret-token-creation";
         ElementPaieDto cree = service.creer(saisie(null, "PRIME", "50000", commentaireInitial), sessionComptable);

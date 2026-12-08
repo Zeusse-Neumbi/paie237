@@ -259,8 +259,10 @@ ecrite avant cet enregistrement ni pendant la frappe. Le detail d'une ligne ouvr
 modale avec le resume, un commentaire editable pour chaque ligne persistee et
 l'historique d'audit ; il ne reprend jamais les champs de la grille. Le commentaire
 accepte une valeur vide (normalisee a `null`), affiche une erreur inline au-dela de 500
-caracteres et passe en lecture seule sur une periode figee. Une ligne encore en attente
-n'expose pas de commentaire editable. Le bouton
+caracteres et passe en lecture seule sur une periode figee. Un commentaire historique
+plus long que 500 caracteres reste affiche en entier avec un avertissement explicite :
+il n'est jamais tronque et son enregistrement est bloque tant qu'il n'a pas ete
+raccourci. Une ligne encore en attente n'expose pas de commentaire editable. Le bouton
 « Details » et la modale suivent l'etat visible du lot : creations et modifications
 en attente incluses, suppressions en attente exclues, lignes persistees inchangees
 conservees. L'historique ne porte que sur les lignes persistees ; une ligne encore

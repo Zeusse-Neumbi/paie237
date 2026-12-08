@@ -91,11 +91,13 @@ periode cible.
   concernee, ou `1` si aucune ligne n'existe. L'interface ne fournit jamais ce numero.
 - Le commentaire libre est facultatif et persiste dans `element_paie.commentaire`. Le
   domaine et le service le normalisent (espaces de bord retires, valeur vide ou blanche
-  convertie en `null`) et refusent un depassement de 500 caracteres avec un message
-  explicite. `modifierCommentaire` ne change que ce champ ; le resume d'audit
-  `avant`/`apres` exclut toujours le texte du commentaire. Les lectures le transportent
-  dans `ElementPaieDto` et l'interface l'affiche ou l'edite ligne par ligne dans la
-  modale de detail.
+  convertie en `null`) et refusent un depassement de 500 caracteres a l'ecriture avec un
+  message explicite. Une valeur historique plus longue reste lisible telle quelle : elle
+  n'est ni tronquee ni perdue par une mise a jour de montant, et l'interface la signale
+  en attendant qu'elle soit raccourcie. `modifierCommentaire` ne change que ce champ ; le
+  resume d'audit `avant`/`apres` exclut toujours le texte du commentaire. Les lectures le
+  transportent dans `ElementPaieDto` et l'interface l'affiche ou l'edite ligne par ligne
+  dans la modale de detail.
 - Les creations, modifications et suppressions sont transactionnelles et produisent
   exactement une entree d'audit `CREATION_ELEMENT_PAIE`, `MODIFICATION_ELEMENT_PAIE` ou
   `SUPPRESSION_ELEMENT_PAIE`. Un enregistrement en lot est atomique : un echec annule

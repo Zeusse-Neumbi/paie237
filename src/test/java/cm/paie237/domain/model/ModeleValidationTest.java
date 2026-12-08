@@ -585,7 +585,16 @@ class ModeleValidationTest {
         assertThat(sans.avecCommentaire("a".repeat(CommentaireElement.LONGUEUR_MAX))
                         .commentaire())
                 .hasSize(CommentaireElement.LONGUEUR_MAX);
-        assertThatThrownBy(() -> sans.avecCommentaire("a".repeat(CommentaireElement.LONGUEUR_MAX + 1)))
+
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+        assertThat(sans.avecCommentaire(historique).commentaire()).isEqualTo(historique);
+        assertThat(CommentaireElement.normaliserLecture("  " + historique + "  "))
+                .isEqualTo(historique);
+        assertThat(CommentaireElement.normaliserLecture("   ")).isNull();
+        assertThat(CommentaireElement.longueur("  " + historique + "  "))
+                .isEqualTo(CommentaireElement.LONGUEUR_MAX + 1);
+        assertThat(CommentaireElement.estTropLong(historique)).isTrue();
+        assertThatThrownBy(() -> CommentaireElement.normaliser(historique))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(String.valueOf(CommentaireElement.LONGUEUR_MAX));
         assertThat(sans.avecCommentaire("Note").avecId(7L).commentaire()).isEqualTo("Note");

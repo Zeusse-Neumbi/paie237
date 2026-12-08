@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.CommentaireElement;
 import cm.paie237.domain.model.ElementPaie;
 import cm.paie237.domain.model.Rubrique;
 import cm.paie237.domain.model.StatutPeriode;
@@ -125,6 +126,26 @@ class JdbcElementPaieRepositoryTest {
 
         assertThat(repository.findById(id))
                 .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isNull());
+    }
+
+    @Test
+    void relitUnCommentaireHistoriqueTropLongSansException() {
+        long periodeId = creerPeriode(2027, 2, StatutPeriode.BROUILLON);
+        long id = idDe(repository.save(element(null, periodeId, 1, "15000")));
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 1);
+
+        database.enTransaction(connection -> {
+            try (PreparedStatement statement =
+                    connection.prepareStatement("UPDATE element_paie SET commentaire = ? WHERE id = ?")) {
+                statement.setString(1, historique);
+                statement.setLong(2, id);
+                statement.executeUpdate();
+            }
+            return Boolean.TRUE;
+        });
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo(historique));
     }
 
     @ParameterizedTest

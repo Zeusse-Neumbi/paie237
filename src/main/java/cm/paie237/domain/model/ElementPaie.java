@@ -36,7 +36,7 @@ public record ElementPaie(
         if (taux != null && taux.signum() < 0) {
             throw new IllegalArgumentException("Le taux doit etre positif ou nul.");
         }
-        commentaire = CommentaireElement.normaliser(commentaire);
+        commentaire = CommentaireElement.normaliserLecture(commentaire);
     }
 
     /** Cree un element sans commentaire. */

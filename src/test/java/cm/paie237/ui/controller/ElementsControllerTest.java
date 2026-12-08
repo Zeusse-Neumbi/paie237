@@ -182,7 +182,7 @@ class ElementsControllerTest {
 
         assertThat(saisie.texte()).isEqualTo("  Note interne  ");
         assertThat(saisie.valeur()).isEqualTo("Note interne");
-        assertThat(saisie.longueur()).isEqualTo(16);
+        assertThat(saisie.longueur()).isEqualTo(12);
         assertThat(saisie.erreur()).isNull();
         assertThat(saisie.estModifie()).isTrue();
         assertThat(saisie.enregistrable()).isTrue();
@@ -209,14 +209,34 @@ class ElementsControllerTest {
     void refuseUnCommentaireQuiDepasseLaLongueurMaximale() {
         ElementsController.CommentaireSaisie saisie = new ElementsController.CommentaireSaisie(null, false);
 
-        saisie.modifier("a".repeat(CommentaireElement.LONGUEUR_MAX));
+        saisie.modifier(" " + "a".repeat(CommentaireElement.LONGUEUR_MAX) + "  ");
+        assertThat(saisie.longueur()).isEqualTo(CommentaireElement.LONGUEUR_MAX);
         assertThat(saisie.erreur()).isNull();
         assertThat(saisie.enregistrable()).isTrue();
 
         saisie.modifier("a".repeat(CommentaireElement.LONGUEUR_MAX + 1));
+        assertThat(saisie.longueur()).isEqualTo(CommentaireElement.LONGUEUR_MAX + 1);
         assertThat(saisie.erreur()).isEqualTo(CommentaireElement.MESSAGE_TROP_LONG);
         assertThat(saisie.valeur()).isNull();
         assertThat(saisie.enregistrable()).isFalse();
+    }
+
+    @Test
+    void unCommentaireHistoriqueTropLongEstAfficheEtSignaleSansException() {
+        String historique = "a".repeat(CommentaireElement.LONGUEUR_MAX + 12);
+
+        ElementsController.CommentaireSaisie saisie = new ElementsController.CommentaireSaisie(historique, false);
+
+        assertThat(saisie.texte()).isEqualTo(historique);
+        assertThat(saisie.longueur()).isEqualTo(CommentaireElement.LONGUEUR_MAX + 12);
+        assertThat(saisie.erreur()).contains("historique").contains("512");
+        assertThat(saisie.valeur()).isNull();
+        assertThat(saisie.enregistrable()).isFalse();
+
+        saisie.modifier("a".repeat(CommentaireElement.LONGUEUR_MAX));
+
+        assertThat(saisie.erreur()).isNull();
+        assertThat(saisie.enregistrable()).isTrue();
     }
 
     @Test

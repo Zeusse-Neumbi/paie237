@@ -306,7 +306,7 @@ public final class ElementPaieService {
                 exigerPositifOuNul(saisie.quantite(), "La quantite"),
                 saisie.taux() == null ? null : exigerPositifOuNul(saisie.taux(), "Le taux"),
                 arrondir(saisie.montant(), "Le montant"),
-                commentaireValide(saisie.commentaire()));
+                commentaireEnregistre(saisie.commentaire(), existant));
         validerLot(existants, candidat);
 
         ElementPaie enregistre = elementRepository.save(candidat);
@@ -480,6 +480,21 @@ public final class ElementPaieService {
         } catch (IllegalArgumentException ex) {
             throw new DonneesInvalidesException(Objects.requireNonNullElse(ex.getMessage(), "Commentaire invalide."));
         }
+    }
+
+    /**
+     * Conserve un commentaire historique trop long lorsqu'une mise a jour ne le change
+     * pas : une modification de montant ne doit pas perdre ni reecrire cette valeur.
+     * Toute nouvelle valeur reste soumise a la limite d'ecriture.
+     */
+    private static @Nullable String commentaireEnregistre(
+            @Nullable String commentaire, @Nullable ElementPaie existant) {
+        if (existant != null
+                && CommentaireElement.estTropLong(existant.commentaire())
+                && Objects.equals(commentaire, existant.commentaire())) {
+            return existant.commentaire();
+        }
+        return commentaireValide(commentaire);
     }
 
     private static String libelleStatut(StatutPeriode statut) {

@@ -1200,6 +1200,12 @@ public final class ElementsController implements GardeModifications {
             aide.getStyleClass().add("field-help");
             aide.setWrapText(true);
             bloc.getChildren().addAll(titre, valeur, aide);
+            if (saisie.erreur() != null) {
+                Label avertissement = new Label(saisie.erreur());
+                avertissement.getStyleClass().add("field-error-message");
+                avertissement.setWrapText(true);
+                bloc.getChildren().add(avertissement);
+            }
             return;
         }
 
@@ -1210,6 +1216,7 @@ public final class ElementsController implements GardeModifications {
         zone.setAccessibleText("Commentaire de la ligne " + detail.ligneNo());
         FormField champ = new FormField("Commentaire de la ligne " + detail.ligneNo(), zone);
         champ.setAide("Facultatif · " + CommentaireElement.LONGUEUR_MAX + " caractères maximum.");
+        champ.setErreur(saisie.erreur());
 
         Label compteur = new Label(compteurCommentaire(saisie));
         compteur.getStyleClass().add("field-help");
@@ -1411,8 +1418,11 @@ public final class ElementsController implements GardeModifications {
 
         CommentaireSaisie(@Nullable String initial, boolean lectureSeule) {
             this.lectureSeule = lectureSeule;
-            this.initial = CommentaireElement.normaliser(initial);
+            this.initial = CommentaireElement.normaliserLecture(initial);
             this.texte = this.initial;
+            if (CommentaireElement.estTropLong(this.initial)) {
+                this.erreur = CommentaireElement.messageHistoriqueTropLong(this.initial);
+            }
         }
 
         boolean lectureSeule() {
@@ -1425,7 +1435,7 @@ public final class ElementsController implements GardeModifications {
         }
 
         int longueur() {
-            return texte == null ? 0 : texte.length();
+            return CommentaireElement.longueur(texte);
         }
 
         @Nullable
@@ -1439,14 +1449,12 @@ public final class ElementsController implements GardeModifications {
             }
             String valeur = Objects.requireNonNullElse(nouveau, "");
             texte = valeur;
-            erreur = valeur.strip().length() > CommentaireElement.LONGUEUR_MAX
-                    ? CommentaireElement.MESSAGE_TROP_LONG
-                    : null;
+            erreur = CommentaireElement.estTropLong(valeur) ? CommentaireElement.MESSAGE_TROP_LONG : null;
         }
 
         @Nullable
         String valeur() {
-            return erreur == null ? CommentaireElement.normaliser(texte) : null;
+            return erreur == null ? CommentaireElement.normaliserLecture(texte) : null;
         }
 
         boolean estModifie() {
