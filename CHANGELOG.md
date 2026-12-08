@@ -36,6 +36,13 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
   d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
   (#42).
+- Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le
+  contenu PDF (salarie, periode, lignes, accents, net 267 269, cout 346 350), le contenu
+  Excel (feuille, entetes, lignes, totaux), les noms `PAIE-YYYYMM-MATRICULE.pdf` et
+  `etat-paies-YYYY-MM.xlsx`, la correction d'extension, le nettoyage des `.part` et
+  l'absence de traversee de chemin. Les tests pre-existants `AtelierDocumentsTest`
+  couvrent l'annulation du selecteur et le remplacement atomique d'un fichier existant.
+  Recette `docs/recipes/documents-paie.md` ajoutee.
 
 ### Changed
 
