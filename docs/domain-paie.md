@@ -76,6 +76,43 @@ refuse toute insertion, mise a jour ou suppression d'element lorsque la periode
 concernee n'est pas en `BROUILLON` ; une mise a jour verifie la periode d'origine et la
 periode cible.
 
+**Gestion applicative des elements (`ElementPaieService`)**
+
+- Toute lecture ou mutation revalide la session. Une session expiree, un compte
+  desactive, un role change ou un mot de passe reinitialise est refuse et audite.
+- Le statut de la periode est relu en base dans la transaction de mutation : une periode
+  qui n'est plus en `BROUILLON` est refusee, meme si l'ecran affichait un etat editable.
+  `periode(...)` expose cet etat frais a l'interface.
+- Avant insertion, le lot projete (lignes existantes de l'employe et de la periode plus
+  la ligne candidate) est valide par `ValidateurElementsPaie`. Une rubrique non multiple
+  deja saisie est donc refusee avant toute ecriture, et une mise a jour remplace la ligne
+  existante dans le lot au lieu d'en creer une seconde.
+- `ligneNo` est calcule de maniere deterministe : `max(ligneNo) + 1` pour la rubrique
+  concernee, ou `1` si aucune ligne n'existe. L'interface ne fournit jamais ce numero.
+- Les creations, modifications et suppressions sont transactionnelles et produisent
+  exactement une entree d'audit `CREATION_ELEMENT_PAIE`, `MODIFICATION_ELEMENT_PAIE` ou
+  `SUPPRESSION_ELEMENT_PAIE`. Un enregistrement en lot est atomique : un echec annule
+  toutes les mutations et leurs entrees d'audit.
+- `lister` retourne toutes les lignes d'une periode. `totaux` agrege les primes (gains
+  hors salaire de base et hors heures supplementaires), les heures supplementaires, les
+  jours d'absence et les avances **sur le perimetre calculable** : employes actifs non
+  archives et rubriques actives, comme `PaieService` et `CalculateurBrut`. Les elements
+  d'un employe suspendu, archive ou d'une rubrique inactive restent consultables mais ne
+  sont pas comptes dans les totaux. `rubriques` retourne le referentiel actif. Aucun
+  taux ni total n'est code dans le service ou dans l'interface.
+- L'interface applique un format strict : un montant FCFA accepte des chiffres et des
+  espaces de milliers, une quantite de jours accepte en plus une virgule decimale
+  (1 ou 2 chiffres). Une saisie ambigue (`1.2.3`, `12,34,56`, `50.000`) est signalee
+  dans la cellule et bloque l'enregistrement ; elle n'est jamais convertie ni traitee
+  comme une suppression. Seul un champ vide (ou la valeur zero) supprime la ligne.
+  Une cellule dont la rubrique est inactive est verrouillee et ne produit aucun delta
+  d'apercu ; les totaux restent ceux du perimetre calculable.
+- Pendant l'enregistrement, les cellules sont en lecture seule ; l'ecran ne recharge
+  pas la grille tant que le lot n'est pas termine. F5, navigation, changement de
+  periode, deconnexion et fermeture de fenetre sont bloques tant que le lot est en
+  cours. Hors enregistrement, une action qui abandonnerait des modifications demande
+  une confirmation explicite ; l'annulation conserve les valeurs en attente.
+
 ## 3. Regles d'arrondi
 
 - Montants monetaires : `BigDecimal`, arrondi au franc avec `RoundingMode.HALF_UP`.
@@ -221,6 +258,17 @@ Regles associees :
   `BROUILLON -> VALIDEE`, `VALIDEE -> BROUILLON` et toute sortie de `CLOTUREE`.
 - Un `COMPTABLE` peut calculer, recalculer et remettre en brouillon ; seul un `ADMIN`
   peut valider ou cloturer (`AccesRefuseException`).
+- Un calcul est bloque si un employe actif n'a pas de contrat en vigueur a la date de
+  fin de periode, si aucun employe n'est actif, si le referentiel de paie est
+  indisponible ou si des elements sont refuses par `ValidateurElementsPaie`. Les
+  alertes administratives (CNPS manquant, fin de contrat proche, salaire sous le SMIG
+  configure) ne bloquent pas le calcul. Le SMIG est facultatif : il est lu dans
+  `parametre_app` sous la cle `SMIG_MENSUEL` (FCFA) et n'ajoute un avertissement que si
+  la cle existe.
+- La validation exige une periode `CALCULEE`, un administrateur actif revalide en base,
+  aucun blocage et toutes les variances significatives marquees revues. Le recu affiche
+  le brut, les retenues, le net, le cout employeur, l'effectif, la date de paiement
+  (fin de periode) et le cutoff (cinq jours avant la fin).
 - Chaque transition reussie ecrit exactement une entree `CHANGEMENT_STATUT_PERIODE`
   dans `journal_audit`, avec le statut avant, le statut apres et l'utilisateur.
 - Le calcul passe par le meme chemin de cycle de vie : `PaieService` demande la

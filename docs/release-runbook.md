@@ -31,8 +31,10 @@ git pull --ff-only
 ./scripts/tag-release.sh v0.2.0
 ```
 
-Le tag pousse declenche `.github/workflows/release.yml`. Un declenchement manuel
-(`workflow_dispatch`) construit les artefacts sans publier de release.
+Le tag pousse declenche `.github/workflows/release.yml` et publie la release. Un
+declenchement manuel (`workflow_dispatch`) sans entree construit les artefacts depuis le
+ref choisi sans publier. Avec l'entree `release_tag`, il reconstruit ce tag existant et
+publie la release sans creer ni deplacer de tag (voir section 7).
 
 ## 3. Surveiller le workflow
 
@@ -43,11 +45,26 @@ gh run watch <run-id>
 
 Jobs attendus :
 
-1. `Paquet (ubuntu-latest)` : DEB + image applicative, puis smoke du lanceur.
-2. `Paquet (windows-latest)` : MSI + image applicative, puis smoke du lanceur.
-3. `Paquet (macos-latest)` : DMG + image applicative, puis smoke du lanceur.
-4. `Checksums et manifeste de mise a jour` : `SHA256SUMS` + `mise-a-jour.properties`.
-5. `Publier la release` : attache les six archives, les checksums et le manifeste.
+1. `Preparer la release` : determine le tag a construire et si la release doit etre
+   publiee (push de tag ou `release_tag`).
+2. `Paquet (ubuntu-latest)` : DEB + image applicative, puis smoke du lanceur.
+3. `Paquet (windows-latest)` : MSI + image applicative, puis smoke du lanceur.
+4. `Paquet (macos-latest)` : DMG + image applicative, puis smoke du lanceur.
+5. `Checksums et manifeste de mise a jour` : `SHA256SUMS` (six archives) et
+   `mise-a-jour.properties`.
+6. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
+   complete les notes generees avec le resume et les limitations connues (artefacts non
+   signes, #61/#55, packaging Windows/macOS valide en CI, mise a jour manuelle) via
+   `./scripts/complete-release-notes.sh "$RELEASE_TAG"`, ou `RELEASE_TAG` est le tag
+   selectionne par le job `prepare`. Le script lit `.github/release-limitations.md`,
+   utilise `GH_REPO`/`GITHUB_REPOSITORY` (ou le depot du checkout) et est idempotent :
+   si `### Limitations connues` est deja present, il ne modifie rien. Si l'etape echoue
+   apres la creation de la release, la rejouer depuis un checkout pour restaurer les
+   limitations :
+
+   ```bash
+   GH_REPO=Zeusse-Neumbi/paie237 ./scripts/complete-release-notes.sh v0.2.0
+   ```
 
 Le smoke echoue si le lanceur ne cree pas le schema attendu (`user_version`, tables du
 noyau, integrite SQLite). Il ne teste ni connexion, ni paie, ni installation MSI/DMG.
@@ -57,6 +74,13 @@ Le resume de chaque job `Paquet` indique explicitement `signes` ou `non signes`.
 jamais supposer qu'un artefact est signe sans lire ce resume.
 
 ## 4. Verifier les artefacts
+
+Verifier que les notes publiees contiennent le resume et la section
+« Limitations connues » :
+
+```bash
+gh release view v0.2.0 --json body --jq .body
+```
 
 Depuis la GitHub Release :
 
@@ -170,15 +194,60 @@ Controles :
 `A_JOUR`, `DISPONIBLE` ou `INDISPONIBLE`. Il ne telecharge ni n'installe rien. L'ecran
 « A propos » et l'ouverture du navigateur restent a livrer.
 
-## 7. Echec et rollback
+## 7. Echec et reprise
 
-- Un job en echec ne publie pas la release : corriger, puis relancer le workflow
-  (`gh run rerun <run-id>`) ou repousser un nouveau tag de correctif.
+- Un job en echec ne publie pas la release : corriger, puis utiliser la reprise
+  ci-dessous (`release_tag`) ou repousser un nouveau tag de correctif. `gh run rerun`
+  rejoue la definition d'origine : il ne corrige pas un workflow deja pousse.
 - Ne jamais supprimer ni deplacer un tag publie.
 - En cas de regression apres publication, livrer `X.Y.Z+1` et documenter l'incident
   dans `CHANGELOG.md`.
 - Ne jamais remplacer un artefact publie a la main : les checksums et attestations
   deviendraient faux.
+
+### Reprendre un tag existant
+
+Quand le workflow a echoue apres la construction des paquets (manifeste, checksums ou
+publication), corriger `release.yml` sur `main`, merger la PR, puis rejouer le workflow
+corrige en visant le tag deja pousse :
+
+```bash
+gh workflow run release.yml --ref main -f release_tag=v0.2.1
+```
+
+- `--ref main` selectionne la version corrigee du workflow ; sans cela, GitHub rejoue
+  l'ancienne definition portee par le tag.
+- `release_tag` doit etre un tag existant au format `vX.Y.Z`. Chaque job fait un
+  checkout de ce tag (`ref: ${{ inputs.release_tag || github.ref }}`) : le contenu
+  construit est celui du tag, et le tag lui-meme n'est ni cree ni deplace.
+- Sans `release_tag`, un dispatch depuis `main` construit les artefacts mais ne cree
+  aucune release.
+
+Surveiller et verifier :
+
+```bash
+gh run list --workflow release.yml --limit 1
+gh run watch <run-id>
+
+gh release view v0.2.1 --json tagName,assets \
+  --jq '{tag: .tagName, assets: [.assets[].name]}'
+gh release download v0.2.1 --dir paie237-v0.2.1
+cd paie237-v0.2.1
+test "$(wc -l < SHA256SUMS)" -eq 6
+sha256sum -c SHA256SUMS
+grep -c '^asset\..*\.url=' mise-a-jour.properties      # 6
+grep -c '^asset\..*\.sha256=' mise-a-jour.properties   # 6
+gh release view v0.2.1 --json body --jq .body | grep -F '### Limitations connues'
+gh attestation verify paie237-linux-app.tar.gz --repo Zeusse-Neumbi/paie237
+gh attestation verify mise-a-jour.properties --repo Zeusse-Neumbi/paie237
+```
+
+Attendu : six archives (`paie237-linux.deb`, `paie237-linux-app.tar.gz`,
+`paie237-windows.msi`, `paie237-windows-app.zip`, `paie237-macos.dmg`,
+`paie237-macos-app.tar.gz`), un `SHA256SUMS` de six lignes, un manifeste avec six URL
+et six SHA256, et des notes contenant les limitations. En cas d'echec avant publication,
+relancer la meme commande de reprise ; elle reste sure tant que le tag n'est pas deplace.
+Ne jamais supprimer, recreer, forcer ou repousser un tag publie.
 
 ## 8. Limites connues
 
@@ -204,8 +273,8 @@ Controles :
 
 - [ ] Tag `vX.Y.Z` pousse depuis `main`.
 - [ ] Tous les jobs attendus sont verts.
-- [ ] `SHA256SUMS` verifie.
-- [ ] `mise-a-jour.properties` present et coherent.
+- [ ] `SHA256SUMS` verifie (six archives).
+- [ ] `mise-a-jour.properties` present et coherent (six URL et six SHA256).
 - [ ] Resume de signature lu et rapporte tel quel.
 - [ ] Installateur installe sur au moins un systeme de chaque famille disponible.
 - [ ] `CHANGELOG.md` et issue de release mis a jour.

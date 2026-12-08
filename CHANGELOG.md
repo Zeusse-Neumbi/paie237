@@ -8,6 +8,75 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Ecran de saisie des elements de paie (#28) : grille inline sur les employes non
+  archives avec recherche, filtres service/saisie et badge suspendu, totaux et
+  avertissements calcules, compteur et etats chargement/vide/erreur. `ElementPaieService`
+  revalide la session, enregistre un lot atomique avec une entree d'audit par mutation,
+  numerote les lignes par rubrique et valide le lot projete avec
+  `ValidateurElementsPaie` avant insertion. Une periode figee est relue en base a
+  l'ouverture et avant enregistrement puis affichee en lecture seule. La modale est
+  limitee au detail, au commentaire non disponible et a l'historique d'audit.
+- Calcul, etat des paies et validation (#62) : stepper Preparation/Calcul/Validation,
+  controles avant calcul avec blocages et avertissements exacts, calcul JavaFX dans un
+  `Task` avec progression par bulletin et annulation cooperative, resultat, recu
+  d'approbation (brut, retenues, net, cout employeur, effectif, date de paiement,
+  cutoff), variance triee contre la periode precedente et marquage revu. Validation
+  reservee aux administrateurs actifs revalides, refusee si une variance reste non revue,
+  puis lecture seule sans reouverture. `ControlePaieService` et `EtatPaieService`
+  transportent les DTO ; `PaieService` bloque desormais un employe actif sans contrat et
+  expose une progression sans dependance JavaFX. L'export reste un placeholder explicite
+  en attendant #32 ; les vues `calcul.fxml` et `etat.fxml` couvrent les etats vide,
+  chargement, erreur, non calcule, calcule, valide et cloture.
+- Ecran Fiches de paie / documents (#32) : liste les bulletins PDF et l'etat des paies
+  Excel de la periode, affiche un apercu honnete de la premiere page PDF ou des
+  premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
+  le document dans l'application associee. Le telechargement et l'apercu revalident la
+  session ; chaque generation reste auditee par les services documentaires.
+
+### Fixed
+
+- Etat des paies : le total des retenues d'une ligne utilise `Bulletin.totalRetenues()` et
+  ne recompte plus la CFC deja incluse dans les cotisations salariales ; la ligne de
+  reference 300 000 affiche 32 731 FCFA et la somme des lignes egale la barre de totaux.
+- Recu de validation : apres validation ou cloture, le recu recharge depuis le journal
+  d'audit reste marque valide avec `validePar` et `valideLe`, au lieu d'afficher
+  « A VALIDER ».
+- Calcul : le nombre de colonnes KPI est derive de la largeur courante avec un seul
+  listener ; un recalcul force le remplacement des cartes meme a largeur et colonnes
+  identiques. Le stepper met en evidence l'etape Calcul pendant l'execution.
+- Recu de validation : sans trace d'audit complete, le libelle affiche un fallback
+  explicite au lieu de « Validé par — le — » ; un recu valide affiche toujours zero
+  variance a examiner, meme si les revues en memoire ont disparu au redemarrage.
+- Etat des paies : la revue des variances est desactivee en lecture seule et la modale
+  distingue validation (`VALIDEE`) et cloture (`CLOTUREE`).
+- Harnais de captures : compilation `clean test-compile` avant capture, apres un echec
+  d'audit du bandeau de succes du a un `target` incremental obsolete ; aucune
+  modification de l'ecran Employes n'etait necessaire.
+- Saisie des elements de paie : format FCFA strict et cellules en erreur bloquees,
+  compteur incluant les lignes hors grille et excluant les suppressions en attente,
+  totaux au perimetre calculable (employes actifs, rubriques actives) avec cellules
+  inactives verrouillees, edition verrouillee pendant l'enregistrement, garde de
+  navigation pour F5, changements de periode, deconnexion et fermeture de fenetre.
+  Le bouton et la modale Details suivent le lot visible : creations et modifications
+  en attente incluses, suppressions en attente exclues.
+- Publication des releases : les six archives (trois installateurs et trois images
+  applicatives) sont televersees, attestees et couvertes par `SHA256SUMS`; une reprise
+  `workflow_dispatch` avec `release_tag` reconstruit et publie un tag existant sans le
+  deplacer (#107).
+
+## [0.2.1] - 2026-12-07
+
+### Fixed
+
+- Fermeture de la connexion SQLite quand la configuration echoue apres l'ouverture
+  (`PRAGMA` invalide, fichier non-SQLite) : sous Windows, le fichier restait verrouille
+  et faisait echouer le nettoyage des bases temporaires, le gate `package` et la release
+  (#101).
+
+## [0.2.0] - 2026-12-07
+
+### Added
+
 - Fondation agent-ready : `AGENTS.md`, glossaire paie, recettes, ADR, guide de contribution.
 - Maven Wrapper 3.9.16 et configuration Error Prone.
 - Gates executables : compilation stricte, Spotless, ArchUnit, JaCoCo, Forbidden APIs,
@@ -104,8 +173,8 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Harnais de captures UI reproductible : `SnapshotApp` et `scripts/ui-snapshots.sh`
   chargent les vrais ecrans et controleurs sur une base de demonstration, forcent
   1440x1024 et 1280x800, produisent planches contact, diffs ImageMagick et audits
-  contraste/clavier (E7.6, #61). Les cinq routes non livrees sont capturees comme
-  placeholders et documentees (#28, #62, #32, #63).
+  contraste/clavier (E7.6, #61). Les routes non livrees sont capturees comme
+  placeholders et documentees (#28, #32, #63).
 - Scenario d'integration employe + contrat (#24) : creation avec CDI, modification de la
   fiche, changement de contrat avec cloture la veille et historique ordonne, calcul de
   deux periodes brouillon encadrant le changement (T7 preserve : 300 000 -> net 267 269,
