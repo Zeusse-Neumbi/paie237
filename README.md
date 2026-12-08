@@ -1,8 +1,10 @@
 # PAIE 237
 
 Application desktop de gestion de la paie camerounaise, ecrite en Java 21 avec JavaFX.
-Ce depot est le **squelette d'implementation** du projet concu dans le rapport
-`Rapport_Conception_PAIE_237.pdf` (groupe 888, cours Ingenierie et Conception Logicielle).
+Ce depot livre l'application **1.0** issue du projet concu dans le rapport
+`Rapport_Conception_PAIE_237.pdf` (groupe 888, cours Ingenierie et Conception Logicielle) :
+paie, employes et contrats, documents, parametres, sauvegarde/restauration, comptes et
+audit cote services, installateurs natifs et documentation d'exploitation.
 
 > Les documents de conception (rapport LaTeX, PDF et diagrammes PlantUML) restent dans le
 > dossier parent `Projet ICL/`. Ce depot ne contient que le code de l'application.

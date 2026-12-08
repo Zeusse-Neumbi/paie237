@@ -140,9 +140,10 @@ Rendre l'application exploitable en production sur Linux, Windows et macOS.
 | E5.4 docs: manuel utilisateur, exploitation et release 1.0 | [#42](https://github.com/Zeusse-Neumbi/paie237/issues/42) | Docs | P0 | M | E5.1, E5.2, E5.3 | `format`, `version` |
 
 E5.1 a E5.3 sont livrees et fermees. E5.4 (#42) est livree par la PR documentaire
-`docs/42-manuel-exploitation-release-1.0` : manuel, exploitation, checklist Go/No-Go,
-runbook de release, README, CHANGELOG et ce planning. L'epic #18 reste ouvert jusqu'au
-tag `v1.0.0` et a la verification des six archives ; la release est pilotee par #125.
+`docs/42-manuel-exploitation-release-1.0`, **a merger** : manuel, exploitation, checklist
+Go/No-Go, runbook de release, README, CHANGELOG et ce planning. L'epic #18 reste ouvert
+jusqu'au tag `v1.0.0` et a la verification des huit assets ; la release est pilotee par
+#125.
 
 ## E7 - Design system et refonte UI/UX
 

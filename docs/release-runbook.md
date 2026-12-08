@@ -192,7 +192,14 @@ curl -fsSL https://github.com/Zeusse-Neumbi/paie237/releases/latest/download/mis
 
 Controles :
 
-- `version` et `tag` correspondent a la release ;
+- `version=1.0.0` et `tag=v1.0.0` ;
+- exactement six URL et six SHA256 :
+
+```bash
+test "$(grep -c '^asset\..*\.url=' mise-a-jour.properties)" -eq 6
+test "$(grep -c '^asset\..*\.sha256=' mise-a-jour.properties)" -eq 6
+```
+
 - chaque `asset.*.url` repond en HTTPS ;
 - chaque `asset.*.sha256` correspond au fichier telecharge ;
 - `release.url` ouvre la bonne page.

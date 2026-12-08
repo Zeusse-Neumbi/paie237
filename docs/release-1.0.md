@@ -6,10 +6,11 @@ signature optionnelle) est dans [`release-runbook.md`](release-runbook.md).
 
 > **Etat au 2026-12-08.** Le perimetre fonctionnel est livre depuis la v0.5.0 (#63, #61,
 > #86, #35) et la documentation 1.0 est finalisee par la PR `docs/42-manuel-exploitation-release-1.0`
-> (#42). La version **1.0.0 n'est pas encore publiee** : le tag `v1.0.0` sera cree apres la
-> PR de release `release/v1.0.0` (#125) et l'execution des verifications de la section 10.
-> Aucune installation sur VM propre Windows ou macOS n'est revendiquee par cette
-> documentation ; voir la limite CI-only de la section 7.2.
+> (#42). La version **1.0.0 n'est pas encore publiee**. Le tag `v1.0.0` sera cree apres le
+> merge de cette documentation et de la PR de release `release/v1.0.0` (#125). La
+> publication et la verification des archives se font **apres le tag**, dans l'ordre de la
+> section 10. Aucune installation sur VM propre Windows ou macOS n'est revendiquee par
+> cette documentation ; voir la limite CI-only de la section 7.2.
 
 ## 1. Conditions de sortie (Go / No-Go)
 
@@ -33,10 +34,12 @@ Le responsable est le mainteneur du depot (Zeusse-Neumbi) ; la mention CI design
 preuves automatisees. Chaque date est celle de la preuve, pas celle de la publication.
 
 **Verdict au 2026-12-08 : Go pour ouvrir la PR de release `release/v1.0.0`, No-Go pour
-tagger tant que la section 10 n'est pas executee.** Le tag `v1.0.0` reste conditionne a la
-PR de release verte, au gate `all`, a la publication des six archives et a la verification
-des checksums, du manifeste et des attestations. Un « en cours » ou un « a verifier » ne
-doit pas etre transforme en feu vert sans preuve datee.
+tagger tant que cette documentation et la PR de release ne sont pas mergees et que le gate
+`all` de la PR de release n'est pas `PASS`.** Le tag `v1.0.0` declenche ensuite
+`release.yml`, qui construit et publie les archives. La verification post-tag (huit
+assets, checksums, manifeste, attestations, notes) conditionne la cloture de #18, pas la
+creation du tag. Un « en cours » ou un « a verifier » ne doit pas etre transforme en feu
+vert sans preuve datee.
 
 ## 2. Perimetre de la version 1.0
 
@@ -91,9 +94,10 @@ utilisateur : ne presentez pas une fonction comme disponible si l'ecran n'existe
 - [x] `docs/manuel-utilisateur.md` : statuts reels, installation, sauvegarde/restauration,
       depannage et limites.
 - [x] `docs/exploitation.md` : emplacements, procedures, journaux et mise a jour manuelle.
-- [x] `docs/release-1.0.md` : Go/No-Go date, limites et rollback.
-- [x] `docs/release-runbook.md` : build, tag, publication, verification, reprise
-      `release_tag` et rollback.
+- [x] `docs/release-1.0.md` : Go/No-Go date, limites et rollback (section 8).
+- [x] `docs/release-runbook.md` : build, tag, publication, verification et reprise
+      `release_tag` ; le rollback est decrit dans la section 8 de ce document et dans
+      [`exploitation.md`](exploitation.md) section 7.
 - [x] `README.md`, `docs/index.md` et `docs/planning.md` alignes sur la 1.0.
 - [x] `CHANGELOG.md` : section `[Unreleased]` complete avant la PR de release.
 - [x] Aucune capture, base locale, archive ou fichier genere dans le diff.
@@ -365,22 +369,32 @@ reelle. Consigner dans les preuves de release ce qui a reellement ete execute.
       d'installation.
 - [ ] Organiser le retour d'experience et planifier les ecrans Utilisateurs/Audit restants.
 
-## 10. Avant de tagger
+## 10. Sequence de tag, publication et verification
 
-1. Verifier que cette PR documentaire (#42) est mergee, que `main` est propre, a jour et
-   en `1.0.0-SNAPSHOT`.
+### 10.1 Avant le tag
+
+1. Verifier que cette PR documentaire (#42) est mergee, que #42 est close, et que `main`
+   est propre, a jour et en `1.0.0-SNAPSHOT`.
 2. Lancer `./scripts/prepare-release.sh 1.0.0` : le script rejoue `gates.sh all`, passe la
    version en `1.0.0`, met a jour `CHANGELOG.md` et ouvre `release/v1.0.0`.
 3. Faire passer la PR de release au vert (`Gates`, `Conventional Commits`,
    `Dependency review`, `CodeQL`, `Cross-platform`, `Smoke packages`) puis la merger en
    squash.
-4. Depuis `main` a jour, lancer `./scripts/tag-release.sh v1.0.0`.
-5. Surveiller `release.yml` et verifier les six archives, le `SHA256SUMS` de six lignes,
-   le manifeste (six URL et six SHA256), les attestations et les notes avec
-   `### Limitations connues`.
-6. Verifier l'installation reellement disponible (DEB Linux, et MSI/DMG en CI ou sur VM
-   mainteneur) sans revendiquer une installation non faite.
-7. Lancer `./scripts/next-iteration.sh 1.0.1-SNAPSHOT` (ou `1.1.0-SNAPSHOT`) et supprimer
-   la branche de release.
+4. Depuis `main` a jour, verifier que `pom.xml` est en `1.0.0` et lancer
+   `./scripts/tag-release.sh v1.0.0`.
 
-Tant que ces etapes ne sont pas passees, la version 1.0 reste **planifiee**, pas publiee.
+### 10.2 Apres le tag
+
+5. Le tag declenche `release.yml` : surveiller le run et attendre les jobs de packaging
+   Linux, Windows et macOS, puis la publication.
+6. Verifier la release : **huit assets** (six archives, `SHA256SUMS`,
+   `mise-a-jour.properties`), un `SHA256SUMS` de six lignes, un manifeste avec six URL et
+   six SHA256, les attestations et les notes avec `### Limitations connues`.
+7. Verifier l'installation reellement disponible (DEB Linux, et MSI/DMG en CI ou sur VM
+   mainteneur) sans revendiquer une installation non faite.
+8. Clore l'epic #18 apres verification, archiver les preuves, puis lancer
+   `./scripts/next-iteration.sh 1.0.1-SNAPSHOT` (ou `1.1.0-SNAPSHOT`) et supprimer la
+   branche de release.
+
+Tant que le tag et la verification post-tag ne sont pas passes, la version 1.0 reste
+**planifiee**, pas publiee.
