@@ -20,8 +20,8 @@ sortie, la procedure exacte et les limites a accepter avant le tag.
 | Calcul et validation | Ecran #62 fusionne et recette | Disponible |
 | Etat des paies | Table, totaux, variance, validation | Disponible |
 | Documents | PDF et Excel generes depuis l'interface #32 | Disponible |
-| Parametres | Ecran #35/#63 sans affordance factice | En cours |
-| Sauvegarde/restauration | Coeur #39 et ecran #86 livres | Coeur livre, UI en cours |
+| Parametres | Ecran #35/#63 sans affordance factice | Disponible (#35) |
+| Sauvegarde/restauration | Coeur #39 et ecran #86 livres | Disponible |
 | Comptes, roles, audit | Services et ecrans disponibles ou limite acceptee | Services livres, aucun ecran dedie |
 | Qualite | `./scripts/gates.sh all` PASS sur Linux | A executer |
 | CI | Checks requis verts sur la PR de release | A verifier |
@@ -66,8 +66,6 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 
 | Sujet | Reference | Impact 1.0 |
 |---|---|---|
-| Ecran Parametres et baremes | #35, #63 | Informations entreprise et referentiel non editables dans l'UI. |
-| Ecran maintenance sauvegarde/restauration | #86 | Pas de bouton de sauvegarde ou de restauration. |
 | Gestion des utilisateurs | Services #34 | Aucun ecran dedie ; pas de reinitialisation par un autre administrateur. |
 | Consultation du journal d'audit | Service #36 | Aucun ecran dedie ; consultation par l'exploitant en lecture seule. |
 | Cloture et remise en brouillon d'une periode | Cycle de vie | Transitions disponibles cote service, sans bouton dans l'interface. |
@@ -254,9 +252,9 @@ reelle.
 
 ### 7.1 Interface et fonctions
 
-- Les ecrans **Parametres** (#35/#63), **Maintenance** (#86), **Utilisateurs** et
-  **Audit** ne sont pas livres. Les services de comptes (#34), d'audit (#36) et de
-  sauvegarde existent, mais l'utilisateur ne peut pas les piloter depuis l'interface.
+- Les ecrans **Utilisateurs** et **Audit** ne sont pas livres. Les ecrans **Parametres**
+  (#35) et **Maintenance** (#86) sont livres ; les services de comptes (#34) et d'audit
+  (#36) existent, mais l'utilisateur ne peut pas les piloter depuis l'interface.
 - La cloture et la remise en brouillon d'une periode existent cote service, sans bouton
   dans l'interface livree.
 - Les captures finales et la checklist de fidelite restent a completer (#61).
@@ -337,7 +335,7 @@ reelle.
 
 ## 10. Ce qui reste avant de tagger
 
-1. Fusionner et recetter les ecrans #35/#63 et #86.
+1. Recetter les ecrans #35/#63 ; les ecrans Parametres (#35) et Maintenance (#86) sont livres.
 2. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
    les services #34/#36 sont livres.
 3. Completer les captures finales et la checklist de fidelite (#61).

@@ -14,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Navigation entre la connexion et le shell, et chargement des ressources FXML.
@@ -45,7 +46,17 @@ public final class Navigation {
 
     /** Affiche la connexion. */
     public void afficherConnexion() {
-        LoginController controleur = new LoginController(this, config.authentificationService());
+        afficherConnexion(null);
+    }
+
+    /**
+     * Affiche la connexion avec un message initial, par exemple apres une session
+     * expiree ou une restauration de la base.
+     *
+     * @param message message affiche dans le bandeau de connexion, ou {@code null}
+     */
+    public void afficherConnexion(@Nullable String message) {
+        LoginController controleur = new LoginController(this, config.authentificationService(), message);
         stage.setOnCloseRequest(null);
         afficher(chargerVue(LOGIN_FXML, controleur));
     }

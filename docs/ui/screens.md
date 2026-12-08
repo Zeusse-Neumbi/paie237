@@ -9,7 +9,7 @@ donnees, actions, etats et criteres d'acceptation. Les captures sont dans
 - Sidebar 236 px navy, top bar 76 px surface, contenu `page`.
 - Sidebar : marque PAIE 237, societe, navigation (Tableau de bord, Employes,
   Elements de paie, Calcul de la paie, Etat des paies, Fiches de paie,
-  Parametres), footer, deconnexion.
+  Maintenance, Parametres), footer, deconnexion.
 - Top bar : titre de l'ecran, selecteur de periode, cloche + badge, utilisateur
   (nom, role).
 - Le selecteur de periode est global et toujours visible. Changer de periode
@@ -95,9 +95,9 @@ periode n'est pas calculee, afficher "A calculer", pas des zeros.
 
 **Implementation #60** : shell avec sidebar, barre haute et zone de contenu ;
 periodes reelles dans le selecteur ; KPI, graphique six mois, alertes et cycle
-issus de `TableauBordService`. Les ecrans non livres (#22/#23/#28/#32/#35)
-affichent un etat "Ecran a venir", sans donnee ni action simulee. Etats
-chargement, erreur, periode absente et aucune alerte couverts.
+issus de `TableauBordService`. Les ecrans non livres affichent un etat
+"Ecran a venir", sans donnee ni action simulee. Etats chargement, erreur,
+periode absente et aucune alerte couverts.
 
 **Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
 calculer.
@@ -472,13 +472,98 @@ seule, lien E4.2). "Securite" : uniquement les fonctions reelles.
 
 **Acceptation**
 
-- [ ] Aucun bareme editable tant que E4.2 n'est pas livre.
+- [x] Aucune version existante n'est editable ; une evolution passe par une nouvelle
+      version datee (E4.2, #35).
 - [ ] Aucune garantie de securite non implementee.
 - [ ] 1440x1024 et 1280x800.
 
+**Implementation #35** : la route « Paramètres » est branchee sur
+`ReferentielPaieService`. L'ecran affiche la version selectionnee avec sa date d'effet,
+son intervalle et son statut, l'historique des versions, les taux et plafonds
+versionnes, le bareme IRPP et les parametres applicatifs non versionnes en lecture
+seule. Le bouton « Nouvelle version » ouvre une modale 720 px qui reprend les codes de
+la derniere version et ne permet que la saisie d'une date d'effet posterieure et de
+valeurs valides ; l'enregistrement est transactionnel et audite une seule fois. Seul le
+plafond CNPS pension est editable : les autres champs de plafond sont desactives et
+expliques, et une saisie invalide bloque l'enregistrement au lieu d'etre ignoree. Le
+chargement des versions tourne dans un `Task` pour laisser le squelette se peindre. Une
+version existante, passee ou courante, n'a aucun champ editable : le bandeau precise
+qu'elle n'est jamais modifiee et que les bulletins figes restent inchanges. Un
+comptable consulte l'ecran en lecture seule ; le bouton est desactive avec un motif
+explicite et le service refuse toute creation. Les etats chargement, vide, erreur et
+permission sont couverts ; les tables sont scrollables a 1280x800.
+
+L'ecran inclut aussi un acces explicite « Maintenance de la base » vers la route
+`MAINTENANCE`, afin de ne pas laisser d'entree de navigation morte.
+
 ---
 
-## 10. Modales
+## 10. Maintenance
+
+**Objectif** : sauvegarder et restaurer la base SQLite depuis l'interface, sans
+action factice, avec confirmation destructive et audit visible.
+
+**Layout** : titre « Maintenance », badge de role, sous-titre et bouton
+« Parametres ». Deux cartes cote a cote : « Sauvegarder la base » (destination
+choisie par `FileChooser`, bouton « Creer la sauvegarde ») et « Restaurer une
+sauvegarde » (fichier source, bouton danger « Restaurer la base »). Sous les
+cartes, le journal d'audit des operations `BASE_DONNEES` (6 dernieres entrees,
+action, date, description) et un rappel que chaque operation produit exactement
+une entree. Apres une restauration reussie, l'ecran revient immediatement a la
+connexion avec la version de schema restauree et le chemin de la sauvegarde de
+securite. Aucune route du shell (navigation, Parametres, Maintenance) n'est
+accessible avant une nouvelle connexion.
+
+**Donnees** : `SauvegardeService.sauvegarder(Session, Path)` et
+`restaurer(Session, Path)` via `OperationsSauvegarde` ; `ResultatRestauration`
+(version de schema, sauvegarde de securite) ; `ConsultationAuditService` filtre
+sur l'entite `BASE_DONNEES`. Aucun chemin n'est code en dur : le nom par defaut
+`paie237-<horodatage>.db` est construit a l'execution et le dialogue part du
+dernier dossier choisi.
+
+**Actions** : choisir une destination, creer la sauvegarde, choisir un fichier,
+restaurer apres confirmation, actualiser le journal, revenir aux parametres. Annuler un dialogue ne produit ni fichier, ni operation, ni
+audit.
+
+**Etats** : vide avant operation, progression non bloquante pendant la copie ou
+la restauration, succes avec chemin absolu, erreur actionnable avec
+« Reessayer », refus non administrateur, session expiree renvoyee a la connexion
+avec message, restauration reussie avec version de schema, chemin de la
+sauvegarde de securite, retour arriere documente et retour immediat a la
+connexion. Le role est revalide par le
+service a chaque operation ; l'interface masque en plus les actions pour un
+comptable et affiche « Acces reserve aux administrateurs ».
+
+**Acceptation**
+
+- [ ] Ecran atteignable depuis Parametres et depuis la navigation, sans entree
+      morte.
+- [ ] Restauration confirmee par une modale destructrice nommant le fichier, le
+      remplacement et la sauvegarde de securite.
+- [ ] Aucune operation pour un compte non administrateur ; message explicite.
+- [ ] Session expiree : retour a la connexion avec message, aucune operation
+      partielle.
+- [ ] Etats vide, progression, succes et erreur distingues.
+- [ ] Une entree d'audit par operation, aucune duplication cote interface.
+- [ ] Capture 1440x1024 et 1280x800, sans debordement ni troncature.
+
+**Implementation #86** : `PiloteMaintenance` porte la logique sans JavaFX et
+`MaintenanceController` se limite aux composants et aux `Task`. Le service
+applicatif reste seul a valider les chemins, ecrire l'audit et manipuler la
+base ; aucun `SauvegardeSqlite`, aucun `PreparedStatement` et aucune ecriture
+de fichier ne sont presents dans l'interface. Apres restauration, la session
+n'est plus utilisee : le callback de session invalidee ramene le shell a la
+connexion, avec la version restauree et la sauvegarde de securite. La
+navigation, Parametres et Maintenance sont bloques jusqu'a une nouvelle
+connexion, car le compte acteur peut avoir disparu de la base restauree.
+
+**Captures de revue** : `MaintenanceCaptureApp` produit les captures sur une
+base temporaire (`target/ui-snapshots/maintenance-*.png`) avec le vrai shell ;
+elles ne sont jamais versionnees.
+
+---
+
+## 11. Modales
 
 | Modale | Contenu | Actions | Etats |
 |---|---|---|---|
@@ -496,7 +581,7 @@ Regles communes : `ModalOverlay`, scrim, focus trap, Esc, clic exterieur sauf
 destructif, retour du focus, action primaire nommee par le verbe et la
 consequence.
 
-## 11. Responsive et clavier
+## 12. Responsive et clavier
 
 - 1440x1024 : layout de reference.
 - 1280x800 : KPI 2x2, cartes empilees, tables scrollables, contenu scroll.
@@ -505,7 +590,7 @@ consequence.
   Ctrl+Entree (calculer), F5 (actualiser).
 - Le shell et la periode restent visibles ; le focus ne se perd pas.
 
-## 12. Checklist d'acceptation d'un ecran
+## 13. Checklist d'acceptation d'un ecran
 
 - [ ] Fiche respectee ; reference comparee.
 - [ ] 1440x1024 et 1280x800.
@@ -515,7 +600,7 @@ consequence.
 - [ ] Aucun total en dur, aucune affordance factice.
 - [ ] Capture jointe a la PR.
 
-## 13. Donnees de demonstration (#59)
+## 14. Donnees de demonstration (#59)
 
 La fixture est **opt-in** : elle n'est inseree que si `PAIE237_DEMO=true`. Une base
 sans marqueur n'est jamais modifiee. Les ecrans doivent lire les services, jamais

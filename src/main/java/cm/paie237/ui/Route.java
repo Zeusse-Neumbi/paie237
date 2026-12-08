@@ -10,7 +10,8 @@ public enum Route {
     CALCUL("Calcul de la paie", IconName.CALCUL, true),
     ETAT("État des paies", IconName.ETAT, true),
     FICHES("Fiches de paie", IconName.FICHES, true),
-    PARAMETRES("Paramètres", IconName.PARAMETRES, false);
+    MAINTENANCE("Maintenance", IconName.BOUCLIER, true),
+    PARAMETRES("Paramètres", IconName.PARAMETRES, true);
 
     private final String libelle;
     private final IconName icone;

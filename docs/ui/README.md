@@ -52,5 +52,6 @@ etats, clavier, accessibilite et fidelite visuelle.
 | #61 | Captures, fidelite, accessibilite. |
 | #62 | Calcul, etat des paies, validation. |
 | #63 | Parametres, modales, etats transverses. |
+| #86 | Maintenance : sauvegarde, restauration, confirmation et journal. |
 
-Les issues UI existantes (#22, #23, #28, #32, #35) consomment ce contrat.
+Les issues UI existantes (#22, #23, #28, #32, #35, #86) consomment ce contrat.

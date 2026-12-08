@@ -6,6 +6,41 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Added
+
+- Ecran de maintenance sauvegarde et restauration (#86) : route `MAINTENANCE`
+  accessible depuis la navigation et depuis Parametres, choix de destination et de
+  fichier via `FileChooser`, nom `paie237-<horodatage>.db` construit a l'execution,
+  progression non bloquante, confirmation destructive nommant le remplacement et la
+  sauvegarde de securite, succes avec chemin absolu et version de schema restauree,
+  erreurs actionnables, refus non administrateur et retour a la connexion sur session
+  expiree. L'ecran delegue exclusivement a `SauvegardeService` via
+  `OperationsSauvegarde`, ne realise aucune operation de fichier et n'ecrit aucun audit :
+  le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, le shell
+  revient immediatement a la connexion avec la version restauree et la sauvegarde de
+  securite ; la navigation, Parametres et Maintenance sont bloques avant une nouvelle
+  session. `MaintenanceCaptureApp` permet les captures de revue 1440x1024 et 1280x800
+  sur base temporaire.
+- Administration des baremes et parametres (#35) : la route « Paramètres » liste les
+  versions du referentiel avec leur date d'effet, leur intervalle derive et leur statut,
+  puis affiche en lecture seule les taux, plafonds, tranches IRPP et parametres
+  applicatifs non versionnes. Une nouvelle version datee peut etre creee dans une
+  transaction par un administrateur actif revalide : codes repris de la version source,
+  date d'effet posterieure a la derniere version, taux et tranches valides, audit unique
+  `CREATION_VERSION_REFERENTIEL`. Les versions existantes ne sont jamais modifiees ; les
+  bulletins figes et les recalculs historiques restent inchanges. Un comptable consulte
+  l'ecran en lecture seule ; les etats chargement, vide, erreur et permission sont
+  couverts.
+
+### Fixed
+
+- Paramètres : un plafond optionnel invalide bloque désormais l'enregistrement au lieu
+  d'être ignoré ; seul le plafond `CNPS_PENSION` est éditable et persisté, les autres
+  champs sont désactivés et refusés par le service. Le chargement des versions passe
+  dans un `Task`, la version créée est relue depuis la base et une `date_fin` héritée
+  créant un trou est signalée explicitement sans repli silencieux sur le référentiel
+  2026.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -24,7 +59,7 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
   mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
   checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
-  et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
+  et rollback). Les ecrans encore non livres (#35/#63), l'absence
   d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
   (#42).
 - Documents de paie (#33) : scenario de bout en bout sur base SQLite neuve verifiant le
@@ -40,6 +75,9 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - README et index de documentation : suppression d'un doublon dans la liste du premier
   demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
   d'exploitation, la securite et la checklist 1.0 (#42).
+
+### Fixed
+
 
 ## [0.3.0] - 2026-12-08
 

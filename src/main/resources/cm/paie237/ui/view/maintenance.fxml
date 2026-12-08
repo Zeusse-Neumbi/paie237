@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="racine" xmlns:fx="http://javafx.com/fxml" styleClass="page" spacing="20" minHeight="-Infinity">
+    <padding>
+        <Insets top="32" right="32" bottom="32" left="32"/>
+    </padding>
+
+    <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="16">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="ADMINISTRATION" styleClass="eyebrow"/>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Maintenance" styleClass="page-title" wrapText="true"/>
+                <Label fx:id="roleBadge" text="ADMINISTRATEUR">
+                    <styleClass>
+                        <String fx:value="badge"/>
+                        <String fx:value="badge-info"/>
+                    </styleClass>
+                </Label>
+            </HBox>
+            <Label fx:id="sousTitreLabel" styleClass="page-subtitle" wrapText="true"/>
+        </VBox>
+        <Button text="Paramètres" onAction="#onParametres" accessibleText="Revenir aux paramètres">
+            <styleClass>
+                <String fx:value="btn"/>
+                <String fx:value="btn-secondary"/>
+            </styleClass>
+        </Button>
+    </HBox>
+
+    <VBox fx:id="messageHost" spacing="8"/>
+
+    <VBox fx:id="permissionHost" spacing="12" visible="false" managed="false">
+        <styleClass>
+            <String fx:value="card"/>
+            <String fx:value="maintenance-permission"/>
+        </styleClass>
+        <Label text="ACCÈS RESTREINT" styleClass="eyebrow"/>
+        <Label text="Accès réservé aux administrateurs" styleClass="section-title" wrapText="true"/>
+        <Label text="La sauvegarde et la restauration remplacent ou copient l'intégralité de la base de paie. Un compte administrateur actif, revalidé en base, est obligatoire. Aucune opération n'est possible avec ce profil."
+               styleClass="text-body" wrapText="true"/>
+    </VBox>
+
+    <VBox fx:id="operationsBox" spacing="20" minHeight="-Infinity">
+        <HBox styleClass="maintenance-grid" spacing="24" alignment="TOP_LEFT">
+            <VBox spacing="14" maxWidth="Infinity" minWidth="0" HBox.hgrow="ALWAYS">
+                <styleClass>
+                    <String fx:value="card"/>
+                    <String fx:value="maintenance-card"/>
+                </styleClass>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="SAUVEGARDE" styleClass="eyebrow"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="COPIE COMPLÈTE">
+                        <styleClass>
+                            <String fx:value="badge"/>
+                            <String fx:value="badge-neutral"/>
+                        </styleClass>
+                    </Label>
+                </HBox>
+                <Label text="Sauvegarder la base" styleClass="section-title" wrapText="true"/>
+                <Label text="Créez une copie cohérente de la base à un emplacement de votre choix. Le chemin est construit à l'exécution, jamais codé en dur."
+                       styleClass="text-body" wrapText="true"/>
+                <VBox fx:id="sauvegardeAvertissementHost" spacing="8"/>
+
+                <VBox spacing="4">
+                    <Label text="DESTINATION" styleClass="text-label"/>
+                    <Label fx:id="destinationLabel" styleClass="maintenance-path" wrapText="true"
+                           maxWidth="Infinity" accessibleText="Aucune destination de sauvegarde choisie"/>
+                </VBox>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="choisirDestinationButton" text="Choisir…"
+                            onAction="#onChoisirDestination"
+                            accessibleText="Choisir la destination de la sauvegarde">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-secondary"/>
+                        </styleClass>
+                    </Button>
+                    <Button fx:id="sauvegarderButton" text="Créer la sauvegarde" onAction="#onSauvegarder"
+                            accessibleText="Créer la sauvegarde de la base">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-primary"/>
+                        </styleClass>
+                    </Button>
+                </HBox>
+
+                <HBox fx:id="sauvegardeProgressBox" spacing="10" alignment="CENTER_LEFT"
+                      visible="false" managed="false">
+                    <ProgressIndicator prefWidth="18" prefHeight="18" minWidth="18" minHeight="18"
+                                       maxWidth="18" maxHeight="18" accessibleText="Sauvegarde en cours"/>
+                    <Label text="Sauvegarde en cours… La base reste utilisable pendant l'opération."
+                           styleClass="text-small" wrapText="true"/>
+                </HBox>
+
+                <VBox fx:id="sauvegardeResultHost" spacing="8" visible="false" managed="false"/>
+
+                <Label text="Une entrée d'audit SAUVEGARDE_BASE est ajoutée après chaque tentative. Seul le chemin est journalisé, jamais le contenu du fichier."
+                       styleClass="text-small" wrapText="true"/>
+            </VBox>
+
+            <VBox spacing="14" maxWidth="Infinity" minWidth="0" HBox.hgrow="ALWAYS">
+                <styleClass>
+                    <String fx:value="card"/>
+                    <String fx:value="maintenance-card"/>
+                </styleClass>
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <Label text="RESTAURATION" styleClass="eyebrow"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="DESTRUCTIF">
+                        <styleClass>
+                            <String fx:value="badge"/>
+                            <String fx:value="badge-danger"/>
+                        </styleClass>
+                    </Label>
+                </HBox>
+                <Label text="Restaurer une sauvegarde" styleClass="section-title" wrapText="true"/>
+                <Label text="Choisissez un fichier produit par PAIE 237. Le service vérifie l'intégrité, la version de schéma et l'absence de journal avant tout remplacement."
+                       styleClass="text-body" wrapText="true"/>
+                <VBox fx:id="restaurationAvertissementHost" spacing="8"/>
+
+                <VBox spacing="4">
+                    <Label text="FICHIER SOURCE" styleClass="text-label"/>
+                    <Label fx:id="sourceLabel" styleClass="maintenance-path" wrapText="true"
+                           maxWidth="Infinity" accessibleText="Aucun fichier de sauvegarde choisi"/>
+                </VBox>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="choisirSourceButton" text="Choisir un fichier" onAction="#onChoisirSource"
+                            accessibleText="Choisir un fichier de sauvegarde à restaurer">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-secondary"/>
+                        </styleClass>
+                    </Button>
+                    <Button fx:id="restaurerButton" text="Restaurer la base" onAction="#onRestaurer"
+                            accessibleText="Restaurer la base après confirmation destructive">
+                        <styleClass>
+                            <String fx:value="btn"/>
+                            <String fx:value="btn-danger"/>
+                        </styleClass>
+                    </Button>
+                </HBox>
+
+                <HBox fx:id="restaurationProgressBox" spacing="10" alignment="CENTER_LEFT"
+                      visible="false" managed="false">
+                    <ProgressIndicator prefWidth="18" prefHeight="18" minWidth="18" minHeight="18"
+                                       maxWidth="18" maxHeight="18" accessibleText="Restauration en cours"/>
+                    <Label text="Restauration en cours… Ne fermez pas l'application tant que l'opération n'est pas terminée."
+                           styleClass="text-small" wrapText="true"/>
+                </HBox>
+
+                <Label text="Une sauvegarde de sécurité de la base remplacée est créée dans le dossier sauvegardes. Elle permet de revenir à l'état précédent."
+                       styleClass="text-small" wrapText="true"/>
+            </VBox>
+        </HBox>
+
+        <VBox fx:id="journalCard" spacing="12">
+            <styleClass>
+                <String fx:value="card"/>
+                <String fx:value="maintenance-journal"/>
+            </styleClass>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="JOURNAL D'AUDIT" styleClass="eyebrow"/>
+                    <Label text="Dernières opérations de maintenance" styleClass="card-title" wrapText="true"/>
+                </VBox>
+                <Button fx:id="actualiserJournalButton" text="Actualiser le journal"
+                        accessibleText="Actualiser le journal d'audit des sauvegardes et restaurations">
+                    <styleClass>
+                        <String fx:value="btn"/>
+                        <String fx:value="btn-ghost"/>
+                    </styleClass>
+                </Button>
+            </HBox>
+            <Label text="Les entrées sont lues depuis le journal d'audit. L'écran ne rejoue jamais l'audit : une opération produit exactement une entrée par le service."
+                   styleClass="text-small" wrapText="true"/>
+            <VBox fx:id="journalHost" spacing="0"/>
+            <Label fx:id="journalEtatLabel" styleClass="text-small" wrapText="true"/>
+        </VBox>
+
+    </VBox>
+
+</VBox>

@@ -138,7 +138,7 @@ public final class DatabaseSeeder {
                     "BRUT_PLAFONNE",
                     BigDecimal.ZERO,
                     new BigDecimal("0.07"),
-                    750000);
+                    null);
             ajouterParametre(
                     statement,
                     "CNPS_AT",
