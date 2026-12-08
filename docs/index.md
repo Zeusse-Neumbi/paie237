@@ -1,9 +1,12 @@
 # Documentation
 
-Point d'entree pour les developpeurs et les agents.
+Point d'entree pour les developpeurs, les utilisateurs, les exploitants et les agents.
 
 | Document | Contenu |
 |---|---|
+| [Manuel utilisateur](manuel-utilisateur.md) | Installation, comptes, employes, contrats, paie, documents, sauvegarde et depannage. |
+| [Exploitation](exploitation.md) | Emplacements, sauvegarde/restauration, mise a jour, journaux, verrou, smoke, signature et surveillance. |
+| [Release 1.0](release-1.0.md) | Checklist de sortie, procedure de tag, verification des artefacts, limites et rollback. |
 | [Architecture](architecture.md) | Regle de dependance, packages, moteur, persistance, securite. |
 | [Domaine paie](domain-paie.md) | Glossaire, chaine de calcul, arrondis, source des taux, cas de reference. |
 | [Planning](planning.md) | Roadmap, epics, sous-issues, dependances et protocole d'execution. |
@@ -31,6 +34,8 @@ Point d'entree pour les developpeurs et les agents.
 
 - Une modification de comportement met a jour les tests.
 - Une modification de regle, taux, bareme ou schema met a jour `domain-paie.md`.
+- Une modification d'installation, de sauvegarde, de mise a jour ou d'exploitation met a
+  jour `manuel-utilisateur.md` et `exploitation.md`.
 - Une decision structurante ajoute un ADR.
 - Une nouvelle procedure recurrente ajoute une recette.
 - Une modification de gate ou de version met a jour `gates.md` ou `versioning.md`.
