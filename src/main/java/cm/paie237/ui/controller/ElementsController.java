@@ -13,6 +13,7 @@ import cm.paie237.application.service.EmployeService;
 import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.exception.DonneesInvalidesException;
 import cm.paie237.domain.exception.RegleMetierException;
+import cm.paie237.domain.model.CommentaireElement;
 import cm.paie237.domain.model.FiltreJournalAudit;
 import cm.paie237.domain.model.StatutEmploye;
 import cm.paie237.domain.model.StatutPeriode;
@@ -21,6 +22,7 @@ import cm.paie237.ui.GardeModifications;
 import cm.paie237.ui.component.Badge;
 import cm.paie237.ui.component.Banner;
 import cm.paie237.ui.component.EmptyState;
+import cm.paie237.ui.component.FormField;
 import cm.paie237.ui.component.Icon;
 import cm.paie237.ui.component.IconName;
 import cm.paie237.ui.component.LibellesEmploye;
@@ -50,10 +52,12 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
@@ -72,9 +76,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Le controleur ne lit que les services applicatifs et les DTO. La grille est le
  * seul modele d'edition : chaque cellule modifie une ligne en attente, puis
- * « Enregistrer la saisie » envoie un lot atomique. La modale « Details » ne contient
- * qu'un resume en lecture seule, le commentaire et l'historique d'audit ; elle ne
- * duplique jamais les champs de la grille.</p>
+ * « Enregistrer la saisie » envoie un lot atomique. La modale « Details » affiche le
+ * resume, un commentaire editable pour chaque ligne persistee d'une periode brouillon et
+ * l'historique d'audit ; elle ne duplique jamais les champs de la grille.</p>
  */
 @SuppressWarnings({"NullAway.Init", "UnusedMethod"})
 public final class ElementsController implements GardeModifications {
@@ -1113,9 +1117,9 @@ public final class ElementsController implements GardeModifications {
         sousTitre.getStyleClass().add("text-small");
         contenu.getChildren().addAll(employe, sousTitre);
 
-        VBox lignesElements = new VBox(10);
+        VBox lignesElements = new VBox(14);
         for (LigneElement.LigneDetail detail : details) {
-            VBox bloc = new VBox(2);
+            VBox bloc = new VBox(4);
             String position = detail.enAttente() ? " · en attente" : " · ligne " + detail.ligneNo();
             Label titre = new Label(libelleRubrique(detail.code()) + position);
             titre.getStyleClass().add("detail-line-title");
@@ -1128,19 +1132,10 @@ public final class ElementsController implements GardeModifications {
             valeurs.getStyleClass().add("text-small");
             valeurs.setWrapText(true);
             bloc.getChildren().addAll(titre, valeurs);
+            ajouterCommentaire(bloc, ligne, detail, modal);
             lignesElements.getChildren().add(bloc);
         }
         contenu.getChildren().add(lignesElements);
-
-        Label commentaireTitre = new Label("COMMENTAIRE");
-        commentaireTitre.getStyleClass().add("form-section-title");
-        Label commentaire = new Label("Le champ element_paie.commentaire n'est pas encore expose par "
-                + "l'application : sa persistance fera l'objet d'une issue dediee. Les montants et les jours "
-                + "se modifient directement dans la grille ; pour supprimer une ligne, videz sa cellule puis "
-                + "enregistrez.");
-        commentaire.getStyleClass().add("text-small");
-        commentaire.setWrapText(true);
-        contenu.getChildren().addAll(commentaireTitre, commentaire);
 
         Label historiqueTitre = new Label("HISTORIQUE");
         historiqueTitre.getStyleClass().add("form-section-title");
@@ -1148,7 +1143,12 @@ public final class ElementsController implements GardeModifications {
         historique.getStyleClass().add("detail-history");
         contenu.getChildren().addAll(historiqueTitre, historique);
 
-        modal.setContenu(contenu);
+        ScrollPane defilement = new ScrollPane(contenu);
+        defilement.setFitToWidth(true);
+        defilement.setPrefViewportHeight(420);
+        defilement.setMaxHeight(440);
+        defilement.getStyleClass().add("detail-scroll");
+        modal.setContenu(defilement);
         Button fermer = new Button("Fermer");
         fermer.getStyleClass().addAll("btn", "btn-secondary");
         fermer.setOnAction(evenement -> modal.fermer());
@@ -1165,6 +1165,122 @@ public final class ElementsController implements GardeModifications {
             return;
         }
         chargerHistorique(historique, details);
+    }
+
+    /**
+     * Ajoute le bloc commentaire d'une ligne : edition en brouillon, lecture seule sur
+     * une periode figee, ou message d'attente tant que la ligne n'est pas persistee.
+     */
+    private void ajouterCommentaire(
+            VBox bloc, LigneElement ligne, LigneElement.LigneDetail detail, ModalOverlay modal) {
+        Long elementId = detail.elementId();
+        if (elementId == null || detail.enAttente()) {
+            Label titre = new Label("Commentaire");
+            titre.getStyleClass().add("field-label");
+            Label attente = new Label(
+                    elementId == null
+                            ? "Le commentaire sera disponible après l'enregistrement de la ligne."
+                            : "Enregistrez d'abord les modifications de la ligne dans la grille pour éditer son commentaire.");
+            attente.getStyleClass().add("text-small");
+            attente.setWrapText(true);
+            bloc.getChildren().addAll(titre, attente);
+            return;
+        }
+
+        boolean lectureSeule = lectureSeule();
+        CommentaireSaisie saisie = new CommentaireSaisie(detail.commentaire(), lectureSeule);
+        if (lectureSeule) {
+            Label titre = new Label("Commentaire");
+            titre.getStyleClass().add("field-label");
+            Label valeur = new Label(saisie.texte() == null ? "Aucun commentaire." : saisie.texte());
+            valeur.getStyleClass().add("text-small");
+            valeur.setWrapText(true);
+            Label aide = new Label("Lecture seule : la période " + libelleStatutPeriodeCourante()
+                    + " n'accepte plus de modification.");
+            aide.getStyleClass().add("field-help");
+            aide.setWrapText(true);
+            bloc.getChildren().addAll(titre, valeur, aide);
+            if (saisie.erreur() != null) {
+                Label avertissement = new Label(saisie.erreur());
+                avertissement.getStyleClass().add("field-error-message");
+                avertissement.setWrapText(true);
+                bloc.getChildren().add(avertissement);
+            }
+            return;
+        }
+
+        TextArea zone = new TextArea(Objects.requireNonNullElse(saisie.texte(), ""));
+        zone.getStyleClass().addAll("field", "detail-commentaire");
+        zone.setWrapText(true);
+        zone.setPrefRowCount(2);
+        zone.setAccessibleText("Commentaire de la ligne " + detail.ligneNo());
+        FormField champ = new FormField("Commentaire de la ligne " + detail.ligneNo(), zone);
+        champ.setAide("Facultatif · " + CommentaireElement.LONGUEUR_MAX + " caractères maximum.");
+        champ.setErreur(saisie.erreur());
+
+        Label compteur = new Label(compteurCommentaire(saisie));
+        compteur.getStyleClass().add("field-help");
+        Button enregistrer = new Button("Enregistrer le commentaire");
+        enregistrer.getStyleClass().addAll("btn", "btn-secondary");
+        enregistrer.setDisable(!saisie.enregistrable());
+        enregistrer.setAccessibleText("Enregistrer le commentaire de la ligne " + detail.ligneNo());
+
+        zone.textProperty().addListener((observable, ancien, nouveau) -> {
+            saisie.modifier(nouveau);
+            champ.setErreur(saisie.erreur());
+            compteur.setText(compteurCommentaire(saisie));
+            enregistrer.setDisable(!saisie.enregistrable());
+        });
+        enregistrer.setOnAction(
+                evenement -> enregistrerCommentaire(ligne, elementId, saisie, modal, enregistrer, champ));
+        bloc.getChildren().addAll(champ, compteur, enregistrer);
+    }
+
+    private void enregistrerCommentaire(
+            LigneElement ligne,
+            long elementId,
+            CommentaireSaisie saisie,
+            ModalOverlay modal,
+            Button bouton,
+            FormField champ) {
+        if (!saisie.enregistrable()) {
+            return;
+        }
+        @Nullable String commentaire = saisie.valeur();
+        bouton.setDisable(true);
+        bouton.setText("Enregistrement…");
+        Task<ElementPaieDto> tache = new Task<>() {
+            @Override
+            protected ElementPaieDto call() {
+                return elementPaieService.modifierCommentaire(elementId, commentaire, session);
+            }
+        };
+        tache.setOnSucceeded(evenement -> {
+            ligne.mettreAJourCommentaire(elementId, commentaire);
+            modal.fermer();
+            afficherSucces("Commentaire enregistré.");
+        });
+        tache.setOnFailed(evenement -> {
+            bouton.setText("Enregistrer le commentaire");
+            bouton.setDisable(!saisie.enregistrable());
+            Throwable erreur = tache.getException();
+            if (erreur instanceof AccesRefuseException) {
+                modal.fermer();
+                surSessionExpiree.run();
+                return;
+            }
+            champ.setErreur(messageErreur(erreur, "L'enregistrement du commentaire a échoué. Réessayez."));
+        });
+        demarrer(tache, "commentaire-element-paie237");
+    }
+
+    private static String compteurCommentaire(CommentaireSaisie saisie) {
+        return saisie.longueur() + " / " + CommentaireElement.LONGUEUR_MAX + " caractères";
+    }
+
+    private String libelleStatutPeriodeCourante() {
+        PeriodePaieDto courante = periode;
+        return courante == null ? "" : libelleStatut(courante.statut());
     }
 
     private void chargerHistorique(VBox historique, List<LigneElement.LigneDetail> details) {
@@ -1289,12 +1405,73 @@ public final class ElementsController implements GardeModifications {
         }
     }
 
+    /**
+     * Etat testable d'un commentaire dans la modale : normalisation, longueur maximale
+     * et verrouillage en lecture seule, sans dependance JavaFX.
+     */
+    static final class CommentaireSaisie {
+
+        private final boolean lectureSeule;
+        private final @Nullable String initial;
+        private @Nullable String texte;
+        private @Nullable String erreur;
+
+        CommentaireSaisie(@Nullable String initial, boolean lectureSeule) {
+            this.lectureSeule = lectureSeule;
+            this.initial = CommentaireElement.normaliserLecture(initial);
+            this.texte = this.initial;
+            if (CommentaireElement.estTropLong(this.initial)) {
+                this.erreur = CommentaireElement.messageHistoriqueTropLong(this.initial);
+            }
+        }
+
+        boolean lectureSeule() {
+            return lectureSeule;
+        }
+
+        @Nullable
+        String texte() {
+            return texte;
+        }
+
+        int longueur() {
+            return CommentaireElement.longueur(texte);
+        }
+
+        @Nullable
+        String erreur() {
+            return erreur;
+        }
+
+        void modifier(@Nullable String nouveau) {
+            if (lectureSeule) {
+                return;
+            }
+            String valeur = Objects.requireNonNullElse(nouveau, "");
+            texte = valeur;
+            erreur = CommentaireElement.estTropLong(valeur) ? CommentaireElement.MESSAGE_TROP_LONG : null;
+        }
+
+        @Nullable
+        String valeur() {
+            return erreur == null ? CommentaireElement.normaliserLecture(texte) : null;
+        }
+
+        boolean estModifie() {
+            return erreur == null && !Objects.equals(initial, valeur());
+        }
+
+        boolean enregistrable() {
+            return !lectureSeule && erreur == null && estModifie();
+        }
+    }
+
     /** Ligne de la grille : un employe et ses quatre cellules de saisie. */
     static final class LigneElement {
 
         private final EmployeDto employe;
         private final Map<String, CelluleSaisie> cellules = new LinkedHashMap<>();
-        private final List<ElementPaieDto> elements;
+        private List<ElementPaieDto> elements;
 
         LigneElement(EmployeDto employe, List<ElementPaieDto> elements) {
             this(employe, elements, Set.copyOf(CODES_EDITION));
@@ -1321,6 +1498,23 @@ public final class ElementsController implements GardeModifications {
 
         List<ElementPaieDto> elements() {
             return elements;
+        }
+
+        /** Propage un commentaire enregistre sans recharger la grille ni perdre les saisies en attente. */
+        void mettreAJourCommentaire(long elementId, @Nullable String commentaire) {
+            elements = remplacerCommentaire(elements, elementId, commentaire);
+            for (CelluleSaisie cellule : cellules.values()) {
+                cellule.mettreAJourCommentaire(elementId, commentaire);
+            }
+        }
+
+        private static List<ElementPaieDto> remplacerCommentaire(
+                List<ElementPaieDto> source, long elementId, @Nullable String commentaire) {
+            List<ElementPaieDto> remplaces = new ArrayList<>(source.size());
+            for (ElementPaieDto element : source) {
+                remplaces.add(element.id() == elementId ? element.avecCommentaire(commentaire) : element);
+            }
+            return List.copyOf(remplaces);
         }
 
         Map<String, CelluleSaisie> cellules() {
@@ -1392,6 +1586,7 @@ public final class ElementsController implements GardeModifications {
                 BigDecimal quantite,
                 @Nullable BigDecimal taux,
                 BigDecimal montant,
+                @Nullable String commentaire,
                 boolean enAttente) {
 
             static LigneDetail depuis(ElementPaieDto element) {
@@ -1403,6 +1598,7 @@ public final class ElementsController implements GardeModifications {
                         element.quantite(),
                         element.taux(),
                         element.montant(),
+                        element.commentaire(),
                         false);
             }
         }
@@ -1412,7 +1608,7 @@ public final class ElementsController implements GardeModifications {
     static final class CelluleSaisie {
 
         private final String code;
-        private final List<ElementPaieDto> elements;
+        private List<ElementPaieDto> elements;
         private final boolean quantite;
         private final boolean verrouillee;
         private final @Nullable String motifVerrouillage;
@@ -1460,6 +1656,10 @@ public final class ElementsController implements GardeModifications {
 
         List<ElementPaieDto> elements() {
             return elements;
+        }
+
+        void mettreAJourCommentaire(long elementId, @Nullable String commentaire) {
+            elements = LigneElement.remplacerCommentaire(elements, elementId, commentaire);
         }
 
         boolean quantite() {
@@ -1552,6 +1752,7 @@ public final class ElementsController implements GardeModifications {
                         nouvelleValeur,
                         existant == null ? null : existant.taux(),
                         BigDecimal.ZERO,
+                        existant == null ? null : existant.commentaire(),
                         true);
             }
             return new LigneElement.LigneDetail(
@@ -1562,6 +1763,7 @@ public final class ElementsController implements GardeModifications {
                     existant == null ? BigDecimal.ONE : existant.quantite(),
                     existant == null ? null : existant.taux(),
                     nouvelleValeur,
+                    existant == null ? null : existant.commentaire(),
                     true);
         }
 
@@ -1576,7 +1778,8 @@ public final class ElementsController implements GardeModifications {
                         existant == null ? BigDecimal.ZERO : existant.base(),
                         nouvelleValeur,
                         existant == null ? null : existant.taux(),
-                        BigDecimal.ZERO);
+                        BigDecimal.ZERO,
+                        existant == null ? null : existant.commentaire());
             }
             return new SaisieElementPaieDto(
                     existant == null ? null : existant.id(),
@@ -1586,7 +1789,8 @@ public final class ElementsController implements GardeModifications {
                     existant == null ? BigDecimal.ZERO : existant.base(),
                     existant == null ? BigDecimal.ONE : existant.quantite(),
                     existant == null ? null : existant.taux(),
-                    nouvelleValeur);
+                    nouvelleValeur,
+                    existant == null ? null : existant.commentaire());
         }
 
         private static BigDecimal somme(List<ElementPaieDto> elements, boolean quantite) {
