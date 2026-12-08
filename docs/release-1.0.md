@@ -50,6 +50,8 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
   transitions controlees.
 - Ecrans **Elements de paie**, **Calcul de la paie**, **Etat des paies** et
   **Fiches de paie / documents**.
+- Commentaires d'elements de paie persistants et editables sur une periode brouillon,
+  avec une limite de 500 caracteres (#91).
 - Generation PDF des bulletins et export Excel de l'etat des paies depuis les fiches.
 - Sauvegarde et restauration SQLite verifiees cote services, avec verrou d'instance,
   sauvegarde de securite et bascule atomique.
@@ -66,7 +68,6 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 |---|---|---|
 | Ecran Parametres et baremes | #35, #63 | Informations entreprise et referentiel non editables dans l'UI. |
 | Ecran maintenance sauvegarde/restauration | #86 | Pas de bouton de sauvegarde ou de restauration. |
-| Commentaires des elements | #91 | Commentaire non persistant ; ne pas l'utiliser comme donnee metier. |
 | Gestion des utilisateurs | Services #34 | Aucun ecran dedie ; pas de reinitialisation par un autre administrateur. |
 | Consultation du journal d'audit | Service #36 | Aucun ecran dedie ; consultation par l'exploitant en lecture seule. |
 | Cloture et remise en brouillon d'une periode | Cycle de vie | Transitions disponibles cote service, sans bouton dans l'interface. |
@@ -258,8 +259,6 @@ reelle.
   sauvegarde existent, mais l'utilisateur ne peut pas les piloter depuis l'interface.
 - La cloture et la remise en brouillon d'une periode existent cote service, sans bouton
   dans l'interface livree.
-- Les commentaires des elements de paie ne sont pas persistes (#91). Le champ ne doit
-  pas etre utilise comme source de verite.
 - Les captures finales et la checklist de fidelite restent a completer (#61).
 - Aucune mise a jour automatique : le manifeste est publie mais n'est pas appele au
   demarrage ; l'ecran « A propos » reste a livrer.
@@ -341,11 +340,10 @@ reelle.
 1. Fusionner et recetter les ecrans #35/#63 et #86.
 2. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
    les services #34/#36 sont livres.
-3. Trancher #91 : commentaire persistant ou fonction retiree de l'interface.
-4. Completer les captures finales et la checklist de fidelite (#61).
-5. Mettre a jour le tableau d'etat du manuel et les limites de ce document.
-6. Executer `./scripts/gates.sh all`, verifier la CI et les installations sur VM.
-7. Completer `CHANGELOG.md`, lancer `./scripts/prepare-release.sh 1.0.0`, merger la PR
+3. Completer les captures finales et la checklist de fidelite (#61).
+4. Mettre a jour le tableau d'etat du manuel et les limites de ce document.
+5. Executer `./scripts/gates.sh all`, verifier la CI et les installations sur VM.
+6. Completer `CHANGELOG.md`, lancer `./scripts/prepare-release.sh 1.0.0`, merger la PR
    de release, puis `./scripts/tag-release.sh v1.0.0`.
 
 Tant que ces points ne sont pas faits, la version 1.0 reste **planifiee**, pas publiee.

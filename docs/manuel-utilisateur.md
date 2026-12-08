@@ -34,7 +34,7 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 | Gestion des utilisateurs et des roles | Services disponibles, aucun ecran dedie | #34 |
 | Journal d'audit | Service de consultation disponible, aucun ecran dedie | #36 |
 | Sauvegarde et restauration verifiees | Coeur disponible, ecran de maintenance a venir | #39, #86 |
-| Commentaires des elements de paie | Non persistes | #91 |
+| Commentaires des elements de paie | Disponibles, 500 caracteres maximum | #91 |
 | Mise a jour automatique | Non disponible ; verification et telechargement manuels | #40 |
 
 ## 2. Installation
@@ -231,6 +231,8 @@ demonstration et une base de production.
 4. Apres **cinq** echecs, le compte est verrouille **quinze minutes**. Attendez la fin du
    verrou. Aucun ecran de gestion des comptes n'etant livre, la reinitialisation d'un mot
    de passe oublie se fait par restauration d'une sauvegarde dont le compte est connu.
+   Si le compte `admin` a ete neutralise lors de la migration d'un ancien mot de passe de
+   demonstration, definir `PAIE237_ADMIN_PASSWORD` et redemarrer le reactive.
 5. Une session expire au plus tard apres **huit heures** ou apres une deconnexion. Une
    operation sensible revalide le compte en base ; une session expiree ramene a l'ecran
    de connexion.
@@ -352,8 +354,10 @@ Regles :
 - une avance superieure au net est refusee ;
 - une ligne dont la rubrique est inactive est verrouillee ;
 - le bouton **Details** ouvre une modale en lecture seule ; l'historique detaille est
-  reserve aux administrateurs. Les commentaires d'elements ne sont **pas** persistes
-  dans cette version (#91). Ne stockez pas d'information necessaire dans ce champ.
+  reserve aux administrateurs. Le commentaire d'une ligne persistee est editable sur une
+  periode **BROUILLON** (500 caracteres maximum) avec le bouton **Enregistrer le
+  commentaire** ; un commentaire vide l'efface. Il est en lecture seule sur une periode
+  figee, et une ligne encore en attente doit d'abord etre enregistree.
 
 ## 8. Calcul de la paie et validation
 
@@ -541,7 +545,9 @@ toute suppression. Sa consultation est reservee a un administrateur actif, avec 
 filtres par utilisateur, action, entite, identifiant et plage de dates, une pagination
 bornee et un tri du plus recent au plus ancien. L'ecran de consultation reste a livrer ;
 en attendant, l'exploitant peut interroger la base en lecture seule selon
-[`exploitation.md`](exploitation.md).
+[`exploitation.md`](exploitation.md). Reference complete :
+[`securite-roles-audit.md`](securite-roles-audit.md) et recette
+[`recipes/administrer-la-securite.md`](recipes/administrer-la-securite.md).
 
 ## 12. Depannage
 
@@ -552,7 +558,7 @@ en attendant, l'exploitant peut interroger la base en lecture seule selon
 | Aucun compte apres le premier demarrage | Variables de bootstrap absentes | Definir `PAIE237_ADMIN_PASSWORD`, relancer, puis retirer la variable. |
 | La connexion echoue apres une reinitialisation | Ancienne session ou ancien mot de passe | Fermer la session, se reconnecter avec le nouveau mot de passe. |
 | « Ecran a venir » | Fonction non livree dans cette version | Consulter le tableau du debut de ce manuel et [`release-1.0.md`](release-1.0.md). |
-| Periode non modifiable | Statut `CALCULEE`, `VALIDEE` ou `CLOTUREE` | Demander a un administrateur la transition autorisee ; une periode cloturee est terminale. |
+| Periode non modifiable | Statut `CALCULEE`, `VALIDEE` ou `CLOTUREE` | Le service de cycle de vie controle les transitions, mais aucun bouton de cloture ou de remise en brouillon n'est livre ; une periode cloturee est terminale. |
 | Contrat refuse | CDD sans date de fin, chevauchement, date future, salaire nul | Corriger le champ signale ; l'ancien contrat reste inchange. |
 | Archivage impossible | Profil non administrateur ou fiche deja archivee | Utiliser un compte `ADMIN` actif. |
 | Session interrompue | Expiration apres huit heures ou compte modifie | Se reconnecter ; aucune operation partielle n'est conservee. |
@@ -575,6 +581,8 @@ en attendant, l'exploitant peut interroger la base en lecture seule selon
 
 - [Runbook d'exploitation](exploitation.md)
 - [Checklist de release 1.0](release-1.0.md)
+- [Securite, roles et audit](securite-roles-audit.md)
+- [Recette d'administration de la securite](recipes/administrer-la-securite.md)
 - [Regles de paie](domain-paie.md)
 - [Procedure de release](release-runbook.md)
 - [Smoke tests des paquets](smoke-packages.md)
