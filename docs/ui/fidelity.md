@@ -61,29 +61,42 @@ Le script :
    laisse zero ligne font donc echouer la campagne. Un PNG de secours produit
    apres un timeout ne peut jamais donner un faux `PASS`.
 
-Les sorties sont non versionnees :
+La campagne finale produit **34 captures**, deux planches contact, neuf diffs et
+cinq fichiers d'audit. Les sorties sont non versionnees :
 
 ```text
 target/ui-snapshots/
-  <ecran>-1440x1024.png
-  <ecran>-1280x800.png
+  # 34 captures = 17 fichiers par taille
+  <9 ecrans>-{1440x1024,1280x800}.png
+  validation-paie-{1440x1024,1280x800}.png
+  variance-paie-{1440x1024,1280x800}.png
+  parametres-{1440x1024,1280x800}.png
+  parametres-modale-{1440x1024,1280x800}.png
+  parametres-etat-vide-{1440x1024,1280x800}.png
+  parametres-etat-aucun-resultat-{1440x1024,1280x800}.png
+  parametres-etat-chargement-{1440x1024,1280x800}.png
+  parametres-etat-erreur-{1440x1024,1280x800}.png
+  parametres-etat-permission-{1440x1024,1280x800}.png
   planche-contact-1440x1024.png
   planche-contact-1280x800.png
-  diff-<ecran>.png
+  diff-<ecran>.png                       # 9 diffs, 1440x1024
   audit-contraste.txt
   audit-clavier.txt
-  audit-focus-connexion.png
-  audit-focus-navigation.png
-  audit-focus-nav-actif.png
+  audit-focus-connexion.png              # 1280x800
+  audit-focus-navigation.png             # 1280x800
+  audit-focus-nav-actif.png              # 1280x800
   rapport-captures.txt
+  snapshot-app.log
 ```
+
+`ParametresEtatBridge` vit dans `src/test/java` : il force les etats de la
+vraie page pour les captures, mais n'est jamais package dans l'application.
 
 ## 3. Captures produites
 
-Neuf ecrans et huit vues complementaires, deux tailles, 34 PNG. Toutes les
-routes sont livrees ; les vues complementaires couvrent le recu de validation,
-la variance, la modale Nouvelle version et les cinq etats transverses de
-Parametres.
+Neuf ecrans reels, deux vues complementaires et la modale/les cinq etats de
+Parametres, aux tailles 1440x1024 et 1280x800 : **34 PNG**. Aucun statut
+`placeholder` ne subsiste ; toutes les routes du shell sont livrees.
 
 | Ecran | Statut | Reference 1440 | 1440x1024 | 1280x800 |
 |---|---|---|---|---|
@@ -91,34 +104,50 @@ Parametres.
 | Tableau de bord | reel | page-2-002 | oui | oui |
 | Employes | reel | page-3-003 | oui | oui |
 | Dossier employe | reel (drawer 480) | page-53-053 | oui | oui |
-| Elements de paie | reel #28 | page-4-004 | oui | oui |
-| Calcul de la paie | reel #62 | page-5-005 | oui | oui |
-| Etat des paies | reel #62 | page-6-006 | oui | oui |
-| Fiches de paie | reel #32 | page-7-007 | oui | oui |
-| Parametres | reel #63 | page-8-008 | oui | oui |
+| Elements de paie | reel (#28) | page-4-004 | oui | oui |
+| Calcul de la paie | reel (#62) | page-5-005 | oui | oui |
+| Etat des paies | reel (#62) | page-6-006 | oui | oui |
+| Fiches de paie | reel (#32) | page-7-007 | oui | oui |
+| Parametres | reel (#35, #63) | page-8-008 | oui | oui |
 
-Vues complementaires #63 : `parametres-modale`,
-`parametres-etat-vide`, `parametres-etat-aucun-resultat`,
-`parametres-etat-chargement`, `parametres-etat-erreur` et
-`parametres-etat-permission`, aux deux tailles. La modale et les etats sont
-captures au-dessus de la vraie page, pas dans une maquette separee.
+Vues complementaires :
+
+| Vue | Ecran source | Issue | 1440x1024 | 1280x800 |
+|---|---|---|---|---|
+| `validation-paie` | Etat des paies, recu de validation | #62 | oui | oui |
+| `variance-paie` | Etat des paies, vue Variance | #62 | oui | oui |
+
+Parametres - modale et cinq etats :
+
+| Capture | Etat force | Source | 1440x1024 | 1280x800 |
+|---|---|---|---|---|
+| `parametres` | page reelle | #35, #63 | oui | oui |
+| `parametres-modale` | modale « Nouvelle version » ouverte | #63 | oui | oui |
+| `parametres-etat-vide` | `EmptyState.Variante.VIDE` | #63 | oui | oui |
+| `parametres-etat-aucun-resultat` | recherche sans resultat | #63 | oui | oui |
+| `parametres-etat-chargement` | squelette de chargement | #63 | oui | oui |
+| `parametres-etat-erreur` | erreur + « Reessayer » | #63 | oui | oui |
+| `parametres-etat-permission` | session `COMPTABLE`, acces refuse | #63 | oui | oui |
+
+La modale et les etats sont captures au-dessus de la vraie page, pas dans une
+maquette separee. Aucun ecran « a venir » n'est capture.
 
 ## 4. Diffs RMSE
 
 `compare -metric RMSE capture reference diff.png`, captures 1440x1024,
-campagne #87 du 2026-12-07 :
+campagne finale #61 du 2026-12-08 :
 
 | Ecran | Reference | RMSE | Normalise | Ecart |
 |---|---|---|---|---|
-| Connexion | page-1-001 | 20598.9 | 0.31 | 31.43 % |
-| Tableau de bord | page-2-002 | 11812.4 | 0.18 | 18.02 % |
-| Employes | page-3-003 | 10106.2 | 0.15 | 15.42 % |
-| Dossier employe | page-53-053 | 22923.5 | 0.35 | 34.98 % |
-| Elements de paie | page-4-004 | 10091.2 | 0.15 | 15.40 % |
-| Calcul de la paie | page-5-005 | 20545.2 | 0.31 | 31.35 % |
-| Etat des paies | page-6-006 | 15329.3 | 0.23 | 23.39 % |
-| Fiches de paie | page-7-007 | 11783.2 | 0.18 | 17.98 % |
-| Parametres | page-8-008 | 10753.9 | 0.16 | 16.41 % |
+| Connexion | page-1-001 | 20598.9 | 0.314319 | 31.43 % |
+| Tableau de bord | page-2-002 | 11812.6 | 0.180249 | 18.02 % |
+| Employes | page-3-003 | 10106.3 | 0.154213 | 15.42 % |
+| Dossier employe | page-53-053 | 22923.6 | 0.349792 | 34.98 % |
+| Elements de paie | page-4-004 | 10091.4 | 0.153984 | 15.40 % |
+| Calcul de la paie | page-5-005 | 20545.3 | 0.313501 | 31.35 % |
+| Etat des paies | page-6-006 | 15329.4 | 0.233911 | 23.39 % |
+| Fiches de paie | page-7-007 | 11783.3 | 0.179802 | 17.98 % |
+| Parametres | page-8-008 | 10790.1 | 0.164647 | 16.46 % |
 
 Valeurs arrondies ; le rapport genere (`rapport-captures.txt`) fait foi pour la
 campagne courante.
@@ -234,6 +263,71 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
   3.44:1 (#87).
 - [x] Aucun total en dur : salaire contractuel et brut du bulletin.
 
+### Elements de paie
+
+- [x] Palette et tokens respectes.
+- [x] Sidebar 236 px, top bar 76 px.
+- [x] Cartes 12 px, controles 8 px, cellules editables 40 px.
+- [x] Lignes de table 48 px, en-tete 44 px (`setFixedCellSize(48)`).
+- [x] Type scale et poids conformes.
+- [x] Focus visible sur la grille, les cellules, la recherche et les actions.
+- [x] Etats vide, aucun resultat, chargement et erreur avec « Reessayer »
+  couverts ; periode figee en lecture seule avec bandeau explicite.
+- [x] 1440x1024 et 1280x800 : totaux visibles, pied de table replie si un
+  avertissement apparait a 1280x800, aucun scroll horizontal.
+- [x] Parcours clavier : Tab entre recherche, filtres, cellules et boutons,
+  saisie validee, Ctrl+S et garde « Enregistrement en cours » (controleur).
+- [x] Contraste AA : texte secondaire 5.07:1 sur page, bordures 3.44:1,
+  anneau focus 15.47:1 (#87).
+- [x] Aucun total en dur : totaux, compteur et avertissements viennent de
+  `ElementPaieService` et du moteur.
+
+### Calcul de la paie
+
+- [x] Palette et tokens respectes.
+- [x] Sidebar 236 px, top bar 76 px.
+- [x] Cartes 12 px, controles 8 px, stepper et cartes de resultat conformes.
+- [n/a] Lignes de table 48 px / en-tete 44 px : ecran de cartes et de KPI.
+- [x] Type scale et poids conformes.
+- [x] Periode reelle, blockers et avertissements affiches avant le calcul ;
+  un blocker desactive « Lancer le calcul ».
+- [x] Calcul en cours : progression non bloquante et annulation cooperative.
+- [x] Resultat : KPI brut/retenues/net, repartition et ecarts issus du moteur.
+- [x] Validation : recu d'approbation, puis lecture seule apres `VALIDEE` ou
+  `CLOTUREE` ; « Voir les fiches » ouvre les documents reels (#32).
+- [x] Focus visible sur les actions, le stepper et les cartes.
+- [x] Etats blockers, calcul en cours, succes, erreur, deja calcule et valide
+  couverts.
+- [x] 1440x1024 et 1280x800 : progression repliee en deux colonnes a 1280,
+  aucun contenu coupe.
+- [x] Parcours clavier : Tab sur les actions, Entree/declenchement du calcul,
+  Ctrl+Entree (controleur), navigation shell.
+- [x] Contraste AA : texte secondaire 5.07:1, bouton navy sur orange 6.30:1,
+  anneau focus 14.42:1 (#87).
+- [x] Aucun montant en dur : brut, retenues, net et cout viennent de
+  `PaieService` et des bulletins figes.
+
+### Etat des paies
+
+- [x] Palette et tokens respectes.
+- [x] Sidebar 236 px, top bar 76 px.
+- [x] Cartes 12 px, controles 8 px, barre de totaux navy.
+- [x] Lignes de table 48 px, en-tete 44 px ; totaux et cout employeur visibles.
+- [x] Vue Variance : tri par ecart, explication en langage clair, marquage
+  « revu » ; une variance non revue bloque la validation.
+- [x] Type scale et poids conformes.
+- [x] Focus visible sur la table, la recherche, les filtres, la variance et
+  « Valider ».
+- [x] Etats non calcule, calcule, valide, vide, chargement et erreur couverts ;
+  apres validation, lecture seule et recu affiche.
+- [x] Validation reservee a un ADMIN revalide en base ; un comptable voit le
+  bouton desactive et un bandeau explicite.
+- [x] 1440x1024 et 1280x800 : table et totaux visibles, scroll vertical seul.
+- [x] Parcours clavier : Tab, selection de ligne, activation de « Valider » et
+  du recu (controleur), navigation shell.
+- [x] Contraste AA : texte secondaire 5.07:1, totaux navy, anneau focus 15.47:1.
+- [x] Aucun montant en dur : `EtatPaieDto`, bulletins figes et `ApprovalReceipt`.
+
 ### Fiches de paie et documents
 
 - [x] Palette et tokens respectes.
@@ -263,32 +357,44 @@ Legende : `[x]` verifie, `[!]` ecart documente, `[n/a]` sans objet.
   services et de `Session`.
 - [x] Version du referentiel et date d'effet visibles ; aucun taux editable.
 - [x] Securite limitee aux fonctions reelles ; aucun checkmark non implemente.
-- [x] Modale Nouvelle version sur `ModalOverlay`, focus trap, Esc, retour du
-  focus et clic exterieur destructif/non destructif verifies par le harnais.
-- [x] Cinq etats captures : vide, aucun resultat, chargement, erreur, permission.
-- [x] Aucun montant, taux ou nom en dur ; aucune sauvegarde simulee.
+- [x] Modale « Nouvelle version » sur `ModalOverlay`, largeur 720 px
+  (`modal-card`), focus initial dans la modale.
+- [x] Focus trap : 12 Tab et un Shift+Tab restent dans la modale ; Esc ferme et
+  rend le focus au declencheur ; clic exterieur refuse sur la modale de saisie
+  protegee, accepte sur une modale non destructive (harnais).
+- [x] Cinq etats captures : vide, aucun resultat, chargement (squelettes),
+  erreur avec « Reessayer » et permission (`Banner.Variante.PERMISSION` pour
+  une session `COMPTABLE`).
+- [x] Aucun montant, taux ou nom en dur ; aucune sauvegarde simulee, aucune
+  coche de garantie non implementee.
 - [x] 1440x1024 et 1280x800 : contenu defilant sans coupe horizontale.
+- [x] Contraste AA : texte secondaire 5.07:1, boutons et focus 6.30:1 a 15.47:1
+  selon le fond (#87).
 
-### Ecrans livres
+### Vues complementaires et etats transverses
 
-Toutes les routes du shell sont livrees. Parametres (#63) est capture avec la
-modale Nouvelle version et les cinq etats transverses ; aucun ecran « a venir »
-ne subsiste. Les ecarts de contenu sont justifies en section 4.
+Les deux vues de l'etat des paies (recu de validation et variance) et les six
+sorties Parametres (modale « Nouvelle version », etats vide, aucun resultat,
+chargement, erreur et permission) sont capturees aux deux tailles. Aucun ecran
+« a venir » ne subsiste. Les ecarts de contenu sont justifies en section 4.
 
-## 6. Ecarts et proprietaires
+## 6. Ecarts residuels
 
-| Ecart | Proprietaire |
-|---|---|
-| Contraste texte/focus/bordures, libelle Identifiant, focus de la navigation active | corrige dans #87 |
-| Ecran Elements de paie | livre dans #28 |
-| Ecrans Calcul et Etat des paies | livres dans #62 |
-| Apercu PDF/Excel et telechargement des documents | livre dans #32 ; nommage et chemins verrouilles par #33 |
-| Ecrans Parametres, modales et etats transverses | livre dans #63 |
-| Champs editables de la maquette Parametres sans service de mise a jour | supprimes par #63 |
+Aucun ecart de fidelite non justifie n'est constate sur les neuf ecrans livres.
+Il n'y a plus de proprietaire ni d'ecran en attente : les anciens ecarts #28,
+#32, #62 et #63 sont livres et verifies par la campagne finale.
 
-Aucun autre ecart de fidelite n'est constate sur les neuf ecrans livres. Les
-differences de marque, de donnees et de variante de dossier sont justifiees en
-section 4.
+Les seules differences assumees sont documentees en section 4 et relevent du
+contrat UI, pas d'un defaut de fidelite :
+
+- marque `PAIE 237` et donnees de la fixture #59 a la place de la maquette ;
+- absence de selecteur de profil a la connexion (regle 3 du contrat UI) ;
+- dossier employe en panneau lateral 480 px au lieu d'une page complete ;
+- colonne Employe fusionnant nom et matricule ;
+- Parametres en lecture seule, sans pays/devise ni sauvegarde simulee ;
+- modale et cinq etats sans reference de maquette dediee.
+
+Tout nouvel ecart doit etre rattache a une issue ouverte avant la PR.
 
 ## 7. Tolerance
 
@@ -315,6 +421,13 @@ Joindre :
 3. La checklist remplie.
 4. Les ecarts justifies (s'il y en a).
 
-Un ecart de fidelite non justifie bloque la PR. Pour #61, joindre la planche
-contact, le rapport de diff et les audits de contraste et de clavier generes
-dans `target/ui-snapshots/`.
+Un ecart de fidelite non justifie bloque la PR. Pour la campagne finale #61,
+joindre :
+
+1. `planche-contact-1440x1024.png` et `planche-contact-1280x800.png` ;
+2. `rapport-captures.txt` (34 captures, 9 diffs RMSE) ;
+3. `audit-clavier.txt` (focus initial, 12 Tab/Shift+Tab pieges, Esc et retour
+   du focus, clic exterieur destructif/non destructif) ;
+4. `audit-contraste.txt` et les trois PNG de focus.
+
+Ces fichiers restent dans `target/ui-snapshots/` et ne sont pas versionnes.

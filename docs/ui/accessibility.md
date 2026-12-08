@@ -88,8 +88,8 @@ harnais capture `audit-focus-nav-actif.png`, `audit-focus-navigation.png` et
   reste disponible. Ce n'est pas une confirmation destructive.
 - Les tables ont un focus de ligne visible et des en-tetes lisibles.
 
-Parcours execute dans #61, rejoue dans #87 puis etendu dans #63 sur
-`DISPLAY=:0` (voir section 10) : Tab/Shift+Tab sur la connexion, Tab sur les
+Parcours execute dans la campagne finale #61 du 2026-12-08, apres #87 et #63,
+sur `DISPLAY=:0` (voir section 10) : Tab/Shift+Tab sur la connexion, Tab sur les
 sept entrees de navigation, Espace pour ouvrir Employes, Echap pour fermer le
 dossier avec retour du focus, F5 pour actualiser, puis ouverture de la modale
 « Nouvelle version » : focus initial dans la modale, douze Tab et un Shift+Tab
@@ -190,28 +190,31 @@ bandeau est toujours la, puis le ferme et verifie sa disparition (section
 10.1). Ce controle n'est pas rejoue par JUnit faute de toolkit JavaFX headless
 dans les gates CI.
 
-## 10. Verification executee (#61 puis #87)
+## 10. Verification executee (#61 finale, #63, #87)
 
 Commande : `./scripts/ui-snapshots.sh` sur `DISPLAY=:0`, Java 21.0.13.1,
-JavaFX 21.0.13.1, ImageMagick 6.9.12. Derniere campagne : 2026-12-07.
+JavaFX 21.0.13.1, ImageMagick 6.9.12. Derniere campagne : 2026-12-08.
 
 Preuves dans `target/ui-snapshots/` :
 
 - `audit-contraste.txt` : calcul WCAG, valeurs lues dans `tokens.css` ;
-- `audit-clavier.txt` : ordre de tabulation, activation, Echap, F5 ;
+- `audit-clavier.txt` : ordre de tabulation, activation, Echap, F5, focus trap
+  et retour du focus de la modale ;
 - `audit-focus-connexion.png`, `audit-focus-navigation.png`,
   `audit-focus-nav-actif.png` : focus visible, chacun exactement en 1280x800 ;
-- 18 captures 1440x1024 et 1280x800, dimensions verifiees ;
+- **34 captures** 1440x1024 et 1280x800 (17 par taille), dimensions verifiees :
+  neuf ecrans, deux vues complementaires, modale et cinq etats Parametres ;
 - deux planches contact et neuf diffs RMSE.
 
-Les deux blocs ci-dessous sont la sortie brute de la campagne #87. Les PNG
-generes ne sont pas versionnes ; ils restent dans `target/ui-snapshots/`.
+Les blocs ci-dessous sont la sortie brute de la campagne finale du 2026-12-08.
+Les PNG generes ne sont pas versionnes ; ils restent dans
+`target/ui-snapshots/`.
 
 ### 10.1 Clavier et focus (execute)
 
 ```text
 PAIE 237 - audit clavier, focus et tailles
-Genere le : 2026-12-07T03:33:33.056624574
+Genere le : 2026-12-08T15:02:29.398863797
 Affichage : DISPLAY=:0
 
 1. Connexion - ordre de tabulation (scene 1280x800)
@@ -236,7 +239,7 @@ Tab 2 : NavItem [Employés] -> NavItem [Éléments de paie]
 Tab 3 : NavItem [Éléments de paie] -> NavItem [Calcul de la paie]
 Tab 4 : NavItem [Calcul de la paie] -> NavItem [État des paies]
 Tab 5 : NavItem [État des paies] -> NavItem [Fiches de paie]
-Tab 6 : NavItem [Fiches de paie] -> NavItem [Paramètres]
+Tab 6 : NavItem [Fiches de paie] -> NavItem [Maintenance]
 Espace sur « Employés » : liste chargee, 42 lignes visibles.
 Ouverture du dossier : panneau present, focus=Button [Fermer le panneau]
 Echap : panneau ferme, focus rendu a Button [Ouvrir le dossier de ABENA Alice]
@@ -249,10 +252,21 @@ Fermeture explicite du bandeau : retire (PASS)
 
 3. Modales Parametres - Esc, focus trap, retour du focus, clic exterieur
 Focus initial dans la modale : oui (PASS) · DatePicker [Date d'effet]
-Tab 1 a 12 : focus reste dans la modale (PASS)
-Shift+Tab : focus reste dans la modale (PASS)
-Clic exterieur, modale de saisie (exception) : reste ouverte (PASS)
-Esc : modale fermee, focus rendu au declencheur (PASS)
+Tab 1 : TextField [Taux salarié (%)] (dans la modale)
+Tab 2 : TextField [Taux patronal (%)] (dans la modale)
+Tab 3 : TextField [Plafond (FCFA)] (dans la modale)
+Tab 4 : TextField [Taux salarié (%)] (dans la modale)
+Tab 5 : TextField [Taux patronal (%)] (dans la modale)
+Tab 6 : TextField [Taux salarié (%)] (dans la modale)
+Tab 7 : TextField [Taux patronal (%)] (dans la modale)
+Tab 8 : TextField [Taux salarié (%)] (dans la modale)
+Tab 9 : TextField [Taux patronal (%)] (dans la modale)
+Tab 10 : TextField [Taux salarié (%)] (dans la modale)
+Tab 11 : TextField [Taux patronal (%)] (dans la modale)
+Tab 12 : TextField [Borne min (FCFA)] (dans la modale)
+Shift+Tab : TextField [Taux patronal (%)] (dans la modale)
+Clic exterieur, modale de saisie destructive (exception) : reste ouverte (PASS)
+Esc : modale fermee, focus rendu au declencheur : oui (PASS)
 Clic exterieur, modale non destructive : fermee (PASS)
 
 4. Tailles et equivalents de zoom
@@ -289,6 +303,10 @@ Constats :
   que par une fermeture explicite : pas de disparition automatique.
 - Le panneau dossier capture le focus, ferme sur Echap et rend le focus au
   declencheur : conforme.
+- La modale « Nouvelle version » donne le focus initial au `DatePicker`, garde
+  le focus sur 12 Tab puis un Shift+Tab, refuse le clic exterieur sur la saisie
+  destructive, ferme sur Esc en rendant le focus au declencheur et accepte le
+  clic exterieur sur une modale non destructive : conforme.
 - Verdict genere : `AUDIT_CLAVIER: PASS`. Le script refuse `PASS` si un bouton
   manque, si un libelle n'est pas associe, si un champ n'a pas de nom, si la
   bascule du mot de passe ne suit pas le champ cible, si le bandeau de succes
@@ -328,7 +346,7 @@ Bordure de champ sur page            #7A8CA3    #F5F7FB    3,21     PASS (seuil 
 
 Ecarts constates :
 - Aucun.
-Seuils rejoues a chaque campagne ; un FAIL fait echouer le harnais (#87).
+Seuils rejoues a chaque campagne ; un verdict en echec fait echouer le harnais (#87).
 ```
 
 Les 18 paires passent. Le harnais retourne un code non nul si une paire
@@ -353,6 +371,9 @@ le gate `tests`.
   1536x864 ; seule l'equivalence de viewport logique est verifiee.
 - Ctrl+S de la modale Nouvelle version : controle par le code et les tests,
   pas rejoue dans ce harnais.
+- Une seule modale reelle est capturee (« Nouvelle version ») ; les variantes
+  `SUCCES`, `ERREUR`, `EXPORT` et `CONFIRMATION` sont couvertes par
+  `ModalOverlayTest`, pas par des captures.
 - Navigation par fleches dans les tables : non rejouee.
 - Annonce automatique des bandeaux par un lecteur d'ecran : JavaFX 21 n'expose
   pas de live region ARIA ; le texte est expose et le bandeau persiste, mais

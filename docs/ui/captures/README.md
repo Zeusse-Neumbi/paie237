@@ -22,14 +22,18 @@ java --module-path "$JFX" --add-modules javafx.controls,javafx.fxml \
 
 ## Captures des ecrans applicatifs
 
-Les captures des vrais ecrans (connexion, tableau de bord, employes, dossier et
-routes placeholders) ne sont pas versionnees. Elles sont generees par le harnais
-E7.6 (#61) sur un affichage reel :
+Les captures des vrais ecrans ne sont pas versionnees. Le harnais #61 genere
+**34 PNG** sur un affichage reel : neuf ecrans reels (connexion, tableau de
+bord, employes, dossier employe, elements de paie, calcul, etat, fiches,
+parametres), deux vues complementaires (recu de validation, variance) et, pour
+Parametres, la modale « Nouvelle version » avec les cinq etats transverses, aux
+tailles 1440x1024 et 1280x800. Aucun ecran « a venir » ni placeholder.
 
 ```bash
 ./scripts/ui-snapshots.sh
 ```
 
-Sorties dans `target/ui-snapshots/` : 18 PNG (1440x1024 et 1280x800), planches
-contact, diffs RMSE contre `design/reference/` et rapports d'audit. Voir
-[`../fidelity.md`](../fidelity.md) et [`../accessibility.md`](../accessibility.md).
+Sorties dans `target/ui-snapshots/` : 34 PNG, deux planches contact, neuf diffs
+RMSE contre `design/reference/` et cinq fichiers d'audit (contraste, clavier,
+trois PNG de focus). Voir [`../fidelity.md`](../fidelity.md) et
+[`../accessibility.md`](../accessibility.md).

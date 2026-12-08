@@ -95,9 +95,9 @@ periode n'est pas calculee, afficher "A calculer", pas des zeros.
 
 **Implementation #60** : shell avec sidebar, barre haute et zone de contenu ;
 periodes reelles dans le selecteur ; KPI, graphique six mois, alertes et cycle
-issus de `TableauBordService`. Les ecrans non livres affichent un etat
-"Ecran a venir", sans donnee ni action simulee. Etats chargement, erreur,
-periode absente et aucune alerte couverts.
+issus de `TableauBordService`. Toutes les routes du shell sont livrees : aucun
+ecran « a venir » ni donnee simulee. Etats chargement, erreur, periode absente
+et aucune alerte couverts.
 
 **Actions** : changer de periode, ouvrir les alertes, ouvrir une etape du cycle,
 calculer.
@@ -484,6 +484,12 @@ sauvegarde de l'entreprise et aucun acces au journal complet E4.3 ; le journal
 - [x] Aucune version existante n'est editable ; une evolution passe par une nouvelle
       version datee (E4.2, #35).
 - [x] Aucune garantie de securite non implementee.
+- [x] Les cinq etats transverses sont couverts et captures : vide, aucun
+      resultat, chargement, erreur avec « Reessayer », permission
+      (`Banner.Variante.PERMISSION` pour un comptable).
+- [x] La modale « Nouvelle version » fait 720 px, capture le focus (12 Tab et
+      Shift+Tab verifies), ferme sur Esc en rendant le focus au declencheur et
+      refuse le clic exterieur ; une modale non destructive l'accepte.
 - [x] 1440x1024 et 1280x800.
 
 **Implementation #35** : la route « Paramètres » est branchee sur
