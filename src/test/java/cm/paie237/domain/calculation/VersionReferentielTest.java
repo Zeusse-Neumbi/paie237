@@ -1,6 +1,7 @@
 package cm.paie237.domain.calculation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
@@ -115,6 +116,53 @@ class VersionReferentielTest {
 
         assertThat(parametre.plafond()).isNull();
         assertThat(parametre.code()).isEqualTo("CNPS_AT");
+    }
+
+    @Test
+    void accepteLesBornesDesTauxEtRefuseChaqueTauxInvalideSeparement() {
+        assertThatCode(() -> new ParametrePaie(
+                        "BORNE", "Taux aux bornes", AssiettePaie.BRUT, BigDecimal.ZERO, BigDecimal.ONE, null))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> new ParametrePaie(
+                        "SALARIE_INVALIDE",
+                        "Taux salarie invalide",
+                        AssiettePaie.BRUT,
+                        new BigDecimal("-0.0001"),
+                        new BigDecimal("0.05"),
+                        null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("salarie");
+        assertThatThrownBy(() -> new ParametrePaie(
+                        "PATRONAL_INVALIDE",
+                        "Taux patronal invalide",
+                        AssiettePaie.BRUT,
+                        new BigDecimal("0.05"),
+                        new BigDecimal("1.0001"),
+                        null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("patronal");
+        assertThatCode(() -> new ParametrePaie(
+                        "PLAFOND_VALIDE",
+                        "Plafond valide",
+                        AssiettePaie.BRUT_PLAFONNE,
+                        new BigDecimal("0.042"),
+                        new BigDecimal("0.042"),
+                        new BigDecimal("750000.00")))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void exposeLesLibellesDesAssiettesEtRefuseUneCleApplicativeVide() {
+        assertThat(AssiettePaie.BRUT.libelle()).isEqualTo("Brut");
+        assertThat(AssiettePaie.BRUT_PLAFONNE.libelle()).isEqualTo("Brut plafonne");
+        assertThat(AssiettePaie.BRUT_ARRONDI_MILLIER.libelle()).isEqualTo("Brut arrondi au millier");
+        assertThat(AssiettePaie.IRPP.libelle()).isEqualTo("IRPP");
+
+        assertThatThrownBy(() -> new ParametreApplicationReference(" ", "0.10", null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cle");
+        assertThat(new ParametreApplicationReference(" TAUX_CAC ", "0.10", null).cle())
+                .isEqualTo("TAUX_CAC");
     }
 
     private static VersionReferentiel version(@Nullable LocalDate dateFin) {
