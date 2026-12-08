@@ -16,13 +16,13 @@ sortie, la procedure exacte et les limites a accepter avant le tag.
 |---|---|---|
 | Perimetre fonctionnel | Tous les parcours P0/P1 livres ou limites explicitement acceptees | A verifier |
 | Employes et contrats | Creation, modification, contrats, historique, archivage admin | Disponible |
-| Saisie des elements | Ecran #28 fusionne et recette | En cours |
-| Calcul et validation | Ecran #62 fusionne et recette | En cours |
-| Etat des paies | Table, totaux, variance, validation | En cours |
-| Documents | PDF et Excel generes depuis l'interface #32 | En cours |
+| Saisie des elements | Ecran #28 fusionne et recette | Disponible |
+| Calcul et validation | Ecran #62 fusionne et recette | Disponible |
+| Etat des paies | Table, totaux, variance, validation | Disponible |
+| Documents | PDF et Excel generes depuis l'interface #32 | Disponible |
 | Parametres | Ecran #35/#63 sans affordance factice | En cours |
 | Sauvegarde/restauration | Coeur #39 et ecran #86 livres | Coeur livre, UI en cours |
-| Comptes, roles, audit | Services et ecrans disponibles ou limite acceptee | Services livres, UI a decider |
+| Comptes, roles, audit | Services et ecrans disponibles ou limite acceptee | Services livres, aucun ecran dedie |
 | Qualite | `./scripts/gates.sh all` PASS sur Linux | A executer |
 | CI | Checks requis verts sur la PR de release | A verifier |
 | Installateurs | DEB, MSI, DMG construits, verifies et installes | A verifier |
@@ -48,7 +48,9 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
   reference T7 a T12.
 - Cycle de vie des periodes : brouillon, calculee, validee, cloturee, avec roles et
   transitions controlees.
-- Generation PDF des bulletins et export Excel de l'etat des paies cote services.
+- Ecrans **Elements de paie**, **Calcul de la paie**, **Etat des paies** et
+  **Fiches de paie / documents**.
+- Generation PDF des bulletins et export Excel de l'etat des paies depuis les fiches.
 - Sauvegarde et restauration SQLite verifiees cote services, avec verrou d'instance,
   sauvegarde de securite et bascule atomique.
 - Consultation du journal d'audit cote service, avec filtres et pagination.
@@ -62,14 +64,13 @@ explicite, datee et reportee dans les limites connues de ce document et dans le
 
 | Sujet | Reference | Impact 1.0 |
 |---|---|---|
-| Saisie des elements de paie | #28, PR #90 | Bloque le parcours de paie complet tant que l'ecran n'est pas fusionne. |
-| Calcul, etat des paies et validation | #62, PR #96 | Bloque la validation et l'etat des paies tant que l'ecran n'est pas fusionne. |
-| Apercu et telechargement des documents | #32 | PDF/Excel non accessibles a l'utilisateur. |
 | Ecran Parametres et baremes | #35, #63 | Informations entreprise et referentiel non editables dans l'UI. |
 | Ecran maintenance sauvegarde/restauration | #86 | Pas de bouton de sauvegarde ou de restauration. |
 | Commentaires des elements | #91 | Commentaire non persistant ; ne pas l'utiliser comme donnee metier. |
-| Gestion des utilisateurs | #34 | Services livres, aucun ecran livre. |
-| Consultation du journal d'audit | #36 | Service livre, aucun ecran livre. |
+| Gestion des utilisateurs | Services #34 | Aucun ecran dedie ; pas de reinitialisation par un autre administrateur. |
+| Consultation du journal d'audit | Service #36 | Aucun ecran dedie ; consultation par l'exploitant en lecture seule. |
+| Cloture et remise en brouillon d'une periode | Cycle de vie | Transitions disponibles cote service, sans bouton dans l'interface. |
+| Creation manuelle d'une periode | Cycle de vie | Seule la periode du mois courant est creee automatiquement. |
 | Captures finales et fidelite | #61 | Les captures de reference existent, la recette finale reste a completer. |
 | Mise a jour automatique | #40 | Aucune installation automatique ; verification et telechargement manuels. |
 
@@ -252,10 +253,11 @@ reelle.
 
 ### 7.1 Interface et fonctions
 
-- Les ecrans **Elements** (#28), **Calcul / Etat des paies** (#62), **Parametres**
-  (#35/#63), **Documents** (#32), **Maintenance** (#86), **Utilisateurs** (#34) et
-  **Audit** (#36) peuvent ne pas etre livres. Les services deja livres existent, mais
-  l'utilisateur ne peut pas les piloter depuis l'interface.
+- Les ecrans **Parametres** (#35/#63), **Maintenance** (#86), **Utilisateurs** et
+  **Audit** ne sont pas livres. Les services de comptes (#34), d'audit (#36) et de
+  sauvegarde existent, mais l'utilisateur ne peut pas les piloter depuis l'interface.
+- La cloture et la remise en brouillon d'une periode existent cote service, sans bouton
+  dans l'interface livree.
 - Les commentaires des elements de paie ne sont pas persistes (#91). Le champ ne doit
   pas etre utilise comme source de verite.
 - Les captures finales et la checklist de fidelite restent a completer (#61).
@@ -269,7 +271,7 @@ reelle.
   persistees entre sessions (#62).
 - Aucun ecran de gestion des sauvegardes planifiees, de retention ou de chiffrement.
 - Aucune reinitialisation officielle du mot de passe d'un administrateur hors session
-  administrateur ni d'ecran de gestion des comptes (#34). La recuperation 1.0 se fait par
+  administrateur ni d'ecran de gestion des comptes. La recuperation 1.0 se fait par
   restauration d'une sauvegarde dont le mot de passe `admin` est connu.
 
 ### 7.2 Securite et exploitation
@@ -336,9 +338,9 @@ reelle.
 
 ## 10. Ce qui reste avant de tagger
 
-1. Fusionner et recetter les ecrans #28, #62, #32, #35/#63 et #86.
-2. Decider du sort de l'ecran de gestion des utilisateurs (#34) et de l'audit (#36) :
-   les livrer ou accepter explicitement leur absence avec une procedure d'exploitation.
+1. Fusionner et recetter les ecrans #35/#63 et #86.
+2. Livrer ou accepter explicitement l'absence d'ecran de gestion des comptes et d'audit ;
+   les services #34/#36 sont livres.
 3. Trancher #91 : commentaire persistant ou fonction retiree de l'interface.
 4. Completer les captures finales et la checklist de fidelite (#61).
 5. Mettre a jour le tableau d'etat du manuel et les limites de ce document.

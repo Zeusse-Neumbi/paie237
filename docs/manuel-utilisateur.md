@@ -27,13 +27,13 @@ Public : administrateur de paie, comptable, exploitant informatique de la PME.
 | Connexion, session, verrouillage apres echecs | Disponible | #37, #60 |
 | Tableau de bord et selecteur de periode | Disponible | #60 |
 | Employes, dossier et historique des contrats | Disponible | #22, #23 |
-| Saisie des elements de paie | En cours (PR #90) | #28 |
-| Calcul, etat des paies et validation | En cours (PR #96) | #62 |
-| Bulletins PDF et export Excel | Generateurs livres, ecran de telechargement a venir | #30, #31, #32 |
+| Saisie des elements de paie | Disponible | #28 |
+| Calcul, etat des paies et validation | Disponible | #62 |
+| Fiches de paie, bulletins PDF et export Excel | Disponibles | #30, #31, #32 |
 | Parametres et referentiel en lecture seule | Ecran a venir | #35, #63 |
-| Gestion des utilisateurs et des roles | Services livres, ecran a venir | #34 |
-| Journal d'audit | Service de consultation livre, ecran a venir | #36 |
-| Sauvegarde et restauration verifiees | Coeur livre, ecran de maintenance a venir | #39, #86 |
+| Gestion des utilisateurs et des roles | Services disponibles, aucun ecran dedie | #34 |
+| Journal d'audit | Service de consultation disponible, aucun ecran dedie | #36 |
+| Sauvegarde et restauration verifiees | Coeur disponible, ecran de maintenance a venir | #39, #86 |
 | Commentaires des elements de paie | Non persistes | #91 |
 | Mise a jour automatique | Non disponible ; verification et telechargement manuels | #40 |
 
@@ -229,9 +229,8 @@ demonstration et une base de production.
 2. **Entree** soumet le formulaire ; l'icone d'oeil affiche ou masque le mot de passe.
 3. Un echec affiche « Identifiants invalides. » sans preciser si le compte existe.
 4. Apres **cinq** echecs, le compte est verrouille **quinze minutes**. Attendez la fin du
-   verrou. La reinitialisation du mot de passe par un administrateur necessite l'ecran
-   #34, non livre ; en cas de mot de passe oublie, restaurez une sauvegarde dont le
-   compte est connu.
+   verrou. Aucun ecran de gestion des comptes n'etant livre, la reinitialisation d'un mot
+   de passe oublie se fait par restauration d'une sauvegarde dont le compte est connu.
 5. Une session expire au plus tard apres **huit heures** ou apres une deconnexion. Une
    operation sensible revalide le compte en base ; une session expiree ramene a l'ecran
    de connexion.
@@ -328,22 +327,19 @@ ne supprimez jamais un ancien contrat pour « corriger » un bulletin.
 
 ## 7. Saisie des elements de paie
 
-> **Etat : en cours de livraison (#28, PR #90).** Tant que la route
-> **Elements de paie** affiche « Ecran a venir », aucune saisie n'est possible. Le
-> parcours ci-dessous decrit le comportement cible de la version 1.0 et doit etre
-> revalide apres fusion.
-
 L'ecran **Elements de paie** sert a saisir les variables du mois avant le calcul :
 
-- primes, heures supplementaires, absences en jours, avances ;
+- quatre colonnes editables : primes, heures supplementaires, absences en jours, avances ;
 - totaux calculables pour les employes actifs ;
-- recherche et filtre sur les employes non archives ;
-- bouton **Enregistrer la saisie** et lien **Passer au calcul**.
+- recherche, filtres service et « avec elements » sur les employes non archives ;
+- bouton **Enregistrer la saisie** (ou `Ctrl+S`) et lien **Passer au calcul**.
 
 Regles :
 
 - la saisie n'est possible que sur une periode **BROUILLON** ; une periode calculee,
   validee ou cloturee est en lecture seule ;
+- une cellule vide ne cree rien ; une valeur nulle ou vide supprime la ligne au moment
+  de l'enregistrement ;
 - les montants acceptent les espaces de milliers ; les quantites de jours acceptent au
   plus une virgule et deux decimales ;
 - une valeur invalide conserve la valeur precedente, signale la cellule et bloque
@@ -355,17 +351,13 @@ Regles :
   periode ;
 - une avance superieure au net est refusee ;
 - une ligne dont la rubrique est inactive est verrouillee ;
-- les commentaires d'elements ne sont **pas** persistes dans cette version (#91). La
-  modale de detail l'indique ; ne stockez pas d'information necessaire dans ce champ.
+- le bouton **Details** ouvre une modale en lecture seule ; l'historique detaille est
+  reserve aux administrateurs. Les commentaires d'elements ne sont **pas** persistes
+  dans cette version (#91). Ne stockez pas d'information necessaire dans ce champ.
 
 ## 8. Calcul de la paie et validation
 
-> **Etat : en cours de livraison (#62, PR #96).** Les services de calcul, de controle et
-> de validation sont livres ; l'ecran est en cours. Tant que la route **Calcul de la
-> paie** affiche « Ecran a venir », utilisez uniquement les procedures validees par
-> l'exploitant et ne validez aucune paie sans recette.
-
-Le parcours cible comporte trois etapes : **Preparation**, **Calcul**, **Validation**.
+Le parcours comporte trois etapes : **Preparation**, **Calcul**, **Validation**.
 
 ### 8.1 Preparation
 
@@ -396,52 +388,71 @@ Seul un **ADMIN** peut valider. La validation affiche un recu contenant :
 
 - le brut, le net et le cout employeur ;
 - l'effectif et le nombre de bulletins ;
-- la date de paiement et le cutoff ;
+- la date de paiement (fin de periode) et le cutoff (fin de periode moins cinq jours) ;
 - les variances non revues.
 
-La validation est refusee s'il reste un blocage ou une variance non revue. Apres
-validation, la periode est en lecture seule : aucun recalcul et aucune reouverture. La
-cloture est aussi reservee a un `ADMIN` et le statut **CLOTUREE** est terminal.
+Le bouton **Valider la paie** mene a l'ecran **Etat des paies**, ou la confirmation
+nomme la consequence. La validation est refusee s'il reste un blocage ou une variance
+non revue. Apres validation, la periode est en lecture seule : aucun recalcul et aucune
+reouverture. La cloture et la remise en brouillon existent dans le service de cycle de
+vie, mais aucun bouton ne les expose encore dans cette version ; le statut **CLOTUREE**
+reste terminal.
 
-| Statut | Saisie | Calcul | Validation | Cloture |
+| Statut | Saisie | Calcul | Validation | Cloture (service) |
 |---|---|---|---|---|
 | `BROUILLON` | Oui | Oui | Non | Non |
 | `CALCULEE` | Non | Recalcul possible | Oui (ADMIN) | Non |
-| `VALIDEE` | Non | Non | Non | Oui (ADMIN) |
+| `VALIDEE` | Non | Non | Non | Oui (ADMIN, sans bouton UI) |
 | `CLOTUREE` | Non | Non | Non | Non |
 
-Un `COMPTABLE` peut saisir, calculer, recalculer et remettre une periode calculee en
-brouillon. Il ne peut ni valider ni cloturer.
+Le service autorise un `COMPTABLE` a saisir, calculer, recalculer et remettre une periode
+calculee en brouillon. L'interface livre le calcul et le recalcul ; la remise en
+brouillon n'a pas encore de bouton. Un `COMPTABLE` ne peut ni valider ni cloturer.
 
 ## 9. Etat des paies, fiches et documents
 
-> **Etat : ecrans en cours (#62, #32).** Les generateurs PDF et Excel sont livres et
-> testes cote services. Aucun bouton de telechargement n'est disponible tant que #32
-> n'est pas fusionne.
+### 9.1 Etat des paies
 
 L'ecran **Etat des paies** presente les bulletins figes de la periode :
 
-- employe, service, brut, retenues, net a payer et lien vers la fiche ;
-- totaux : effectif, brut, retenues, net, cout employeur ;
-- vue **Variance** par rapport a la periode precedente, triee par ecart, avec une
-  explication en langage clair et un marquage « revu » ;
-- export PDF/Excel et validation depuis l'ecran.
+- employe, service, brut, retenues, net a payer et lien **Voir** vers le detail ;
+- recherche, filtre de service, compteur et reinitialisation ;
+- vues **Bulletins** et **Variance** ;
+- totaux : effectif, brut, retenues, net a payer, cout employeur.
 
-Les **fiches de paie** permettent de selectionner un bulletin et de l'editer en PDF ou de
-l'imprimer. Le bulletin detaille les lignes CNPS, CFC, IRPP, CAC, avances, le net a payer
-et le cout employeur.
+La vue **Variance** compare avec la periode precedente, trie les ecarts par montant
+absolu, les explique en langage clair et permet de marquer chaque ecart **revu**. Une
+variance non revue bloque la validation. Apres validation ou cloture, l'ecran est en
+lecture seule et le recu reste consultable.
+
+### 9.2 Fiches de paie et documents
+
+L'ecran **Fiches de paie** est le centre des documents de la periode :
+
+- l'etat des paies Excel, puis un PDF par bulletin fige ;
+- recherche par employe, matricule ou numero de bulletin ;
+- filtre de format PDF/Excel et compteur ;
+- apercu de la premiere page PDF ou des premieres lignes du classeur Excel ;
+- boutons **Telecharger** et **Ouvrir**.
+
+**Telecharger** ouvre un selecteur de fichier, verifie l'extension et enregistre le
+document sans laisser de fichier partiel. Les noms proposes sont `<numero>.pdf` pour un
+bulletin et `etat-paies-AAAA-MM.xlsx` pour l'etat des paies. **Ouvrir** lance
+l'application associee du systeme. Le bouton **Etat des paies (Excel)** en haut de
+l'ecran permet d'enregistrer le classeur de la periode.
 
 Points de controle avant diffusion :
 
-- une periode sans bulletin ne peut pas etre exportee ;
+- une periode sans bulletin affiche un etat vide et renvoie au calcul ;
 - le PDF reprend les montants figes, il ne recalcule rien ;
 - l'export Excel contient une feuille **Etat des paies** avec les montants numeriques en
   FCFA et une ligne **TOTAL** ;
 - toute generation est auditee ;
-- apres validation, les documents restent en lecture seule.
+- un document peut toujours etre telecharge apres validation ; les montants figes ne
+  changent plus.
 
-Le nom et le dossier du fichier sont choisis par l'ecran appelant. Aucun chemin n'est
-impose par le moteur.
+L'impression n'a pas de bouton dedie : ouvrez le PDF dans le lecteur du systeme puis
+utilisez sa commande d'impression.
 
 ## 10. Sauvegarde et restauration
 
@@ -473,9 +484,9 @@ acces limite.
 
 ## 11. Parametres, utilisateurs et audit
 
-> **Etat : ecrans a venir (#35, #63).** Les services de comptes, d'audit et de
-> sauvegarde existent, mais il n'existe pas encore d'ecran d'edition de l'entreprise,
-> des baremes, des comptes ou du journal.
+> **Etat partiel.** L'ecran Parametres (#35/#63) et la maintenance (#86) restent a
+> livrer. Les services de comptes (#34), d'audit (#36) et de sauvegarde existent, mais
+> aucun ecran dedie n'est livre pour les comptes et l'audit.
 
 ### 11.1 Parametres
 
@@ -501,9 +512,8 @@ Les operations de compte sont reservees a un administrateur actif :
 - activation et desactivation ;
 - reinitialisation du mot de passe.
 
-**Aucune n'est exposee dans l'interface tant que #34 n'est pas livre.** Tant que cet
-ecran manque, la reinitialisation d'un mot de passe perdu se fait par restauration d'une
-sauvegarde, pas par un autre compte.
+**Aucun ecran de gestion des comptes n'est livre.** La reinitialisation d'un mot de
+passe perdu se fait par restauration d'une sauvegarde, pas par un autre compte.
 
 Le dernier administrateur actif ne peut etre ni desactive ni retrograde. Un compte
 desactive ne peut pas se connecter. Chaque mutation est auditee et un echec d'audit
@@ -538,7 +548,7 @@ en attendant, l'exploitant peut interroger la base en lecture seule selon
 | Symptome | Cause probable | Action |
 |---|---|---|
 | « Identifiants invalides. » | Login ou mot de passe incorrect | Verifier la casse, recommencer. Le message ne revele pas si le compte existe. |
-| « Compte temporairement verrouille. » | Cinq echecs en moins de quinze minutes | Attendre quinze minutes ; la reinitialisation necessite l'ecran #34, non livre. |
+| « Compte temporairement verrouille. » | Cinq echecs en moins de quinze minutes | Attendre quinze minutes ; aucun ecran de reinitialisation n'est livre. |
 | Aucun compte apres le premier demarrage | Variables de bootstrap absentes | Definir `PAIE237_ADMIN_PASSWORD`, relancer, puis retirer la variable. |
 | La connexion echoue apres une reinitialisation | Ancienne session ou ancien mot de passe | Fermer la session, se reconnecter avec le nouveau mot de passe. |
 | « Ecran a venir » | Fonction non livree dans cette version | Consulter le tableau du debut de ce manuel et [`release-1.0.md`](release-1.0.md). |

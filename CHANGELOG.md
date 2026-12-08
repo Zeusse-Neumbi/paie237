@@ -32,6 +32,20 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   premieres lignes Excel, enregistre via `FileChooser` avec extension verifiee et ouvre
   le document dans l'application associee. Le telechargement et l'apercu revalident la
   session ; chaque generation reste auditee par les services documentaires.
+- Documentation de release 1.0 : manuel utilisateur (installation DEB/MSI/DMG,
+  bootstrap, connexion, employes, contrats, saisie, calcul, etat des paies, documents,
+  sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
+  mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
+  checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
+  et rollback). Les ecrans encore non livres (#35/#63, #86), les limites (#91), l'absence
+  d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
+  (#42).
+
+### Changed
+
+- README et index de documentation : suppression d'un doublon dans la liste du premier
+  demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
+  d'exploitation et la checklist 1.0 (#42).
 
 ### Fixed
 
@@ -189,13 +203,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
   etat hors ligne sans exception, aucun telechargement automatique) et manifeste
   `mise-a-jour.properties` attache a chaque release, avec liens HTTPS et SHA256 des
   installateurs. L'ecran « A propos » reste a livrer (#40).
-- Documentation de release 1.0 : manuel utilisateur (installation DEB/MSI/DMG,
-  bootstrap, connexion, employes, contrats, paie, documents, sauvegarde et depannage),
-  runbook d'exploitation (emplacements, sauvegarde/restauration, mise a jour, journaux,
-  verrou d'instance, smoke tests, signature et surveillance) et checklist `release-1.0`
-  (procedure de tag, verification des artefacts, limites connues et rollback). Les
-  ecrans non livres et les limites (#28, #32, #35, #62, #63, #86, #91) sont signales
-  explicitement (#42).
 
 ### Changed
 
@@ -220,9 +227,6 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 - Les comptes initiaux ne sont plus crees avec un mot de passe par defaut : le bootstrap
   exige `PAIE237_ADMIN_PASSWORD` / `PAIE237_COMPTABLE_PASSWORD` et la politique de mot
   de passe (#37).
-- README et index de documentation : suppression d'un doublon dans la liste du premier
-  demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
-  d'exploitation et la checklist 1.0 (#42).
 
 ### Fixed
 
