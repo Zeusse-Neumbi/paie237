@@ -1,8 +1,30 @@
 # Recette — sauvegarder et restaurer la base SQLite
 
-La sauvegarde et la restauration sont des cas d'usage applicatifs sans interface
-graphique dans cet increment. Un futur ecran de maintenance peut appeler
-`SauvegardeService` directement.
+La sauvegarde et la restauration sont exposees par l'ecran **Maintenance**
+(`Route.MAINTENANCE`, accessible depuis la navigation et depuis Parametres). Cet ecran
+appelle directement `SauvegardeService` ; il ne copie aucun fichier et n'ecrit aucun
+audit lui-meme.
+
+## 0. Parcours interface
+
+1. Ouvrir **Maintenance** dans la navigation (ou « Ouvrir Maintenance » depuis
+   Parametres).
+2. **Sauvegarder** : le bouton « Choisir… » ouvre un `FileChooser` avec le nom
+   `paie237-<horodatage>.db`. « Creer la sauvegarde » lance l'operation dans un `Task` ;
+   le chemin absolu cree et l'entree d'audit `SAUVEGARDE_BASE` sont affiches.
+3. **Restaurer** : « Choisir un fichier » ouvre un `FileChooser` filtre `.db`.
+   « Restaurer la base » ouvre une confirmation destructive qui nomme le fichier, le
+   remplacement de toutes les donnees et la sauvegarde de securite. Annuler ferme la
+   modale sans operation ni audit.
+4. Apres une restauration, la version de schema restauree et le chemin de la sauvegarde
+   de securite sont affiches. La session est consideree comme non fiable : les actions
+   sont desactivees et « Se reconnecter » ramene a la connexion.
+5. Le journal d'audit de l'ecran liste les dernieres operations `BASE_DONNEES`. Il ne
+   rejoue jamais l'audit : une operation produit exactement une entree par le service.
+
+Un compte non administrateur voit un etat « Acces reserve aux administrateurs » et
+aucune action. Une session expiree renvoie a la connexion avec un message, sans operation
+partielle.
 
 ## 1. Sauvegarder
 

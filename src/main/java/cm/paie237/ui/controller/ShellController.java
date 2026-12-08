@@ -22,6 +22,9 @@ import cm.paie237.ui.document.DesktopOuvreurDocument;
 import cm.paie237.ui.document.FileChooserSelecteur;
 import cm.paie237.ui.document.GenerateurDocumentsServices;
 import cm.paie237.ui.document.SelecteurFichier;
+import cm.paie237.ui.maintenance.FileChooserSauvegarde;
+import cm.paie237.ui.maintenance.PiloteMaintenance;
+import cm.paie237.ui.maintenance.SauvegardeServiceOperations;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -67,6 +70,7 @@ public final class ShellController {
     private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
     private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
     private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
+    private static final String MAINTENANCE_FXML = "/cm/paie237/ui/view/maintenance.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -332,6 +336,8 @@ public final class ShellController {
                     vue = chargerElements(null);
                 } else if (route == Route.FICHES) {
                     vue = chargerDocuments(null);
+                } else if (route == Route.MAINTENANCE) {
+                    vue = chargerMaintenance();
                 } else if (route == Route.TABLEAU_DE_BORD || route == Route.CALCUL || route == Route.ETAT) {
                     vue = construireSansPeriode();
                 } else {
@@ -345,6 +351,7 @@ public final class ShellController {
                     case CALCUL -> chargerCalcul(courante);
                     case ETAT -> chargerEtat(courante);
                     case FICHES -> chargerDocuments(courante);
+                    case MAINTENANCE -> chargerMaintenance();
                     case PARAMETRES -> construireEcranAVenir(route);
                 };
             }
@@ -408,6 +415,21 @@ public final class ShellController {
                 new DesktopOuvreurDocument());
         DocumentsController controleur = new DocumentsController(session, periode, atelier, this::retourConnexion);
         return navigation.chargerVue(DOCUMENTS_FXML, controleur);
+    }
+
+    private Node chargerMaintenance() {
+        PiloteMaintenance pilote = new PiloteMaintenance(
+                session,
+                new SauvegardeServiceOperations(config.sauvegardeService()),
+                new FileChooserSauvegarde(this::fenetre));
+        MaintenanceController controleur = new MaintenanceController(
+                session,
+                pilote,
+                config.consultationAuditService(),
+                overlayHost,
+                this::retourConnexion,
+                () -> ouvrirRoute(Route.PARAMETRES));
+        return navigation.chargerVue(MAINTENANCE_FXML, controleur);
     }
 
     private @Nullable Window fenetre() {
@@ -486,12 +508,23 @@ public final class ShellController {
         titre.getStyleClass().add("page-title");
         Label sousTitre = new Label("Cet écran n'est pas encore disponible dans cette version.");
         sousTitre.getStyleClass().add("page-subtitle");
+        if (route == Route.PARAMETRES) {
+            sousTitre.setText("L'écran Paramètres complet sera livré avec #35. La maintenance de la base est "
+                    + "déjà accessible et reste reliée à cette section.");
+        }
         EmptyState etat = new EmptyState(
                 route.icone(),
                 "Écran à venir",
                 "Cet écran sera livré dans une prochaine version. Aucune donnée simulée, aucun export "
                         + "et aucune action factice ne sont affichés.");
         etat.ajouterAction("Retour au tableau de bord", () -> ouvrirRoute(Route.TABLEAU_DE_BORD));
+        if (route == Route.PARAMETRES) {
+            Button maintenance = new Button("Ouvrir Maintenance");
+            maintenance.getStyleClass().addAll("btn", "btn-secondary");
+            maintenance.setAccessibleText("Ouvrir l'écran de maintenance de la base");
+            maintenance.setOnAction(evenement -> ouvrirRoute(Route.MAINTENANCE));
+            etat.ajouterAction(maintenance);
+        }
         page.getChildren().addAll(new VBox(4, eyebrow, titre, sousTitre), etat);
         return page;
     }
@@ -561,6 +594,10 @@ public final class ShellController {
 
     private void retourConnexion() {
         navigation.afficherConnexion();
+    }
+
+    private void retourConnexion(String message) {
+        navigation.afficherConnexion(message);
     }
 
     private static String initiales(String nomComplet) {

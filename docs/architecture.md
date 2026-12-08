@@ -167,8 +167,12 @@ normal, hors restauration active.
 Le cas d'usage `application.service.SauvegardeService` revalide un administrateur actif
 via `SessionService`, refuse les chemins inutilisables (dossier, fichier existant pour
 une sauvegarde, base vive, fichiers `-wal`/`-shm`), et journalise succes et echec sans
-exposer de secret. Aucune interface graphique n'est livree dans cet increment : les
-actions UI prevues par l'issue restent a livrer dans un ecran de maintenance dedie.
+exposer de secret. L'ecran `ui.controller.MaintenanceController` (route
+`Route.MAINTENANCE`) choisit les chemins via `FileChooser`, delegue au service par
+`OperationsSauvegarde` et affiche progression, succes, erreur, refus et expiration. La
+restauration exige une confirmation destructive et force une reconnexion, car le compte
+acteur peut ne plus exister dans la base restauree. Le journal d'audit des operations
+`BASE_DONNEES` est visible dans le meme ecran ; l'interface n'ecrit jamais d'audit.
 
 ## Securite
 

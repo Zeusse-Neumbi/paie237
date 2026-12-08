@@ -16,6 +16,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,6 +28,7 @@ public final class LoginController {
 
     private final Navigation navigation;
     private final AuthentificationService authentificationService;
+    private final @Nullable String messageInitial;
 
     @FXML
     private TextField loginField;
@@ -58,8 +60,22 @@ public final class LoginController {
     private boolean chargementEnCours;
 
     public LoginController(Navigation navigation, AuthentificationService authentificationService) {
+        this(navigation, authentificationService, null);
+    }
+
+    /**
+     * Cree le controleur avec un message affiche des l'ouverture, par exemple pour une
+     * session expiree ou une restauration de base.
+     *
+     * @param navigation navigation de l'application
+     * @param authentificationService service de connexion
+     * @param messageInitial message affiche dans le bandeau, ou {@code null}
+     */
+    public LoginController(
+            Navigation navigation, AuthentificationService authentificationService, @Nullable String messageInitial) {
         this.navigation = navigation;
         this.authentificationService = authentificationService;
+        this.messageInitial = messageInitial;
     }
 
     @FXML
@@ -76,6 +92,9 @@ public final class LoginController {
         motDePasseLabel.setLabelFor(motDePasseField);
         masquerErreur();
         masquerMotDePasse();
+        if (messageInitial != null && !messageInitial.isBlank()) {
+            afficherErreur(messageInitial);
+        }
         Platform.runLater(loginField::requestFocus);
     }
 

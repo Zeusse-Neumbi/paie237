@@ -8,6 +8,17 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Ecran de maintenance sauvegarde et restauration (#86) : route `MAINTENANCE`
+  accessible depuis la navigation et depuis Parametres, choix de destination et de
+  fichier via `FileChooser`, nom `paie237-<horodatage>.db` construit a l'execution,
+  progression non bloquante, confirmation destructive nommant le remplacement et la
+  sauvegarde de securite, succes avec chemin absolu et version de schema restauree,
+  erreurs actionnables, refus non administrateur et retour a la connexion sur session
+  expiree. L'ecran delegue exclusivement a `SauvegardeService` via
+  `OperationsSauvegarde`, ne realise aucune operation de fichier et n'ecrit aucun audit :
+  le journal `BASE_DONNEES` est affiche en lecture seule. Apres restauration, la session
+  est invalidee cote interface et une reconnexion est exigee. `MaintenanceCaptureApp`
+  permet les captures de revue 1440x1024 et 1280x800 sur base temporaire.
 - Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
   demo, avec trois employes et contrats, primes multiples, absence, avance, controles
   avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
