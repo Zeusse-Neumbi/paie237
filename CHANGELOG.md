@@ -8,6 +8,34 @@ versionning suit [SemVer](https://semver.org/lang/fr/).
 
 ### Added
 
+- Scenario de securite de bout en bout (#38) : matrice `ADMIN` / `COMPTABLE` /
+  sans session / expiree / retrogradee / desactivee sur la gestion des comptes, le
+  calcul, la validation et la cloture des periodes, les mutations employe et contrat,
+  la consultation de l'audit et la sauvegarde/restauration. Le test verifie une entree
+  d'audit par mutation et par refus, l'immuabilite du journal, l'absence de mot de passe
+  ou de hash dans l'audit et les DTO, la protection du dernier administrateur, la
+  revocation de session pendant un calcul et la recuperation des anciens comptes par
+  defaut. Reference : `docs/securite-roles-audit.md` ; recette :
+  `docs/recipes/administrer-la-securite.md`.
+- Documentation de release 1.0 : manuel utilisateur (installation DEB/MSI/DMG,
+  bootstrap, connexion, employes, contrats, saisie, calcul, etat des paies, documents,
+  sauvegarde et depannage), runbook d'exploitation (emplacements, sauvegarde/restauration,
+  mise a jour, journaux, verrou d'instance, smoke tests, signature et surveillance) et
+  checklist `release-1.0` (procedure de tag, verification des artefacts, limites connues
+  et rollback). Les ecrans encore non livres (#35/#63, #86), l'absence
+  d'ecran de comptes/audit et les captures finales (#61) sont signales explicitement
+  (#42).
+
+### Changed
+
+- README et index de documentation : suppression d'un doublon dans la liste du premier
+  demarrage, etat reel des ecrans, liens vers le manuel utilisateur, le runbook
+  d'exploitation, la securite et la checklist 1.0 (#42).
+
+## [0.3.0] - 2026-12-08
+
+### Added
+
 - Scenario de paie mensuelle complet (#29) : parcours de bout en bout sur SQLite sans
   demo, avec trois employes et contrats, primes multiples, absence, avance, controles
   avant calcul (blocage et avertissement CNPS), calcul fige, refus de validation au
