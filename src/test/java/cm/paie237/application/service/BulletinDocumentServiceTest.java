@@ -29,6 +29,7 @@ import cm.paie237.domain.repository.JournalAuditRepository;
 import cm.paie237.domain.repository.PeriodePaieRepository;
 import cm.paie237.domain.repository.UtilisateurRepository;
 import cm.paie237.domain.security.Session;
+import cm.paie237.infrastructure.persistence.jdbc.JdbcPeriodePaieRepository;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -149,7 +150,9 @@ class BulletinDocumentServiceTest {
                 AppConfig.creer(dossier.resolve("documents.db"), true, "Admin@237!2026", "Comptable@237!2026");
         try {
             Session session = config.authentificationService().connecter("admin", "Admin@237!2026");
-            PeriodePaie periode = config.periodePaieService().courante(session);
+            PeriodePaie periode = new JdbcPeriodePaieRepository(config.database())
+                    .findByAnneeMois(2026, 11)
+                    .orElseThrow();
             long periodeId = Objects.requireNonNull(periode.id(), "Identifiant periode");
             ResultatCalculDto resultat = config.paieService().calculerPeriode(periodeId, session);
             BulletinDto bulletin = resultat.bulletins().getFirst();

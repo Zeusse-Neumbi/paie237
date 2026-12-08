@@ -44,6 +44,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
@@ -203,6 +204,8 @@ public final class SnapshotApp extends Application {
             captures.add(new Capture("elements-de-paie", taille, Type.ROUTE, Route.ELEMENTS));
             captures.add(new Capture("calcul-de-la-paie", taille, Type.ROUTE, Route.CALCUL));
             captures.add(new Capture("etat-des-paies", taille, Type.ROUTE, Route.ETAT));
+            captures.add(new Capture("validation-paie", taille, Type.VALIDATION, Route.ETAT));
+            captures.add(new Capture("variance-paie", taille, Type.VARIANCE, Route.ETAT));
             captures.add(new Capture("fiches-de-paie", taille, Type.ROUTE, Route.FICHES));
             captures.add(new Capture("parametres", taille, Type.ROUTE, Route.PARAMETRES));
         }
@@ -225,6 +228,8 @@ public final class SnapshotApp extends Application {
         switch (capture.type()) {
             case CONNEXION -> attendreFixe(300, () -> capturer(capture));
             case ROUTE -> preparerRoute(capture);
+            case VALIDATION -> preparerValidation(capture);
+            case VARIANCE -> preparerVariance(capture);
             case DOSSIER -> preparerDossier(capture);
         }
     }
@@ -274,6 +279,45 @@ public final class SnapshotApp extends Application {
         });
     }
 
+    private void preparerValidation(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.ETAT);
+            attendreJusqua("etat des paies", this::etatPrete, () -> {
+                Optional<Button> valider = trouverBouton(racine, bouton -> "Valider".equals(bouton.getText()));
+                if (valider.isEmpty()) {
+                    echec = true;
+                    System.err.println("[snapshots] bouton Valider introuvable sur l'etat des paies.");
+                    capturer(capture);
+                    return;
+                }
+                valider.get().fire();
+                attendreJusqua("recu de validation", () -> chercher(".modal-card") != null, () -> capturer(capture));
+            });
+        });
+    }
+
+    private void preparerVariance(Capture capture) {
+        attendreJusqua("tableau de bord", this::tableauPret, () -> {
+            naviguer(Route.ETAT);
+            attendreJusqua("etat des paies", this::etatPrete, () -> {
+                Optional<ToggleButton> variance = trouverToggle(racine, bouton -> "Variance".equals(bouton.getText()));
+                if (variance.isEmpty()) {
+                    echec = true;
+                    System.err.println("[snapshots] bouton Variance introuvable sur l'etat des paies.");
+                    capturer(capture);
+                    return;
+                }
+                variance.get().fire();
+                attendreJusqua("vue variance", this::variancePrete, () -> capturer(capture));
+            });
+        });
+    }
+
+    private boolean variancePrete() {
+        Node carte = chercher("#varianceCard");
+        return carte != null && carte.isVisible() && carte.isManaged();
+    }
+
     private boolean tableauPret() {
         Node contenu = chercher("#contenuBox");
         return contenu != null && contenu.isVisible() && contenu.isManaged();
@@ -282,6 +326,12 @@ public final class SnapshotApp extends Application {
     private boolean routePrete(Route route) {
         if (route == Route.EMPLOYES) {
             return employesPrete();
+        }
+        if (route == Route.CALCUL) {
+            return calculPrete();
+        }
+        if (route == Route.ETAT) {
+            return etatPrete();
         }
         if (route == Route.FICHES) {
             return documentsPrets();
@@ -298,6 +348,26 @@ public final class SnapshotApp extends Application {
                 && table instanceof TableView<?> vue
                 && !vue.getItems().isEmpty()
                 && chercher(".document-preview-ready") != null;
+    }
+
+    private boolean calculPrete() {
+        Node contenu = chercher("#contenuBox");
+        Node preparation = chercher("#preparationBox");
+        Node resultat = chercher("#resultatBox");
+        return contenu != null
+                && contenu.isVisible()
+                && contenu.isManaged()
+                && ((preparation != null && preparation.isVisible()) || (resultat != null && resultat.isVisible()));
+    }
+
+    private boolean etatPrete() {
+        Node contenu = chercher("#contenuBox");
+        Node table = chercher("#tableCard");
+        Node vide = chercher("#emptyStateHost");
+        return contenu != null
+                && contenu.isVisible()
+                && contenu.isManaged()
+                && ((table != null && table.isVisible()) || (vide != null && vide.isVisible()));
     }
 
     private boolean employesPrete() {
@@ -1076,6 +1146,20 @@ public final class SnapshotApp extends Application {
         return Optional.empty();
     }
 
+    private static Optional<ToggleButton> trouverToggle(@Nullable Node depart, Predicate<ToggleButton> filtre) {
+        if (depart == null) {
+            return Optional.empty();
+        }
+        List<Node> noeuds = new ArrayList<>();
+        collecter(depart, noeuds);
+        for (Node noeud : noeuds) {
+            if (noeud instanceof ToggleButton bouton && filtre.test(bouton)) {
+                return Optional.of(bouton);
+            }
+        }
+        return Optional.empty();
+    }
+
     private static Optional<Button> trouverBoutonTexte(@Nullable Node depart, String texte) {
         return trouverBouton(
                 depart, bouton -> texte.equals(bouton.getText()) || texte.equals(bouton.getAccessibleText()));
@@ -1111,6 +1195,8 @@ public final class SnapshotApp extends Application {
     private enum Type {
         CONNEXION,
         ROUTE,
+        VALIDATION,
+        VARIANCE,
         DOSSIER
     }
 

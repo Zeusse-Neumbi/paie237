@@ -7,11 +7,13 @@ import cm.paie237.domain.exception.AccesRefuseException;
 import cm.paie237.domain.model.Role;
 import cm.paie237.domain.model.StatutPeriode;
 import cm.paie237.domain.security.Session;
+import cm.paie237.ui.GardeModifications;
 import cm.paie237.ui.Navigation;
 import cm.paie237.ui.Route;
 import cm.paie237.ui.component.EmptyState;
 import cm.paie237.ui.component.Icon;
 import cm.paie237.ui.component.IconName;
+import cm.paie237.ui.component.ModalOverlay;
 import cm.paie237.ui.component.NavItem;
 import cm.paie237.ui.component.PeriodSelector;
 import cm.paie237.ui.component.TopBar;
@@ -29,6 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -48,6 +51,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,6 +64,9 @@ public final class ShellController {
     private static final String DASHBOARD_FXML = "/cm/paie237/ui/view/dashboard.fxml";
     private static final String EMPLOYES_FXML = "/cm/paie237/ui/view/employes.fxml";
     private static final String DOCUMENTS_FXML = "/cm/paie237/ui/view/documents.fxml";
+    private static final String CALCUL_FXML = "/cm/paie237/ui/view/calcul.fxml";
+    private static final String ETAT_FXML = "/cm/paie237/ui/view/etat.fxml";
+    private static final String ELEMENTS_FXML = "/cm/paie237/ui/view/elements.fxml";
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm", Locale.FRANCE);
 
     private final Navigation navigation;
@@ -109,6 +116,7 @@ public final class ShellController {
     private Label badgeNotifications;
     private List<PeriodePaieDto> periodes = List.of();
     private @Nullable PeriodePaieDto periodeCourante;
+    private @Nullable GardeModifications gardeModifications;
     private Route routeCourante = Route.TABLEAU_DE_BORD;
 
     public ShellController(Navigation navigation, Session session, AppConfig config) {
@@ -129,6 +137,19 @@ public final class ShellController {
                         ? "Données de démonstration · FCFA (XAF)"
                         : "FCFA (XAF)");
         racine.addEventFilter(KeyEvent.KEY_PRESSED, this::gererTouche);
+        racine.sceneProperty().addListener((observable, ancienne, scene) -> {
+            if (scene == null) {
+                return;
+            }
+            if (scene.getWindow() != null) {
+                scene.getWindow().setOnCloseRequest(this::demanderFermeture);
+            }
+            scene.windowProperty().addListener((observableFenetre, ancienneFenetre, fenetre) -> {
+                if (fenetre != null) {
+                    fenetre.setOnCloseRequest(this::demanderFermeture);
+                }
+            });
+        });
         mettreAJourSelecteur();
         ouvrirRoute(Route.TABLEAU_DE_BORD);
     }
@@ -249,12 +270,56 @@ public final class ShellController {
     }
 
     private void selectionnerPeriode(PeriodePaieDto periode) {
-        periodeCourante = periode;
-        mettreAJourSelecteur();
-        ouvrirRoute(routeCourante);
+        executerAvecGarde(() -> {
+            periodeCourante = periode;
+            mettreAJourSelecteur();
+            ouvrirRouteDirect(routeCourante);
+        });
     }
 
     private void ouvrirRoute(Route route) {
+        executerAvecGarde(() -> ouvrirRouteDirect(route));
+    }
+
+    private void executerAvecGarde(Runnable action) {
+        NavigationGarde.executer(gardeModifications, action, this::afficherEnregistrementEnCours);
+    }
+
+    private void demanderFermeture(WindowEvent evenement) {
+        GardeModifications garde = gardeModifications;
+        if (garde == null) {
+            return;
+        }
+        if (garde.estOccupe()) {
+            evenement.consume();
+            afficherEnregistrementEnCours();
+            return;
+        }
+        if (garde.aDesModifications()) {
+            evenement.consume();
+            garde.confirmerAbandon(Platform::exit);
+        }
+    }
+
+    private void afficherEnregistrementEnCours() {
+        if (overlayHost.getChildren().stream().anyMatch(ModalOverlay.class::isInstance)) {
+            return;
+        }
+        ModalOverlay modal = new ModalOverlay("Enregistrement en cours");
+        Label message = new Label("Attendez la fin de l'enregistrement de la saisie avant de "
+                + "changer d'écran, d'actualiser ou de fermer l'application.");
+        message.getStyleClass().add("text-body");
+        message.setWrapText(true);
+        modal.setContenu(message);
+        Button compris = new Button("Compris");
+        compris.getStyleClass().addAll("btn", "btn-primary");
+        compris.setOnAction(evenement -> modal.fermer());
+        modal.ajouterAction(compris);
+        modal.ouvrir(overlayHost);
+    }
+
+    private void ouvrirRouteDirect(Route route) {
+        gardeModifications = null;
         routeCourante = route;
         topbar.setTitre(route.libelle());
         navigationItems.forEach((cle, item) -> item.setActif(cle == route));
@@ -262,14 +327,26 @@ public final class ShellController {
         try {
             Node vue;
             PeriodePaieDto courante = periodeCourante;
-            if (route == Route.TABLEAU_DE_BORD) {
-                vue = courante == null ? construireSansPeriode() : chargerTableauDeBord(courante);
-            } else if (route == Route.EMPLOYES) {
-                vue = chargerEmployes(courante);
-            } else if (route == Route.FICHES) {
-                vue = chargerDocuments(courante);
+            if (courante == null) {
+                if (route == Route.ELEMENTS) {
+                    vue = chargerElements(null);
+                } else if (route == Route.FICHES) {
+                    vue = chargerDocuments(null);
+                } else if (route == Route.TABLEAU_DE_BORD || route == Route.CALCUL || route == Route.ETAT) {
+                    vue = construireSansPeriode();
+                } else {
+                    vue = construireEcranAVenir(route);
+                }
             } else {
-                vue = construireEcranAVenir(route);
+                vue = switch (route) {
+                    case TABLEAU_DE_BORD -> chargerTableauDeBord(courante);
+                    case EMPLOYES -> chargerEmployes(courante);
+                    case ELEMENTS -> chargerElements(courante);
+                    case CALCUL -> chargerCalcul(courante);
+                    case ETAT -> chargerEtat(courante);
+                    case FICHES -> chargerDocuments(courante);
+                    case PARAMETRES -> construireEcranAVenir(route);
+                };
             }
             contenuHote.getChildren().setAll(vue);
             defilement.setVvalue(0);
@@ -290,6 +367,22 @@ public final class ShellController {
                 overlayHost,
                 this::retourConnexion);
         return navigation.chargerVue(EMPLOYES_FXML, controleur);
+    }
+
+    private Node chargerElements(@Nullable PeriodePaieDto periode) {
+        ElementsController controleur = new ElementsController(
+                session,
+                periode,
+                config.elementPaieService(),
+                config.employeService(),
+                config.consultationAuditService(),
+                overlayHost,
+                this::retourConnexion,
+                () -> ouvrirRoute(Route.CALCUL),
+                () -> ouvrirRoute(Route.EMPLOYES));
+        Node vue = navigation.chargerVue(ELEMENTS_FXML, controleur);
+        gardeModifications = controleur;
+        return vue;
     }
 
     private Node chargerTableauDeBord(PeriodePaieDto periode) {
@@ -320,6 +413,49 @@ public final class ShellController {
     private @Nullable Window fenetre() {
         Scene scene = racine.getScene();
         return scene == null ? null : scene.getWindow();
+    }
+
+    private Node chargerCalcul(PeriodePaieDto periode) {
+        CalculController controleur = new CalculController(
+                session,
+                periode,
+                config.controlePaieService(),
+                config.paieService(),
+                config.etatPaieService(),
+                this::ouvrirRoute,
+                this::mettreAJourPeriode,
+                this::retourConnexion);
+        return navigation.chargerVue(CALCUL_FXML, controleur);
+    }
+
+    private Node chargerEtat(PeriodePaieDto periode) {
+        EtatPaiesController controleur = new EtatPaiesController(
+                session,
+                periode,
+                config.etatPaieService(),
+                overlayHost,
+                this::ouvrirRoute,
+                this::mettreAJourPeriode,
+                this::retourConnexion);
+        return navigation.chargerVue(ETAT_FXML, controleur);
+    }
+
+    private void mettreAJourPeriode(PeriodePaieDto periode) {
+        periodeCourante = periode;
+        List<PeriodePaieDto> nouvelles;
+        try {
+            nouvelles = new ArrayList<>(config.periodePaieService().lister(session));
+        } catch (AccesRefuseException ex) {
+            retourConnexion();
+            return;
+        }
+        boolean presente = nouvelles.stream().anyMatch(candidate -> Objects.equals(candidate.id(), periode.id()));
+        if (!presente) {
+            nouvelles.add(periode);
+        }
+        periodes = nouvelles;
+        mettreAJourSelecteur();
+        mettreAJourDate();
     }
 
     private Node construireSansPeriode() {
@@ -376,19 +512,21 @@ public final class ShellController {
     }
 
     private void rafraichir() {
-        try {
-            List<PeriodePaieDto> nouvelles = chargerPeriodes();
-            Long selection = periodeCourante == null ? null : periodeCourante.id();
-            periodes = nouvelles;
-            boolean selectionConservee = selection != null
-                    && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
-            periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
-            mettreAJourSelecteur();
-            ouvrirRoute(routeCourante);
-        } catch (AccesRefuseException ex) {
-            LOG.warn("Session invalide pendant l'actualisation : retour a la connexion.");
-            retourConnexion();
-        }
+        executerAvecGarde(() -> {
+            try {
+                List<PeriodePaieDto> nouvelles = chargerPeriodes();
+                Long selection = periodeCourante == null ? null : periodeCourante.id();
+                periodes = nouvelles;
+                boolean selectionConservee = selection != null
+                        && nouvelles.stream().anyMatch(periode -> Objects.equals(periode.id(), selection));
+                periodeCourante = selectionConservee ? periodeCourante : nouvelles.getFirst();
+                mettreAJourSelecteur();
+                ouvrirRouteDirect(routeCourante);
+            } catch (AccesRefuseException ex) {
+                LOG.warn("Session invalide pendant l'actualisation : retour a la connexion.");
+                retourConnexion();
+            }
+        });
     }
 
     private void gererTouche(KeyEvent evenement) {
@@ -413,6 +551,10 @@ public final class ShellController {
     }
 
     private void seDeconnecter() {
+        executerAvecGarde(this::deconnecterMaintenant);
+    }
+
+    private void deconnecterMaintenant() {
         config.authentificationService().deconnecter(session);
         navigation.afficherConnexion();
     }

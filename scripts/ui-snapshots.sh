@@ -9,7 +9,7 @@
 # target/ui-snapshots/ (jamais versionne).
 #
 # Le script est volontairement strict : code de sortie de SnapshotApp, presence de
-# SNAPSHOTS_OK, 18 captures, 2 planches, 9 diffs et 5 fichiers d'audit sont verifies
+# SNAPSHOTS_OK, 22 captures, 2 planches, 9 diffs et 5 fichiers d'audit sont verifies
 # avant d'afficher PASS. Un compare en erreur fait echouer la campagne.
 #
 # Prerequis : un affichage reel (DISPLAY), ImageMagick 6 (convert, montage, compare)
@@ -35,6 +35,7 @@ ECRANS=(
     fiches-de-paie
     parametres
 )
+VUES_COMPLEMENTAIRES=(validation-paie variance-paie)
 TAILLES=(1440x1024 1280x800)
 
 die() {
@@ -65,7 +66,10 @@ nettoyer_base() {
 nettoyer_base
 
 printf '=== Compilation des sources et des tests ===\n'
-./mvnw -q -B -ntp test-compile
+# `clean` evite de reutiliser des classes d'une fusion ou d'une release precedente :
+# l'audit de banniere a deja echoue sur un target incremental obsolete.
+./mvnw -q -B -ntp clean test-compile
+mkdir -p "$SORTIE"
 
 printf '=== Resolution du classpath ===\n'
 ./mvnw -q -B -ntp dependency:build-classpath \
@@ -108,6 +112,14 @@ for ecran in "${ECRANS[@]}"; do
         [[ "$dimensions" == "$taille" ]] || die "$capture fait $dimensions au lieu de $taille."
     done
 done
+for ecran in "${VUES_COMPLEMENTAIRES[@]}"; do
+    for taille in "${TAILLES[@]}"; do
+        capture="$SORTIE/$ecran-$taille.png"
+        verifier_fichier "$capture"
+        dimensions="$(identify -format '%wx%h' "$capture")"
+        [[ "$dimensions" == "$taille" ]] || die "$capture fait $dimensions au lieu de $taille."
+    done
+done
 
 printf '=== Planches contact ===\n'
 for taille in "${TAILLES[@]}"; do
@@ -142,8 +154,8 @@ declare -A STATUTS=(
     [employes]="reel"
     [dossier-employe]="reel"
     [elements-de-paie]="placeholder (#28)"
-    [calcul-de-la-paie]="placeholder (#62)"
-    [etat-des-paies]="placeholder (#62)"
+    [calcul-de-la-paie]="reel"
+    [etat-des-paies]="reel"
     [fiches-de-paie]="reel"
     [parametres]="placeholder (#63)"
 )
@@ -189,13 +201,16 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo
     echo "1. Captures produites"
     echo "---------------------"
-    echo "9 ecrans x 2 tailles = 18 PNG, dimensions verifiees par identify."
+    echo "9 ecrans x 2 tailles + 2 vues (validation, variance) = 22 PNG, dimensions verifiees par identify."
     echo "Les captures 1280x800 n'ont pas de reference : design/reference est en 1440x1024."
     echo
     printf '%-22s %-20s %s\n' "ECRAN" "STATUT" "FICHIERS"
     for ecran in "${ECRANS[@]}"; do
         printf '%-22s %-20s %s\n' "$ecran" "${STATUTS[$ecran]}" "$ecran-{1440x1024,1280x800}.png"
     done
+    echo
+    echo "Vues additionnelles : validation-paie-{1440x1024,1280x800}.png et"
+    echo "variance-paie-{1440x1024,1280x800}.png (recu et table de variance #62)."
     echo
     echo "2. Diffs RMSE (1440x1024, ImageMagick compare)"
     echo "----------------------------------------------"
@@ -214,18 +229,18 @@ RAPPORT="$SORTIE/rapport-captures.txt"
     echo "3. Ecarts et proprietaires"
     echo "---------------------------"
     echo "- Elements de paie : ecran a venir, capture honnete. Proprietaire #28."
-    echo "- Calcul de la paie et etat des paies : ecrans a venir. Proprietaire #62."
+    echo "- Calcul de la paie et etat des paies : captures reelles des ecrans #62."
     echo "- Fiches de paie et documents : ecran reel (#32), apercu PDF/Excel et"
     echo "  telechargement verifies sur les deux tailles."
     echo "- Parametres, modales et etats transverses : ecran a venir. Proprietaire #63."
-    echo "- Aucune fidelite n'est revendiquee pour ces quatre routes : le placeholder est"
-    echo "  la preuve du perimetre reellement livre."
+    echo "- Aucune fidelite n'est revendiquee pour la route encore en placeholder :"
+    echo "  le placeholder est la preuve du perimetre reellement livre."
     echo
     cat "$SORTIE/audit-contraste.txt"
     echo
     echo "5. Fichiers generes (non versionnes)"
     echo "-------------------------------------"
-    echo "- 18 captures PNG"
+    echo "- 22 captures PNG"
     echo "- planche-contact-1440x1024.png et planche-contact-1280x800.png"
     echo "- 9 diffs PNG nommes diff-<ecran>.png"
     echo "- audit-contraste.txt, audit-clavier.txt, audit-focus-*.png"

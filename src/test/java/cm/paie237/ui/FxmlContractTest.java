@@ -30,6 +30,9 @@ class FxmlContractTest {
             "/cm/paie237/ui/view/dashboard.fxml",
             "/cm/paie237/ui/view/employes.fxml",
             "/cm/paie237/ui/view/documents.fxml",
+            "/cm/paie237/ui/view/elements.fxml",
+            "/cm/paie237/ui/view/calcul.fxml",
+            "/cm/paie237/ui/view/etat.fxml",
             "/cm/paie237/ui/view/shell.fxml");
     private static final String FX_NAMESPACE = "http://javafx.com/fxml";
 
@@ -56,6 +59,41 @@ class FxmlContractTest {
                         .doesNotContain(" ");
             }
         }
+    }
+
+    @Test
+    void lesEcransCalculEtEtatExposentLeursContrats() throws Exception {
+        assertThat(identifiants(lire("/cm/paie237/ui/view/calcul.fxml")))
+                .contains(
+                        "racine",
+                        "statutBadge",
+                        "stepperHost",
+                        "controlesHost",
+                        "syntheseHost",
+                        "lancerButton",
+                        "progressBar",
+                        "annulerButton",
+                        "resultatBox",
+                        "kpisHost",
+                        "repartitionHost",
+                        "receiptHost",
+                        "varianceHost",
+                        "erreurBox");
+        assertThat(identifiants(lire("/cm/paie237/ui/view/etat.fxml")))
+                .contains(
+                        "racine",
+                        "statutBadge",
+                        "exporterButton",
+                        "validerButton",
+                        "table",
+                        "varianceCard",
+                        "rechercheField",
+                        "filtreService",
+                        "totauxBar",
+                        "emptyStateHost",
+                        "lectureSeuleHost",
+                        "recuValideHost",
+                        "erreurBox");
     }
 
     private static Document lire(String chemin) throws Exception {
@@ -86,5 +124,21 @@ class FxmlContractTest {
             }
         }
         return false;
+    }
+
+    private static List<String> identifiants(Document document) {
+        List<Element> elements = new ArrayList<>();
+        collecter(document.getDocumentElement(), elements);
+        List<String> identifiants = new ArrayList<>();
+        for (Element element : elements) {
+            NamedNodeMap attributs = element.getAttributes();
+            for (int index = 0; index < attributs.getLength(); index++) {
+                Attr attribut = (Attr) attributs.item(index);
+                if (FX_NAMESPACE.equals(attribut.getNamespaceURI()) && "id".equals(attribut.getLocalName())) {
+                    identifiants.add(attribut.getValue());
+                }
+            }
+        }
+        return identifiants;
     }
 }

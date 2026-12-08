@@ -54,4 +54,16 @@ public record BulletinDto(
                 bulletin.statut(),
                 bulletin.lignes().stream().map(LigneBulletinDto::depuis).toList());
     }
+
+    /**
+     * Total canonique des retenues, identique a {@link Bulletin#totalRetenues()}.
+     *
+     * <p>{@code cotisationsSalarie} contient deja la CNPS et la CFC : la CFC ne doit
+     * jamais etre ajoutee une seconde fois.</p>
+     *
+     * @return cotisations salariales + IRPP + CAC + autres retenues
+     */
+    public BigDecimal totalRetenues() {
+        return cotisationsSalarie.add(irpp).add(cac).add(autresRetenues);
+    }
 }
