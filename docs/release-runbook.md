@@ -54,7 +54,7 @@ Jobs attendus :
    `mise-a-jour.properties`.
 6. `Publier la release` : attache les six archives, les checksums et le manifeste, puis
    complete les notes generees avec le resume et les limitations connues (artefacts non
-   signes, #35/#63/#86, #55/#61, packaging Windows/macOS valide en CI, mise a jour
+   signes, #63, #61, #55, #42, packaging Windows/macOS valide en CI, mise a jour
    manuelle) via
    `./scripts/complete-release-notes.sh "$RELEASE_TAG"`, ou `RELEASE_TAG` est le tag
    selectionne par le job `prepare`. Le script lit `.github/release-limitations.md`,
