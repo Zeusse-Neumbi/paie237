@@ -11,6 +11,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Le numero de ligne n'est jamais fourni par l'interface : le service le calcule de
  * maniere deterministe pour chaque couple employe / periode / rubrique.</p>
  *
+ * <p>Le commentaire est facultatif et transporte brut : le service le normalise
+ * (espaces de bord retires, vide converti en {@code null}) et refuse un depassement de
+ * {@value cm.paie237.domain.model.CommentaireElement#LONGUEUR_MAX} caracteres.</p>
+ *
  * @param elementId identifiant de la ligne a modifier, ou {@code null} pour creer
  * @param employeId employe cible
  * @param periodeId periode de paie cible
@@ -19,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param quantite quantite ou nombre de jours, jamais negative
  * @param taux taux eventuel, jamais negatif
  * @param montant montant en FCFA, jamais negatif
+ * @param commentaire commentaire libre facultatif, normalise par le service
  */
 public record SaisieElementPaieDto(
         @Nullable Long elementId,
@@ -28,7 +33,8 @@ public record SaisieElementPaieDto(
         BigDecimal base,
         BigDecimal quantite,
         @Nullable BigDecimal taux,
-        BigDecimal montant) {
+        BigDecimal montant,
+        @Nullable String commentaire) {
 
     public SaisieElementPaieDto {
         if (employeId <= 0) {
@@ -44,6 +50,19 @@ public record SaisieElementPaieDto(
         quantite = Objects.requireNonNullElse(quantite, BigDecimal.ONE);
         montant = Objects.requireNonNullElse(montant, BigDecimal.ZERO);
         codeRubrique = codeRubrique.strip().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** Cree une saisie sans commentaire. */
+    public SaisieElementPaieDto(
+            @Nullable Long elementId,
+            long employeId,
+            long periodeId,
+            String codeRubrique,
+            BigDecimal base,
+            BigDecimal quantite,
+            @Nullable BigDecimal taux,
+            BigDecimal montant) {
+        this(elementId, employeId, periodeId, codeRubrique, base, quantite, taux, montant, null);
     }
 
     /** Cree une saisie exprimee en montant. */

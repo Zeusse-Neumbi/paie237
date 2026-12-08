@@ -17,7 +17,8 @@ public record ElementPaie(
         BigDecimal base,
         BigDecimal quantite,
         @Nullable BigDecimal taux,
-        BigDecimal montant) {
+        BigDecimal montant,
+        @Nullable String commentaire) {
 
     public ElementPaie {
         Objects.requireNonNull(employeId, "L'employe est obligatoire.");
@@ -35,9 +36,30 @@ public record ElementPaie(
         if (taux != null && taux.signum() < 0) {
             throw new IllegalArgumentException("Le taux doit etre positif ou nul.");
         }
+        commentaire = CommentaireElement.normaliser(commentaire);
+    }
+
+    /** Cree un element sans commentaire. */
+    public ElementPaie(
+            @Nullable Long id,
+            Long employeId,
+            Long periodeId,
+            Rubrique rubrique,
+            int ligneNo,
+            BigDecimal base,
+            BigDecimal quantite,
+            @Nullable BigDecimal taux,
+            BigDecimal montant) {
+        this(id, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant, null);
     }
 
     public ElementPaie avecId(long nouvelId) {
-        return new ElementPaie(nouvelId, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant);
+        return new ElementPaie(
+                nouvelId, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant, commentaire);
+    }
+
+    public ElementPaie avecCommentaire(@Nullable String nouveauCommentaire) {
+        return new ElementPaie(
+                id, employeId, periodeId, rubrique, ligneNo, base, quantite, taux, montant, nouveauCommentaire);
     }
 }

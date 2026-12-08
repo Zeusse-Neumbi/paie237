@@ -58,6 +58,7 @@ class JdbcElementPaieRepositoryTest {
             assertThat(lu.quantite()).isEqualByComparingTo("1");
             assertThat(lu.taux()).isNull();
             assertThat(lu.montant()).isEqualByComparingTo("25000");
+            assertThat(lu.commentaire()).isNull();
         });
         assertThat(repository.findByEmployeEtPeriode(employeId, periodeId))
                 .extracting(ElementPaie::id)
@@ -89,6 +90,41 @@ class JdbcElementPaieRepositoryTest {
 
         assertThat(repository.findById(id)).isEmpty();
         assertThat(repository.findByPeriode(periodeId)).isEmpty();
+    }
+
+    @Test
+    void persisteEtRelitLeCommentaireALaCreationEtALaMiseAJour() {
+        long periodeId = creerPeriode(2026, 12, StatutPeriode.BROUILLON);
+        ElementPaie cree = repository.save(element(null, periodeId, 1, "25000", "  Note de novembre  "));
+        long id = idDe(cree);
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo("Note de novembre"));
+        assertThat(repository.findByPeriode(periodeId))
+                .singleElement()
+                .satisfies(lu -> assertThat(lu.commentaire()).isEqualTo("Note de novembre"));
+
+        ElementPaie modifie = cree.avecCommentaire("Note corrigée");
+        assertThat(repository.save(modifie).commentaire()).isEqualTo("Note corrigée");
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isEqualTo("Note corrigée"));
+
+        ElementPaie vide = modifie.avecCommentaire("   ");
+        repository.save(vide);
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isNull());
+    }
+
+    @Test
+    void relitUnCommentaireNulInsereSansColonne() {
+        long periodeId = creerPeriode(2027, 1, StatutPeriode.BROUILLON);
+        long id = database.enTransaction(connection -> {
+            insererElementBrut(connection, periodeId, new BigDecimal("15000"));
+            return Jdbc.dernierId(connection);
+        });
+
+        assertThat(repository.findById(id))
+                .hasValueSatisfying(lu -> assertThat(lu.commentaire()).isNull());
     }
 
     @ParameterizedTest
@@ -223,6 +259,11 @@ class JdbcElementPaieRepositoryTest {
     }
 
     private ElementPaie element(@Nullable Long id, long periodeId, int ligneNo, String montant) {
+        return element(id, periodeId, ligneNo, montant, null);
+    }
+
+    private ElementPaie element(
+            @Nullable Long id, long periodeId, int ligneNo, String montant, @Nullable String commentaire) {
         return new ElementPaie(
                 id,
                 employeId,
@@ -232,7 +273,8 @@ class JdbcElementPaieRepositoryTest {
                 BigDecimal.ZERO,
                 BigDecimal.ONE,
                 null,
-                new BigDecimal(montant));
+                new BigDecimal(montant),
+                commentaire);
     }
 
     private long insererEmploye() {

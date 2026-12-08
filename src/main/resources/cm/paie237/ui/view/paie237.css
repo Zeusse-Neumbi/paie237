@@ -287,6 +287,20 @@
     -fx-text-fill: -cp-text;
 }
 
+.detail-scroll {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.detail-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.detail-commentaire {
+    -fx-min-height: 88px;
+    -fx-pref-height: 88px;
+}
+
 /* Calcul de la paie ------------------------------------------------------ */
 
 .card-navy {

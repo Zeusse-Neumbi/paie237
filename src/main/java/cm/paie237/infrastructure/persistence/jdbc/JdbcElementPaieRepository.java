@@ -12,6 +12,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,7 +23,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
 
     private static final String SELECT = """
             SELECT ep.id, ep.employe_id, ep.periode_id, ep.ligne_no, ep.base, ep.quantite,
-                   ep.taux, ep.montant,
+                   ep.taux, ep.montant, ep.commentaire,
                    r.id AS rubrique_id, r.code, r.libelle, r.type, r.imposable,
                    r.soumis_cnps, r.soumis_cfc, r.multiple, r.ordre, r.actif
             FROM element_paie ep
@@ -108,8 +109,8 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
     private static void inserer(Connection connection, ElementPaie element) throws SQLException {
         String sql = """
                 INSERT INTO element_paie (employe_id, periode_id, rubrique_id, ligne_no,
-                    base, quantite, taux, montant)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    base, quantite, taux, montant, commentaire)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             remplir(statement, element, 1);
@@ -120,12 +121,12 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
     private static void mettreAJour(Connection connection, ElementPaie element, long id) throws SQLException {
         String sql = """
                 UPDATE element_paie SET employe_id = ?, periode_id = ?, rubrique_id = ?,
-                    ligne_no = ?, base = ?, quantite = ?, taux = ?, montant = ?
+                    ligne_no = ?, base = ?, quantite = ?, taux = ?, montant = ?, commentaire = ?
                 WHERE id = ?
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             remplir(statement, element, 1);
-            statement.setLong(9, id);
+            statement.setLong(10, id);
             if (statement.executeUpdate() == 0) {
                 throw new DataAccessException("Element de paie introuvable : " + id);
             }
@@ -141,6 +142,12 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
         Jdbc.setBigDecimal(statement, index + 5, element.quantite());
         Jdbc.setBigDecimal(statement, index + 6, element.taux());
         Jdbc.setBigDecimal(statement, index + 7, element.montant());
+        String commentaire = element.commentaire();
+        if (commentaire == null) {
+            statement.setNull(index + 8, Types.VARCHAR);
+        } else {
+            statement.setString(index + 8, commentaire);
+        }
     }
 
     private static long periodeDeLElement(Connection connection, long id) throws SQLException {
@@ -213,6 +220,7 @@ public final class JdbcElementPaieRepository implements ElementPaieRepository {
                 resultSet.getBigDecimal("base"),
                 resultSet.getBigDecimal("quantite"),
                 resultSet.getBigDecimal("taux"),
-                resultSet.getBigDecimal("montant"));
+                resultSet.getBigDecimal("montant"),
+                resultSet.getString("commentaire"));
     }
 }
