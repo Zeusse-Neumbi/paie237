@@ -429,6 +429,17 @@ Actions "PDF" et "Imprimer".
 
 **Etats** : aucun bulletin, chargement, erreur, succes d'edition.
 
+**Implementation #32** : l'ecran Fiches de paie devient le centre des documents de la
+periode. La liste propose l'etat des paies Excel puis un PDF par bulletin fige ; la
+recherche porte sur le nom, le matricule et le numero, et le filtre de format separe
+PDF et Excel. La selection affiche les metadonnees du document puis un apercu reel :
+premiere page PDF rasterisee par PDFBox ou premieres lignes du classeur lues par
+Apache POI. Aucun visualiseur embarque n'est simule : les boutons « Telecharger » et
+« Ouvrir » passent respectivement par `FileChooser` et l'application associee du
+systeme. Une periode sans bulletin affiche un etat vide qui renvoie au calcul ; une
+erreur de chargement ou d'apercu propose « Reessayer ». Les etats de preparation et
+d'enregistrement sont annonces par un indicateur de progression non bloquant.
+
 **Acceptation**
 
 - [ ] Lignes de cotisations detaillees, pas un montant unique.
