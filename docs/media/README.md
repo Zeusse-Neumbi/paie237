@@ -37,10 +37,10 @@ Durée totale : **89,0 s**. Le GIF reprend quatre écrans (tableau de bord, empl
 
 - Les neuf écrans principaux sont ceux du harnais `scripts/ui-snapshots.sh`
   (`SnapshotApp`, vrais FXML et contrôleurs, base de démonstration temporaire).
-- Les trois vues complémentaires (Éléments en brouillon décembre 2026, bulletin PDF,
-  Maintenance avec journal) ont été produites avec le même type de harnais JavaFX,
-  sur la même fixture. Elles ne sont pas versionnées : ce sont des captures de
-  production, pas des sources de l'application.
+- Les vues complémentaires (Éléments en brouillon décembre 2026, bulletin PDF,
+  Maintenance avec journal, Fiches avec aperçu Excel complet) ont été produites avec le
+  même type de harnais JavaFX, sur la même fixture. Elles ne sont pas versionnées : ce
+  sont des captures de production, pas des sources de l'application.
 - La fixture `PAIE237_DEMO=true` fournit 42 employés, 42 contrats, six périodes de
   juin à novembre 2026 et 234 bulletins calculés. La vue Éléments utilise une période
   décembre 2026 en brouillon avec quatre saisies de démonstration.
