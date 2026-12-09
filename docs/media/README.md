@@ -24,10 +24,10 @@ donnée réelle : uniquement les écrans réels et la fixture de démonstration.
 | 49,5-56 s | Bulletin PDF | « Chaque bulletin fige sa base, son taux et son montant. » | capture bulletin PDF |
 | 56-60,25 s | État des paies | « Totaux, variance, validation : la paie est contrôlée avant clôture. » | `etat-des-paies-1440x1024.png` |
 | 60,25-64,5 s | Variance | même chapitre, vue variance | `variance-paie-1440x1024.png` |
-| 64,5-71 s | Fiches de paie | « Bulletins PDF et exports Excel, prêts à archiver. » | `fiches-de-paie-1440x1024.png` |
+| 64,5-71 s | Fiches de paie | « Bulletins PDF et exports Excel, prêts à archiver. » | capture Fiches, tableau Excel complet |
 | 71-75 s | Paramètres | « Barèmes versionnés et datés. Aucune modification silencieuse. » | `parametres-1440x1024.png` |
 | 75-78,5 s | Modale Nouvelle version | même chapitre, modale ouverte | `parametres-modale-1440x1024.png` |
-| 78,5-85 s | Maintenance | « Sauvegarde, restauration et journal d'audit. » | capture maintenance |
+| 78,5-85 s | Maintenance | « Sauvegarde, restauration et journal d'audit. » | capture maintenance, chemin neutralisé |
 | 85-89 s | Carton final | « PAIE 237 1.0 — Linux · Windows · macOS. Installateurs non signés : vérifiez SHA256. » | Composition Inter |
 
 Durée totale : **89,0 s**. Le GIF reprend quatre écrans (tableau de bord, employés,
@@ -44,6 +44,9 @@ Durée totale : **89,0 s**. Le GIF reprend quatre écrans (tableau de bord, empl
 - La fixture `PAIE237_DEMO=true` fournit 42 employés, 42 contrats, six périodes de
   juin à novembre 2026 et 234 bulletins calculés. La vue Éléments utilise une période
   décembre 2026 en brouillon avec quatre saisies de démonstration.
+- Le journal de la capture Maintenance est neutralisé : le chemin machine de la
+  sauvegarde est remplacé par `sauvegardes/sauvegarde-demo.db`. Aucun chemin `/tmp`,
+  `/home` ou `/opencode` n'apparaît dans les médias.
 - Aucun fichier de build, aucune base locale, aucun secret n'est versionné dans
   `docs/media/`.
 
@@ -54,8 +57,10 @@ recadrage vertical), avec un panneau éditorial navy de 400 px à droite. Les l�
 sont incrustées en Inter (OFL), les appels orange encadrent la zone commentée. Les
 transitions entre écrans sont des fondus de 0,45 s ; l'ouverture et la fermeture passent
 par un fondu au navy, pour éviter tout fantôme de deux layouts superposés. Les
-travellings sont limités à 1-2 % pour ne pas couper les bords de l'interface. Aucun
-curseur factice, aucune musique, aucune voix.
+travellings restent sous 2 % et les scènes à tableau large (bulletin PDF, aperçu Excel)
+sont cadrées sans zoom, avec le bord droit du tableau dans le cadre. L'aperçu Excel
+montre les colonnes CNPS salarié, CFC salarié et IRPP en entier. Aucun curseur factice,
+aucune musique, aucune voix.
 
 Palette : navy `#0B2447`, orange `#F28C28`, page `#F5F7FB`. Les cartons d'ouverture et
 de fermeture sont les seuls à utiliser un dégradé navy.
