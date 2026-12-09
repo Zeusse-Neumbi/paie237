@@ -9,6 +9,18 @@ audit cote services, installateurs natifs et documentation d'exploitation.
 > Les documents de conception (rapport LaTeX, PDF et diagrammes PlantUML) restent dans le
 > dossier parent `Projet ICL/`. Ce depot ne contient que le code de l'application.
 
+## Démo
+
+[![Démonstration silencieuse de PAIE 237](docs/media/paie237-demo.gif)](docs/media/paie237-demo.mp4)
+
+Démo silencieuse de 89 s : connexion, tableau de bord, employés et contrats, saisie,
+calcul, bulletins, état des paies, paramètres et maintenance. Captures réelles de
+l'application 1.0, données de démonstration uniquement.
+
+- [Vidéo MP4 1920x1080, 30 fps, sans audio](docs/media/paie237-demo.mp4)
+- [Affiche 1920x1080](docs/media/paie237-demo-poster.png)
+- [Storyboard, provenance et vérification](docs/media/README.md)
+
 ## Etat de l'application
 
 | Element | Etat |
@@ -30,7 +42,7 @@ audit cote services, installateurs natifs et documentation d'exploitation.
 | Parametres et maintenance | Disponibles (#35, #63, #86) : versions datees, modales, cinq etats transverses, sauvegarde/restauration |
 | Ecran de gestion des comptes et d'audit | Non livre ; services #34/#36 disponibles, aucun ecran dedie |
 | Manuel utilisateur et runbook d'exploitation | Disponibles (`docs/manuel-utilisateur.md`, `docs/exploitation.md`) |
-| Release 1.0.0 | Perimetre livre ; publication en preparation (#125), non taguee |
+| Release 1.0.0 | Publiée v1.0.0 le 08/12/2026 ; installateurs non signés |
 
 **La 1.0 livre** l'application de paie complete sur poste : employes et contrats, saisie,
 calcul, validation, etat des paies, bulletins PDF et exports Excel, Parametres versionnes,
@@ -303,4 +315,4 @@ Le plan detaille et les issues sont dans [`docs/planning.md`](docs/planning.md) 
 | v0.3.0 | Saisie de paie et cycle des periodes ([#15](https://github.com/Zeusse-Neumbi/paie237/issues/15)). |
 | v0.4.0 | Bulletins PDF et exports Excel ([#16](https://github.com/Zeusse-Neumbi/paie237/issues/16)). |
 | v0.5.0 | Administration, audit et securite — livre (#17) : Parametres, modales, etats et captures (#63, #61). |
-| v1.0.0 | Release de production — perimetre livre, publication en preparation (#125) : tag, installateurs et verifications. Non publiee. |
+| v1.0.0 | Release de production — publiée v1.0.0 le 08/12/2026 : tag, installateurs et vérifications. |

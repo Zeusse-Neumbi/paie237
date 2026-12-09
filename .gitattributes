@@ -6,4 +6,6 @@ mvnw.cmd text eol=crlf
 *.jpg binary
 *.jpeg binary
 *.pdf binary
+*.mp4 binary
+*.gif binary
 *.db binary
