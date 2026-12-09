@@ -744,7 +744,7 @@ GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</sp
   <div class="s-head">
     <p class="kicker">Paramètres et états</p>
     <h2 class="slide-title small">Une version datée, une modale commune, cinq états conçus</h2>
-    <p class="slide-sub">Les cas dégradés sont traités comme des écrans : vide, aucun résultat, chargement, erreur et permission. Aucune donnée n'est simulée.</p>
+    <p class="slide-sub">Les cas dégradés sont traités comme des écrans : vide, aucun résultat, chargement, erreur et permission. Aucun état simulé.</p>
   </div>
   <div class="s-body">
     <div class="states-grid">
@@ -775,7 +775,7 @@ GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</sp
   </div>
   <div class="notes">
     <p>L'écran <strong>Paramètres</strong> rassemble les informations de l'entreprise, la session et le référentiel de paie. Les taux, plafonds et barèmes sont en lecture seule ; une version existante n'est jamais modifiée. Un administrateur peut créer une nouvelle version datée, qui s'applique à partir de sa date d'effet.</p>
-    <p>Les modales partagent un composant commun : focus piégé, fermeture par Échap, retour du focus au déclencheur et confirmation destructive protégée contre le clic extérieur. Les cinq états transverses sont conçus et homogènes : <strong>vide, aucun résultat, chargement, erreur et permission</strong>. Aucune donnée n'est simulée.</p>
+    <p>Les modales partagent un composant commun : focus piégé, fermeture par Échap, retour du focus au déclencheur et confirmation destructive protégée contre le clic extérieur. Les cinq états transverses sont conçus et homogènes : <strong>vide, aucun résultat, chargement, erreur et permission</strong>. Aucun état simulé.</p>
     <p>L'état permission montre un refus explicite lorsqu'un COMPTABLE ouvre une action réservée à l'administrateur. La capture de gauche montre la modale de création d'une version ; la grille de droite montre les cinq états. C'est un point de qualité : les cas dégradés sont traités comme des écrans, pas comme des oublis.</p>
   </div>
 </section>
@@ -849,7 +849,7 @@ GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</sp
     <div class="quality-kpis" style="margin-bottom:24px">
       <div class="quality-kpi"><div class="v">622</div><div class="l">Tests</div><div class="h">0 échec · 0 erreur</div></div>
       <div class="quality-kpi"><div class="v">93,9 <small>%</small></div><div class="l">Score PIT</div><div class="h">107 mutants tués / 114 · seuil 90 %</div></div>
-      <div class="quality-kpi"><div class="v">34</div><div class="l">Captures</div><div class="h">17 écrans × 2 tailles</div></div>
+      <div class="quality-kpi"><div class="v">34</div><div class="l">Captures</div><div class="h">17 captures par taille (9 écrans + 2 vues + modale + 5 états)</div></div>
       <div class="quality-kpi"><div class="v">11</div><div class="l">Gates</div><div class="h">compile → smoke</div></div>
     </div>
     <div class="quality-grid">
@@ -879,7 +879,7 @@ GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</sp
       <div class="state-card"><img src="assets/screens/calcul-de-la-paie.png" alt="Capture du calcul de la paie de la campagne #61" style="height:112px"><div class="cap"><span class="name">Calcul</span><span class="dot" style="background:var(--text-3)"></span></div></div>
       <div class="state-card"><img src="assets/screens/fiches-de-paie.png" alt="Capture des fiches de paie de la campagne #61" style="height:112px"><div class="cap"><span class="name">Documents</span><span class="dot" style="background:var(--text-3)"></span></div></div>
     </div>
-    <p style="font-size:10px;color:var(--text-2);margin:6px 0 0">Campagne finale #61 · 34 PNG · 17 écrans × 2 tailles · 2 planches contact · 9 diffs RMSE.</p>
+    <p style="font-size:10px;color:var(--text-2);margin:6px 0 0">Campagne finale #61 · 34 PNG · 17 captures par taille (9 écrans + 2 vues + modale + 5 états) · 2 planches contact · 9 diffs RMSE.</p>
     <div class="navy-strip" style="margin-top:8px">
       <span class="big">Un test qui échoue ne se contourne pas ; un seuil ne s'abaisse pas.</span>
       <span class="small">Les gates sont rejoués par la CI et par la branche de release.</span>
@@ -891,7 +891,7 @@ GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</sp
   </div>
   <div class="notes">
     <p>La qualité est mesurée, pas déclarée. La CI a exécuté <strong>622 tests</strong> sans échec. La couverture exige 80 % de lignes et 65 % de branches au global, 95 % et 85 % sur le moteur. PIT a généré 114 mutants sur le moteur et le service de période : 107 tués, 7 survivants, soit <strong>93,9 %</strong>, au-dessus du seuil de 90 %. Nous ne disons pas 95 % : le chiffre réel est 93,9 %.</p>
-    <p>Huit règles ArchUnit vérifient l'architecture. La campagne de captures a produit 34 PNG, 17 écrans en deux tailles, avec des audits clavier et contraste. La CI exige quatre checks et trois workflows complémentaires.</p>
+    <p>Huit règles ArchUnit vérifient l'architecture. La campagne de captures a produit 34 PNG, 17 captures par taille (9 écrans, 2 vues, modale, 5 états). La CI exige quatre checks et trois workflows complémentaires.</p>
     <p>Ce que cela ne prouve pas : NVDA, VoiceOver et le zoom OS n'ont pas été exécutés, la conformité WCAG globale n'est pas revendiquée, et le smoke test ne vérifie que le démarrage et le schéma. Ces limites sont écrites dans la documentation.</p>
   </div>
 </section>

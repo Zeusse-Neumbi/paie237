@@ -7,13 +7,13 @@ Deck de soutenance du projet **PAIE 237 1.0** (groupe 888, cours ICL) :
 
 | Fichier | Rôle |
 |---|---|
-| [`index.html`](index.html) | Deck source, navigable au clavier. |
-| [`paie237-1.0.pdf`](paie237-1.0.pdf) | Export PDF, 18 pages, 1440 × 810 pt (16:9). |
-| `assets/themes/paie237.css` | Thème PAIE 237 dérivé de `design/DESIGN.md`. |
-| `assets/deck.css` | Composition des layouts et règles d'impression. |
-| `assets/fonts/` | Inter local (Regular, Medium, SemiBold, Bold) + licence OFL. |
-| `assets/screens/` | Captures curatées et recadrées de la campagne #61. |
-| `assets/base.css`, `assets/runtime.js`, `assets/animations/` | Assets repris d'Open Design `html-ppt`. |
+| [`paie237-1.0/index.html`](paie237-1.0/index.html) | Deck source, navigable au clavier. |
+| [`paie237-1.0/paie237-1.0.pdf`](paie237-1.0/paie237-1.0.pdf) | Export PDF, 18 pages, 1440 × 810 pt (16:9). |
+| `paie237-1.0/assets/themes/paie237.css` | Thème PAIE 237 dérivé de `design/DESIGN.md`. |
+| `paie237-1.0/assets/deck.css` | Composition des layouts et règles d'impression. |
+| `paie237-1.0/assets/fonts/` | Inter local (Regular, Medium, SemiBold, Bold) + licence OFL. |
+| `paie237-1.0/assets/screens/` | Captures curatées et recadrées de la campagne #61. |
+| `paie237-1.0/assets/base.css`, `paie237-1.0/assets/runtime.js`, `paie237-1.0/assets/animations/` | Assets repris d'Open Design `html-ppt`, licence MIT incluse. |
 
 ## Ouvrir le deck
 
@@ -81,14 +81,19 @@ Le thème reprend les tokens de [`design/DESIGN.md`](../../design/DESIGN.md) :
 
 `assets/base.css`, `assets/runtime.js` et `assets/animations/animations.css` sont
 repris d'**Open Design `html-ppt`** (MIT, auteur `lewislulu`,
-<https://github.com/lewislulu/html-ppt-skill>) et ne sont pas modifiés. Le thème
-`paie237.css` et la composition `deck.css` sont spécifiques au projet. Les polices
-Inter viennent de `src/main/resources/cm/paie237/ui/fonts/` (licence OFL incluse).
+<https://github.com/lewislulu/html-ppt-skill>) et ne sont pas modifiés. Le texte
+complet de la licence MIT est dans
+[`paie237-1.0/assets/LICENSE-html-ppt.txt`](paie237-1.0/assets/LICENSE-html-ppt.txt).
+Le thème `paie237.css` et la composition `deck.css` sont spécifiques au projet.
+Les polices Inter viennent de `src/main/resources/cm/paie237/ui/fonts/` ; leur
+licence OFL est dans
+[`paie237-1.0/assets/fonts/OFL.txt`](paie237-1.0/assets/fonts/OFL.txt).
 
 ## Captures
 
-Les 15 images de `assets/screens/` viennent de la campagne de captures #61 du
-2026-12-08 (17 écrans en 1440 × 1024). Certaines sont recadrées pour rester lisibles :
+Les 15 images de `paie237-1.0/assets/screens/` viennent de la campagne de
+captures #61 du 2026-12-08 (17 captures par taille : 9 écrans + 2 vues + modale
++ 5 états, en 1440 × 1024). Certaines sont recadrées pour rester lisibles :
 liste des employés, drawer du dossier, reçu de validation, modale Paramètres et
 cinq états transverses. Aucune capture n'est simulée ou recomposée ; les données
 visibles sont celles du jeu de démonstration.
@@ -122,7 +127,7 @@ visibles sont celles du jeu de démonstration.
 - HTML : aucune requête externe ; polices et captures locales ; textes alternatifs
   sur toutes les images.
 - Contrôle de débordement : aucun texte hors cadre sur les 18 slides, toutes les
-  images chargées, notes orateur de 118 à 152 mots.
+  images chargées, notes orateur de 119 à 153 mots.
 - Rendu vérifié page par page le 2026-12-09 ; voir aussi
   `./scripts/gates.sh format version` et `git diff --check`.
 
