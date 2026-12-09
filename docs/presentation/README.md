@@ -88,8 +88,7 @@ Inter viennent de `src/main/resources/cm/paie237/ui/fonts/` (licence OFL incluse
 ## Captures
 
 Les 15 images de `assets/screens/` viennent de la campagne de captures #61 du
-2026-12-08, conservée dans `/home/nkz/.opencode/media-assets/screens/`
-(17 écrans en 1440 × 1024). Certaines sont recadrées pour rester lisibles :
+2026-12-08 (17 écrans en 1440 × 1024). Certaines sont recadrées pour rester lisibles :
 liste des employés, drawer du dossier, reçu de validation, modale Paramètres et
 cinq états transverses. Aucune capture n'est simulée ou recomposée ; les données
 visibles sont celles du jeu de démonstration.
