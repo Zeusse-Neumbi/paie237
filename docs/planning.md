@@ -21,7 +21,7 @@ ce document explique l'ordre, les dependances et le protocole.
 | v0.3.0 | Saisie de paie et cycle des periodes. | Livre |
 | v0.4.0 | Bulletins PDF et exports Excel. | Livre |
 | v0.5.0 | Administration, audit et securite. | Livre (#17, #122) |
-| v1.0.0 | Release de production et exploitation. | En preparation (#125), non publie |
+| v1.0.0 | Release de production et exploitation. | Publiée v1.0.0 le 08/12/2026 |
 
 Project GitHub : https://github.com/users/Zeusse-Neumbi/projects/6
 
