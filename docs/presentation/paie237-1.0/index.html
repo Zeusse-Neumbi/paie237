@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="paie237" data-theme-base="assets/themes/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAIE 237 1.0 — Soutenance de projet ICL</title>
+<meta name="description" content="De la planification à la mise en production : présentation du projet PAIE 237 1.0, groupe 888, cours ICL.">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/themes/paie237.css">
+<link rel="stylesheet" href="assets/deck.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+</head>
+<body>
+<div class="deck" data-themes="paie237">
+
+<!-- ============================================================ 1 -->
+<section class="slide cover dark is-active" data-title="Couverture">
+  <div class="cover-grid">
+    <div>
+      <div class="brand-lockup">
+        <div class="mark">P237</div>
+        <div>
+          <div class="wordmark">PAIE 237</div>
+          <div class="tagline">Gestion de la paie</div>
+        </div>
+      </div>
+      <p class="kicker">Soutenance de projet · ICL</p>
+      <h1>PAIE 237 <span class="version">1.0</span></h1>
+      <p class="lede">La paie des PME camerounaises, de la planification à la mise en production.</p>
+      <div class="meta">
+        <div><strong>Groupe 888</strong>Cours ICL</div>
+        <div class="sep"></div>
+        <div><strong>9 décembre 2026</strong>Soutenance</div>
+        <div class="sep"></div>
+        <div><strong>Java 21 · JavaFX</strong>SQLite · Maven</div>
+      </div>
+      <div class="proof">
+        <span class="pill">1.0.0 publiée le 08/12/2026</span>
+        <span class="pill">622 tests</span>
+        <span class="pill">5 releases</span>
+      </div>
+    </div>
+    <div class="shot-card">
+      <div class="label"><span>Tableau de bord</span><span>Novembre 2026</span></div>
+      <img src="assets/screens/tableau-de-bord-contenu.png" alt="Capture du tableau de bord PAIE 237 : effectif, masse salariale, retenues et net à payer de novembre 2026">
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="1" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Bonjour. Nous présentons <strong>PAIE 237, version 1.0</strong>, une application desktop de paie pour les PME camerounaises. Le projet est mené par le <strong>groupe 888</strong> dans le cadre du cours ICL.</p>
+    <p>La 1.0 a été publiée le <strong>8 décembre 2026</strong> après cinq releases. En dix-huit slides, nous allons expliquer le contexte, le problème, la méthode, l'architecture, les parcours, les preuves de qualité et les limites. Notre objectif n'est pas de survendre : nous montrons ce qui est livré, comment c'est vérifié, et ce qui reste hors périmètre.</p>
+    <p>Les chiffres que vous verrez viennent des tests, de la CI et des artefacts publiés. Les captures sont celles de l'application réelle, avec le jeu de démonstration. Commençons par le contexte métier.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="slide" data-title="Contexte">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">CONTEXTE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Contexte</p>
+    <h2 class="slide-title">La paie, un rendez-vous mensuel sous contrainte</h2>
+    <p class="slide-sub">Une PME camerounaise calcule les salaires, retient les cotisations et déclare cinq prélèvements. Chaque base, chaque taux et chaque arrondi doit être reproductible.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c-55 align-start" style="height:100%">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="card" style="padding:22px 26px">
+          <div class="context-facts">
+            <div class="fact"><div class="num">42 <small>dossiers</small></div><div class="txt">Jeu de démonstration : 42 employés, 42 contrats actifs et six périodes de juin à novembre 2026.</div></div>
+            <div class="fact"><div class="num">1 <small>cycle / mois</small></div><div class="txt">Saisir les variables, calculer, contrôler les écarts, valider, éditer les bulletins.</div></div>
+            <div class="fact"><div class="num">5 <small>prélèvements</small></div><div class="txt">CNPS, IRPP, CFC, FNE et CAC, avec des bases et des plafonds différents.</div></div>
+          </div>
+        </div>
+        <div class="quote-card" style="padding:16px 22px">
+          <p class="q" style="font-size:20px">Le calcul doit rester le même d'un mois à l'autre — et s'expliquer plusieurs mois après.</p>
+          <p class="a">Un bulletin figé conserve ses lignes, ses bases, ses taux et ses montants.</p>
+        </div>
+        <div class="card soft compact">
+          <p class="eyebrow" style="margin-bottom:4px">Sources de vérité</p>
+          <p class="mono" style="font-size:12px;color:var(--navy)">parametre_paie · bareme_irpp · parametre_app</p>
+          <p style="font-size:12px;margin-top:6px">Taux et plafonds versionnés par date d'effet. Aucun taux codé en dur dans l'interface.</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="obligation"><span class="ob-code">CNPS</span><span class="desc">Pension salariale et patronale, prestations familiales. Base plafonnée à 750&nbsp;000 FCFA.</span><span class="rate">4,20 % · 4,20 % · 7,00 %</span></div>
+        <div class="obligation"><span class="ob-code">IRPP</span><span class="desc">Impôt sur le revenu annualisé, abattement, puis barème progressif par tranches.</span><span class="rate">10 → 35 %</span></div>
+        <div class="obligation"><span class="ob-code">CFC</span><span class="desc">Crédit foncier. Base arrondie au millier inférieur, part salariale et patronale.</span><span class="rate">1,00 % + 1,50 %</span></div>
+        <div class="obligation"><span class="ob-code">FNE</span><span class="desc">Fonds national de l'emploi, calculé sur le brut, sans plafond dans le code.</span><span class="rate">1,00 %</span></div>
+        <div class="obligation"><span class="ob-code">CAC</span><span class="desc">Centimes additionnels communaux, calculés sur l'IRPP annuel puis mensualisés.</span><span class="rate">10 % IRPP</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <span class="pill">FCFA (XAF)</span>
+          <span class="pill">Arrondi au franc</span>
+          <span class="pill">Dates JJ/MM/AAAA</span>
+        </div>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">Un cycle, cinq prélèvements, une trace de chaque décision.</span>
+      <span class="small">Le calcul reste reproductible : mêmes entrées, mêmes taux, mêmes arrondis.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="2" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La paie camerounaise est un rendez-vous mensuel contraignant. Une PME doit calculer les salaires, puis déclarer ou retenir <strong>cinq prélèvements</strong> : la CNPS, l'IRPP, le CFC, le FNE et les CAC. Chaque prélèvement a sa base, son taux, parfois son plafond.</p>
+    <p>La CNPS pension est plafonnée à 750 000 FCFA, l'IRPP suit un barème progressif, le CFC s'arrondit au millier inférieur. Les taux changent avec le temps : ils doivent être datés. Dans une PME, une seule personne tient souvent ce cycle, avec un classeur et beaucoup de mémoire.</p>
+    <p>La 1.0 prend ces règles au sérieux : les taux viennent de la base, jamais du code. Le référentiel est versionné par date d'effet, et les bulletins figés conservent leurs taux. C'est la condition pour qu'un contrôle soit possible plusieurs mois après.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="slide" data-title="Problème">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">PROBLÈME</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Problème</p>
+    <h2 class="slide-title">Sans outil dédié, la paie repose sur un classeur et une personne</h2>
+    <p class="slide-sub">Le risque n'est pas seulement une formule fausse. C'est l'impossibilité de reconstituer un calcul, de comparer deux mois et de savoir qui a modifié quoi.</p>
+  </div>
+  <div class="s-body">
+    <div class="problem-grid" style="margin-bottom:20px">
+      <div class="problem">
+        <div class="n">01 · FRAGILITÉ</div>
+        <h4>Des formules copiées d'un mois à l'autre</h4>
+        <p>Un taux change, une colonne est décalée, un arrondi diffère. Le classeur reste visuellement correct mais le résultat ne l'est plus.</p>
+        <div class="signal"><b>Signal :</b> un net qui change sans qu'aucune ligne ne l'explique.</div>
+      </div>
+      <div class="problem">
+        <div class="n">02 · CONTRÔLE</div>
+        <h4>Des écarts que personne ne voit</h4>
+        <p>Sans comparaison avec le mois précédent, une prime oubliée ou une absence mal saisie passe inaperçue jusqu'au paiement.</p>
+        <div class="signal"><b>Signal :</b> une prime de septembre disparaît en octobre.</div>
+      </div>
+      <div class="problem">
+        <div class="n">03 · TRAÇABILITÉ</div>
+        <h4>Aucune trace des décisions</h4>
+        <p>Qui a validé ? Quand ? Avec quels taux ? Le classeur ne répond pas. Une correction devient une reconstruction.</p>
+        <div class="signal"><b>Signal :</b> impossible de dire qui a validé la période.</div>
+      </div>
+      <div class="problem">
+        <div class="n">04 · DÉPENDANCE</div>
+        <h4>Le savoir tient dans une tête</h4>
+        <p>Quand la personne qui tient la paie s'absente, l'entreprise perd son mode opératoire et son historique.</p>
+        <div class="signal"><b>Signal :</b> le départ d'une personne arrête le cycle.</div>
+      </div>
+    </div>
+    <div class="quote-card">
+      <p class="q">« Un classeur, une personne, aucun historique. »</p>
+      <p class="a">La 1.0 devait rendre le calcul reproductible, les actions traçables et l'installation autonome.</p>
+    </div>
+    <div class="navy-strip">
+      <span class="big">Ce que la 1.0 change : calcul reproductible · actions traçables · installation autonome.</span>
+      <span class="small">Le classeur reste possible ; il n'est plus la seule source de vérité.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="3" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Le problème n'est pas seulement Excel. C'est ce qu'Excel permet : des formules copiées d'un mois à l'autre, des écarts que personne ne voit, et aucune trace de qui a changé quoi.</p>
+    <p>Quand la personne qui tient le classeur s'absente, l'entreprise perd son mode opératoire. Les erreurs de paie sont coûteuses : elles se corrigent par des régularisations, parfois après paiement. Et sans journal, il est difficile de répondre à une question simple : pourquoi ce net a-t-il changé ?</p>
+    <p>La 1.0 devait rendre le calcul reproductible, les actions traçables, et l'installation autonome. Nous ne prétendons pas que tout était faux avant ; nous disons que le processus n'était pas outillé pour être audité. C'est cette différence que le projet adresse.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="slide" data-title="Objectifs">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">OBJECTIFS</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Objectifs</p>
+    <h2 class="slide-title">Quatre objectifs, quatre preuves</h2>
+    <p class="slide-sub">Chaque objectif du projet est rattaché à un artefact vérifiable : un cas de référence, un trigger, un paquet natif ou un document.</p>
+  </div>
+  <div class="s-body">
+    <div class="objective-grid" style="margin-bottom:24px">
+      <div class="objective">
+        <div class="n">OBJECTIF 01</div>
+        <h3>Fiable</h3>
+        <p>Un moteur pur, déterministe, testé sur des cas de référence. Les arrondis sont explicites et les taux viennent du référentiel.</p>
+        <div class="proof"><div class="label">Preuve</div><div class="val">Cas T7 à T12 · 622 tests · PIT 93,9 %</div></div>
+      </div>
+      <div class="objective">
+        <div class="n">OBJECTIF 02</div>
+        <h3>Auditable</h3>
+        <p>Chaque mutation sensible écrit une entrée d'audit dans la même transaction. Le journal est en insertion seule.</p>
+        <div class="proof"><div class="label">Preuve</div><div class="val">Triggers SQLite · une entrée par mutation ou refus</div></div>
+      </div>
+      <div class="objective">
+        <div class="n">OBJECTIF 03</div>
+        <h3>Installable</h3>
+        <p>Une application desktop autonome, avec un runtime Java embarqué. Pas de serveur, pas de base à installer.</p>
+        <div class="proof"><div class="label">Preuve</div><div class="val">DEB · MSI · DMG · images applicatives</div></div>
+      </div>
+      <div class="objective">
+        <div class="n">OBJECTIF 04</div>
+        <h3>Documenté</h3>
+        <p>Un manuel utilisateur, un guide d'exploitation, un runbook de release et une checklist Go/No-Go datée.</p>
+        <div class="proof"><div class="label">Preuve</div><div class="val">docs/manuel-utilisateur.md · release-1.0.md · runbook</div></div>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">Une fonction sans écran n'est pas annoncée comme disponible.</span>
+      <span class="small">Les services Utilisateurs et Audit existent ; leurs écrans sont explicitement hors périmètre 1.0.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="4" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Quatre objectifs ont guidé le périmètre. <strong>Fiable</strong> : un moteur pur, testé sur des cas de référence, avec des arrondis explicites. <strong>Auditable</strong> : chaque mutation sensible écrit une entrée dans un journal en insertion seule. <strong>Installable</strong> : des paquets DEB, MSI et DMG avec un runtime Java embarqué, sans serveur. <strong>Documenté</strong> : un manuel utilisateur, un guide d'exploitation, un runbook de release et une checklist Go/No-Go.</p>
+    <p>Chaque objectif a une preuve : le cas T7 pour le calcul, les triggers SQLite pour l'audit, les huit assets de la release pour l'installation, et les documents du dépôt pour l'exploitation.</p>
+    <p>Nous avons aussi accepté un principe : une fonction sans écran n'est pas présentée comme disponible. Les services de comptes et d'audit existent, mais leurs écrans ne sont pas livrés en 1.0.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="slide" data-title="Planification">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">PLANIFICATION</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Planification</p>
+    <h2 class="slide-title">Sept epics, six jalons, cinq releases publiées</h2>
+    <p class="slide-sub">Les dépendances étaient explicites. Une issue ne démarrait que si ses prérequis étaient clos, et un gate en échec bloquait la PR.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c-40 align-start" style="margin-bottom:20px">
+      <div class="card" style="padding:20px 22px">
+        <div class="timeline">
+          <div class="tl-item done"><div class="tag">v0.1.0 · Fondation</div><h4>Gouvernance agent-ready</h4><p>Build strict, gates, templates, protection de main.</p></div>
+          <div class="tl-item done"><div class="tag">v0.2.0 → v0.2.1</div><h4>Employés et contrats</h4><p>CRUD, historique, archivage. <span class="release">Release v0.2.1</span></p></div>
+          <div class="tl-item done"><div class="tag">v0.3.0</div><h4>Saisie et périodes</h4><p>Éléments variables, cycle de vie, verrouillage. <span class="release">Release v0.3.0</span></p></div>
+          <div class="tl-item done"><div class="tag">v0.4.0</div><h4>Documents</h4><p>Bulletins PDF, état des paies Excel. <span class="release">Release v0.4.0</span></p></div>
+          <div class="tl-item done"><div class="tag">v0.5.0</div><h4>Administration et sécurité</h4><p>Paramètres, rôles, audit, maintenance. <span class="release">Release v0.5.0</span></p></div>
+          <div class="tl-item current"><div class="tag">v1.0.0 · Production</div><h4>Release et exploitation</h4><p>Installateurs, manuel, runbook, huit assets. <span class="release">08/12/2026</span></p></div>
+        </div>
+      </div>
+      <div class="card" style="padding:18px 20px">
+        <table class="epic-table">
+          <thead><tr><th>Epic</th><th>Périmètre</th><th>Jalon</th></tr></thead>
+          <tbody>
+            <tr><td class="epic-code">E6</td><td>Gouvernance, gates, planning, conventions</td><td class="muted">v0.1.0</td></tr>
+            <tr><td class="epic-code">E1</td><td>Employés, contrats, dossier et historique</td><td class="muted">v0.2.0</td></tr>
+            <tr><td class="epic-code">E7</td><td>Design system, shell, écrans, captures</td><td class="muted">v0.2 → v0.5</td></tr>
+            <tr><td class="epic-code">E2</td><td>Saisie des éléments et cycle des périodes</td><td class="muted">v0.3.0</td></tr>
+            <tr><td class="epic-code">E3</td><td>Bulletins PDF et exports Excel</td><td class="muted">v0.4.0</td></tr>
+            <tr><td class="epic-code">E4</td><td>Comptes, rôles, audit et paramètres</td><td class="muted">v0.5.0</td></tr>
+            <tr><td class="epic-code">E5</td><td>Release 1.0, packaging et exploitation</td><td class="muted">v1.0.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">5 releases publiées · v0.2.1 → v1.0.0</span>
+      <span class="small">Tag v1.0.0 le 08/12/2026 · 8 assets · SHA256SUMS · manifeste · attestations</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="5" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La planification est partie de <strong>sept epics</strong>. E6 a posé la gouvernance et les gates. E1 a livré les employés et les contrats. E2 a ajouté la saisie et le cycle des périodes. E3 a produit les documents. E4 a couvert l'administration, la sécurité et l'audit. E7 a construit le design system et les écrans. E5 a préparé la release et l'exploitation.</p>
+    <p>Six jalons vont de la fondation v0.1.0 à la production v1.0.0. Cinq releases ont été publiées : v0.2.1, v0.3.0, v0.4.0, v0.5.0 et v1.0.0. Les dépendances étaient explicites : une issue ne démarrait que si ses prérequis étaient clos. Cette discipline a évité de construire des écrans sur des services instables.</p>
+    <p>Le tag v1.0.0 a été créé le 8 décembre 2026 après le merge de la PR de release.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="slide" data-title="Méthode">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">MÉTHODE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Méthode</p>
+    <h2 class="slide-title">Une issue, une branche, une PR, des gates</h2>
+    <p class="slide-sub">Le flux est le même pour une règle de calcul, un écran ou une release. La CI rejoue les gates et bloque la fusion.</p>
+  </div>
+  <div class="s-body">
+    <div class="flow5" style="margin-bottom:24px">
+      <div class="step"><div class="num">1</div><h4>Issue</h4><p>Objectif, périmètre, fichiers, critères, gates, dépendances.</p></div>
+      <div class="step"><div class="num">2</div><h4>Branche</h4><p>Depuis main à jour : feat, fix, docs ou chore.</p></div>
+      <div class="step"><div class="num">3</div><h4>Implémentation</h4><p>Petits pas, un test par comportement, documentation.</p></div>
+      <div class="step"><div class="num">4</div><h4>Gates + CI</h4><p>11 gates locaux, 4 checks requis, 3 workflows.</p></div>
+      <div class="step"><div class="num">5</div><h4>Release</h4><p>PR squash, tag, artefacts, vérification.</p></div>
+    </div>
+    <div class="cols" style="grid-template-columns:1.05fr .95fr 1fr;gap:20px">
+      <div class="card compact">
+        <p class="eyebrow" style="margin-bottom:6px">11 gates</p>
+        <div class="gate-list">
+          <div class="g"><b>compile</b> · Error Prone</div>
+          <div class="g"><b>format</b> · Spotless</div>
+          <div class="g"><b>tests</b> · 0 échec</div>
+          <div class="g"><b>architecture</b> · ArchUnit</div>
+          <div class="g"><b>coverage</b> · JaCoCo</div>
+          <div class="g"><b>forbidden</b> · API</div>
+          <div class="g"><b>dependencies</b></div>
+          <div class="g"><b>version</b> · SemVer</div>
+          <div class="g"><b>mutation</b> · PIT</div>
+          <div class="g"><b>package</b> · jpackage</div>
+          <div class="g"><b>smoke</b> · lanceur</div>
+        </div>
+      </div>
+      <div class="card compact">
+        <p class="eyebrow" style="margin-bottom:6px">CI requise</p>
+        <ul class="dod">
+          <li><strong>Gates</strong> — build, tests, couverture</li>
+          <li><strong>Conventional Commits</strong></li>
+          <li><strong>Dependency review</strong></li>
+          <li><strong>CodeQL</strong></li>
+        </ul>
+        <p class="eyebrow" style="margin:10px 0 6px">Complémentaire</p>
+        <p style="font-size:11px;line-height:1.45;color:var(--text-2);margin:0">Cross-platform · Smoke packages · Mutation testing (lundi 03:00 et PR calcul).</p>
+      </div>
+      <div class="card compact accent-left">
+        <p class="eyebrow" style="margin-bottom:6px">Definition of done</p>
+        <ul class="dod">
+          <li>Gates de l'issue <strong>PASS</strong></li>
+          <li>Test ajouté ou mis à jour</li>
+          <li>Documentation à jour</li>
+          <li>Aucun fichier généré ni secret dans le diff</li>
+        </ul>
+        <div class="code-block" style="margin-top:10px;padding:8px 10px;font-size:10px">GATE format: <span class="ok">PASS</span>
+GATE version: <span class="ok">PASS</span>
+GATE all: <span class="ok">PASS</span> <span class="muted">(branche release)</span></div>
+      </div>
+    </div>
+    <div class="card compact" style="margin-top:16px;padding:14px 18px">
+      <p class="eyebrow" style="margin-bottom:6px">Exemple concret : cette présentation suit le même flux</p>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="pill navy">Issue #132</span><span style="color:var(--border-strong)">→</span>
+        <span class="pill">Branche docs/132-presentation-1.0</span><span style="color:var(--border-strong)">→</span>
+        <span class="pill">Gates format · version</span><span style="color:var(--border-strong)">→</span>
+        <span class="pill">PR Closes #132</span><span style="color:var(--border-strong)">→</span>
+        <span class="pill orange">Revue et merge squash</span>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">Interdits : push direct sur main · force-push · merge avec un gate en échec · PR hors sujet.</span>
+      <span class="small">La protection de main et les hooks locaux rendent ces règles exécutables, pas seulement déclaratives.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="6" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La méthode tient en cinq étapes. Une <strong>issue</strong> décrit l'objectif, le périmètre, les fichiers, les critères d'acceptation et les gates. Une <strong>branche</strong> part de main à jour. L'<strong>implémentation</strong> vient avec ses tests. Les <strong>gates locaux et la CI</strong> vérifient le tout. La <strong>PR</strong> est mergée en squash, puis la release est taguée.</p>
+    <p>Onze gates couvrent la compilation stricte, le format, les tests, l'architecture, la couverture, les API interdites, les dépendances, la version, la mutation, le packaging et le smoke. La CI exige quatre checks : Gates, Conventional Commits, Dependency review et CodeQL. Trois workflows complètent : Cross-platform, Smoke packages et Mutation testing.</p>
+    <p>La definition of done est simple : gates PASS, test ajouté, documentation à jour, aucun fichier généré ni secret dans le diff.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="slide" data-title="Architecture">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">ARCHITECTURE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Architecture</p>
+    <h2 class="slide-title">Une règle de dépendance, cinq zones</h2>
+    <p class="slide-sub">L'interface dépend de l'application, l'application du domaine. L'infrastructure implémente les ports du domaine. La configuration est la seule racine de composition.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c-60 align-start" style="margin-bottom:20px">
+      <div class="arch">
+        <div class="arch-row">
+          <div class="tier-name"><span class="t">UI</span><span class="p">JavaFX 21</span></div>
+          <div class="boxes">
+            <div class="arch-box"><h4>Shell</h4><p>FXML, navigation, période globale</p></div>
+            <div class="arch-box"><h4>Contrôleurs</h4><p>Écrans, modales, états</p></div>
+            <div class="arch-box"><h4>DTO</h4><p>Objets de transport, jamais JDBC</p></div>
+          </div>
+        </div>
+        <div class="arch-arrow"><span class="line"></span><span class="lbl">dépend de</span><span class="line"></span></div>
+        <div class="arch-row">
+          <div class="tier-name"><span class="t">Application</span><span class="p">Cas d'usage</span></div>
+          <div class="boxes">
+            <div class="arch-box"><h4>Services</h4><p>Paie, employés, contrats, audit</p></div>
+            <div class="arch-box"><h4>Ports</h4><p>Interfaces du domaine uniquement</p></div>
+            <div class="arch-box"><h4>Transactions</h4><p>Mutation + audit atomiques</p></div>
+          </div>
+        </div>
+        <div class="arch-arrow"><span class="line"></span><span class="lbl">dépend de</span><span class="line"></span></div>
+        <div class="arch-row">
+          <div class="tier-name"><span class="t">Domain</span><span class="p">Sans technique</span></div>
+          <div class="boxes">
+            <div class="arch-box hl"><h4>Modèle</h4><p>Employé, contrat, bulletin, période</p></div>
+            <div class="arch-box hl"><h4>Moteur</h4><p>Calcul pur, BigDecimal</p></div>
+            <div class="arch-box hl"><h4>Ports</h4><p>Persistance, documents, sécurité</p></div>
+          </div>
+        </div>
+        <div class="arch-arrow"><span class="line"></span><span class="lbl">implémente ↑</span><span class="line"></span></div>
+        <div class="arch-row">
+          <div class="tier-name"><span class="t">Infrastructure</span><span class="p">Adaptateurs</span></div>
+          <div class="boxes">
+            <div class="arch-box"><h4>SQLite</h4><p>JDBC, migrations, triggers</p></div>
+            <div class="arch-box"><h4>Sécurité</h4><p>BCrypt, audit, sessions</p></div>
+            <div class="arch-box"><h4>Documents</h4><p>PDFBox 3.0.8, POI 6.0.0</p></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card compact" style="border-left:3px solid var(--orange)">
+          <p class="eyebrow" style="margin-bottom:4px">Config</p>
+          <h4 style="font-size:15px;margin:0 0 3px">Racine de composition</h4>
+          <p style="font-size:11px;line-height:1.45">Assemble les implémentations concrètes. Aucun écran ni repository JDBC ailleurs.</p>
+        </div>
+        <div class="card compact">
+          <p class="eyebrow" style="margin-bottom:6px">Règles vérifiées</p>
+          <ul class="dod">
+            <li><strong>domain</strong> sans JavaFX, SQLite ni slf4j</li>
+            <li><strong>application</strong> uniquement les ports</li>
+            <li><strong>ui</strong> jamais les repositories JDBC</li>
+            <li><strong>config</strong> seule racine de composition</li>
+          </ul>
+          <p style="font-size:11px;color:var(--text-2);margin:8px 0 0">8 règles ArchUnit exécutées à chaque build.</p>
+        </div>
+        <div class="card navy compact">
+          <p class="eyebrow" style="color:#A9C1D3;margin-bottom:6px">Conséquence</p>
+          <p style="font-size:12px;line-height:1.5;color:#D4E0EE">Le moteur se teste sans base. L'adaptateur de persistance peut être remplacé sans toucher au domaine. Les écrans ne connaissent que des services et des DTO.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span class="pill">Java 21</span><span class="pill">JavaFX 21</span><span class="pill">SQLite</span><span class="pill">Maven</span><span class="pill">JUnit 5</span>
+        </div>
+      </div>
+    </div>
+    <div class="card compact" style="margin-top:16px;padding:14px 18px">
+      <p class="eyebrow" style="margin-bottom:6px">Un chemin concret : générer un bulletin PDF</p>
+      <div style="display:flex;align-items:stretch;gap:8px">
+        <div style="flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px"><div style="font-size:11px;font-weight:600;color:var(--navy)">Écran Fiches de paie</div><div style="font-size:9px;color:var(--text-3)">ui · JavaFX</div></div>
+        <div style="display:flex;align-items:center;color:var(--border-strong);font-size:13px">→</div>
+        <div style="flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px"><div style="font-size:11px;font-weight:600;color:var(--navy)">BulletinDocumentService</div><div style="font-size:9px;color:var(--text-3)">application · cas d'usage</div></div>
+        <div style="display:flex;align-items:center;color:var(--border-strong);font-size:13px">→</div>
+        <div style="flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px"><div style="font-size:11px;font-weight:600;color:var(--navy)">Port GenerateurBulletinPdf</div><div style="font-size:9px;color:var(--text-3)">domain · interface</div></div>
+        <div style="display:flex;align-items:center;color:var(--border-strong);font-size:13px">→</div>
+        <div style="flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px"><div style="font-size:11px;font-weight:600;color:var(--navy)">Adaptateur PDFBox</div><div style="font-size:9px;color:var(--text-3)">infrastructure · PDF</div></div>
+        <div style="display:flex;align-items:center;color:var(--border-strong);font-size:13px">→</div>
+        <div style="flex:1;background:var(--orange-soft);border:1px solid #F6C892;border-radius:8px;padding:8px 12px"><div style="font-size:11px;font-weight:600;color:var(--navy)">PDF + audit</div><div style="font-size:9px;color:var(--text-3)">sortie · journal</div></div>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">ui → application → domain ← infrastructure</span>
+      <span class="small">config assemble les implémentations concrètes</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="7" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>L'architecture suit une règle de dépendance stricte. L'interface JavaFX dépend de la couche application, qui dépend du domaine. L'infrastructure implémente les ports du domaine ; elle ne dépend jamais de l'UI. La configuration est la seule racine de composition.</p>
+    <p>Le domaine ne connaît ni JavaFX, ni SQLite, ni slf4j. Le moteur de paie est un service pur : il reçoit un contexte et retourne un bulletin calculé. La persistance est un adaptateur JDBC/SQLite derrière des interfaces. Les documents utilisent PDFBox et Apache POI, mais le domaine ne dépend que d'un port de génération.</p>
+    <p>Huit règles ArchUnit vérifient cette structure à chaque build. Ce découpage permet de tester le calcul sans base, de remplacer l'adaptateur de persistance, et de garder les règles métier indépendantes de l'interface.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="slide" data-title="Domaine paie">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">DOMAINE PAIE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Domaine paie</p>
+    <h2 class="slide-title">Le moteur calcule, le référentiel date les taux</h2>
+    <p class="slide-sub">Cinq étapes, un bulletin figé. Les montants sont des BigDecimal, arrondis au franc en HALF_UP, avec une échelle de calcul de 4.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c2 align-start" style="margin-bottom:20px">
+      <div>
+        <div class="calc-chain">
+          <div class="calc-step"><div class="n">1</div><div><h4>Brut</h4><p>Salaire de base + gains saisis − absences non payées. Une absence ne peut pas dépasser le brut.</p></div></div>
+          <div class="calc-step"><div class="n">2</div><div><h4>Cotisations</h4><p>CNPS pension 4,20 % (base plafonnée), CFC 1,00 % (base au millier inférieur), FNE 1,00 %, AT 1,75 %.</p></div></div>
+          <div class="calc-step"><div class="n">3</div><div><h4>IRPP et CAC</h4><p>Base annuelle = max(0, brut imposable × 12 × 0,70 − CNPS × 12 − 500&nbsp;000). Barème 10/15/25/35 %, puis CAC 10 %.</p></div></div>
+          <div class="calc-step"><div class="n">4</div><div><h4>Net</h4><p>Brut − CNPS − CFC − IRPP − CAC − autres retenues, puis moins les avances. Le net ne peut pas être négatif.</p></div></div>
+          <div class="calc-step"><div class="n">5</div><div><h4>Coût employeur</h4><p>Brut + cotisations patronales. Les lignes sont figées avec leur base, leur taux et leur montant.</p></div></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <span class="pill">BigDecimal</span>
+          <span class="pill">HALF_UP au franc</span>
+          <span class="pill">Échelle 4</span>
+          <span class="pill">Base CFC FLOOR</span>
+          <span class="pill">Aucun double / float</span>
+        </div>
+      </div>
+      <div>
+        <div class="receipt">
+          <div class="head">
+            <div class="label">Cas de référence T7</div>
+            <div class="name">Brut 300&nbsp;000 FCFA, aucun élément</div>
+          </div>
+          <div class="lines">
+            <div class="line"><span class="k">CNPS salarié · 4,20 %</span><span class="v">12&nbsp;600</span></div>
+            <div class="line"><span class="k">CFC salarié · 1,00 %</span><span class="v">3&nbsp;000</span></div>
+            <div class="line"><span class="k">IRPP mensuel</span><span class="v">15&nbsp;573</span></div>
+            <div class="line"><span class="k">CAC mensuel</span><span class="v">1&nbsp;558</span></div>
+            <div class="line"><span class="k">Total des retenues</span><span class="v">32&nbsp;731</span></div>
+            <div class="line"><span class="k">Cotisations patronales</span><span class="v">46&nbsp;350</span></div>
+          </div>
+          <div class="total"><span class="k">Net à payer</span><span class="v">267&nbsp;269</span></div>
+          <div style="display:flex;justify-content:space-between;padding:10px 22px;font-size:12px;color:var(--text-2)">
+            <span>Coût employeur</span><span style="font-weight:600;color:var(--navy)">346&nbsp;350 FCFA</span>
+          </div>
+        </div>
+        <p style="font-size:11px;line-height:1.45;color:var(--text-2);margin:10px 2px 0">Le cas T7 est rejoué par les tests et apparaît dans l'état des paies de démonstration : 300&nbsp;000 brut, 32&nbsp;731 retenues, 267&nbsp;269 net.</p>
+      </div>
+    </div>
+    <div class="card compact" style="margin-top:16px;padding:12px 18px">
+      <p class="eyebrow" style="margin-bottom:6px">Six cas de référence rejoués par les tests</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 24px;font-size:11px;line-height:1.45;color:var(--text-2)">
+        <div><b style="color:var(--navy)">T7</b> · 300 000 → net 267 269, coût 346 350</div>
+        <div><b style="color:var(--navy)">T8</b> · 900 000 → CNPS 31 500, coût 1 022 250</div>
+        <div><b style="color:var(--navy)">T9</b> · base 2 500 000 → IRPP 275 000, CAC 27 500</div>
+        <div><b style="color:var(--navy)">T10</b> · absence 2 j → brut 270 000</div>
+        <div><b style="color:var(--navy)">T11</b> · 8 h à 1 500 → brut 312 000</div>
+        <div><b style="color:var(--navy)">T12</b> · avance 50 000 → net 217 269</div>
+      </div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">Taux, plafonds et barèmes : lus dans le référentiel, jamais codés en dur.</span>
+      <span class="small">Une version datée s'applique par date d'effet ; un bulletin figé conserve ses taux.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="8" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Le moteur enchaîne cinq étapes. Le <strong>brut</strong> part du salaire de base, ajoute les gains et retire les absences. Les <strong>cotisations</strong> appliquent la CNPS, le CFC, le FNE et l'AT. L'<strong>IRPP</strong> annualise la base imposable, applique le barème progressif, puis les CAC. Le <strong>net</strong> déduit les retenues et les avances. Le <strong>coût employeur</strong> ajoute les cotisations patronales.</p>
+    <p>Sur le cas de référence T7, un brut de 300 000 FCFA donne 12 600 de CNPS, 3 000 de CFC, 15 573 d'IRPP, 1 558 de CAC, un net de 267 269 et un coût employeur de 346 350. Tous les montants sont des BigDecimal, arrondis au franc en HALF_UP, avec une échelle de calcul de 4. La base CFC s'arrondit au millier inférieur. Aucun double, aucun float.</p>
+    <p>Les taux viennent du référentiel versionné, jamais d'une constante dans le code.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="slide" data-title="Sécurité">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">SÉCURITÉ</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Sécurité</p>
+    <h2 class="slide-title">La sécurité est dans le service, pas dans l'écran</h2>
+    <p class="slide-sub">Chaque opération sensible revalide la session en base. Chaque mutation et chaque refus produisent une entrée d'audit, dans la même transaction.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c-60 align-start" style="margin-bottom:16px">
+      <div class="security-grid">
+        <div class="sec-card"><div class="label">Mots de passe</div><h4>BCrypt, coût 12</h4><p>Politique de 12 caractères minimum, majuscule, minuscule, chiffre et caractère spécial. 72 octets UTF-8 maximum. Aucun mot de passe par défaut.</p></div>
+        <div class="sec-card"><div class="label">Rôles</div><h4>ADMIN et COMPTABLE</h4><p>Le rôle affiché n'est qu'un affichage. Chaque opération sensible relit le compte : actif, rôle inchangé, hash inchangé.</p></div>
+        <div class="sec-card"><div class="label">Sessions</div><h4>8 heures, verrouillage 15 min</h4><p>Cinq échecs verrouillent le compte. Une désactivation, une rétrogradation ou un reset invalide la session en cours.</p></div>
+        <div class="sec-card"><div class="label">Audit</div><h4>Insertion seule</h4><p>Des triggers SQLite refusent UPDATE et DELETE. Une entrée par mutation réussie ou refus, atomique avec l'opération.</p></div>
+      </div>
+      <div class="card navy" style="padding:20px 22px">
+        <p class="eyebrow" style="color:#A9C1D3;margin-bottom:4px">Journal d'audit</p>
+        <h3 style="font-size:20px;margin-bottom:6px">Ce qui est écrit</h3>
+        <div class="event-list">
+          <span class="pill">CONNEXION</span><span class="pill">ECHEC_CONNEXION</span><span class="pill">SESSION_REFUSEE</span><span class="pill">CALCUL</span><span class="pill">VALIDATION</span><span class="pill">CREATION_CONTRAT</span><span class="pill">SAUVEGARDE</span><span class="pill">RESTAURATION</span><span class="pill">GENERATION_DOCUMENT</span>
+        </div>
+        <div class="audit-flow"><span class="dot"></span><span>mutation métier</span><span class="dot"></span><span>entrée d'audit</span><span class="dot"></span><span>même transaction</span></div>
+        <p style="font-size:11px;line-height:1.45;color:#C7D5E5;margin:12px 0 0">Le journal complet s'interroge en lecture seule sur la base. Maintenance affiche uniquement les opérations <span class="mono">BASE_DONNEES</span> pour un administrateur.</p>
+      </div>
+    </div>
+    <div class="scope-note">Périmètre de confiance : poste et compte système maîtrisés. SQLite n'est pas chiffrée au repos, et les écrans Utilisateurs/Audit ne sont pas livrés en 1.0.</div>
+    <div class="cols" style="grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px">
+      <div class="card compact" style="min-height:176px"><p class="eyebrow" style="margin-bottom:4px">Actifs protégés</p><ul class="dod"><li>Données de paie et bulletins</li><li>Comptes et hashes BCrypt</li><li>Sessions et décisions d'autorisation</li><li>Journal d'audit et sauvegardes</li></ul></div>
+      <div class="card compact" style="min-height:176px"><p class="eyebrow" style="margin-bottom:4px">Hors périmètre</p><ul class="dod"><li>Attaquant local avec accès disque</li><li>Dump mémoire ou accès physique</li><li>Stockage des secrets par l'exploitant</li><li>Chiffrement de la base au repos</li></ul></div>
+      <div class="card compact" style="min-height:176px"><p class="eyebrow" style="margin-bottom:4px">Défense en profondeur</p><ul class="dod"><li>Session revalidée en base</li><li>Triggers append-only</li><li>Mutation + audit atomiques</li><li>Refus d'autorisation audité</li></ul></div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="9" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La sécurité est appliquée dans les services, pas dans les écrans. Les mots de passe sont hachés avec <strong>BCrypt, coût 12</strong>, et suivent une politique de 12 caractères. Deux rôles existent : ADMIN et COMPTABLE. Le rôle affiché n'est qu'un affichage : chaque opération sensible relit le compte en base et vérifie qu'il est actif, que le rôle n'a pas changé et que le hash est le même.</p>
+    <p>Une session dure au plus huit heures. Cinq échecs verrouillent le compte quinze minutes. Le journal d'audit est en insertion seule : des triggers SQLite refusent UPDATE et DELETE. Chaque mutation réussie et chaque refus produisent une entrée, dans la même transaction que l'opération.</p>
+    <p>Les limites sont explicites : la base SQLite n'est pas chiffrée au repos, et les écrans Utilisateurs et Audit ne sont pas livrés. La sécurité repose aussi sur un poste et un compte système maîtrisés.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="slide" data-title="Employés et contrats">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">PARCOURS · EMPLOYÉS</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Parcours employés</p>
+    <h2 class="slide-title small">Un dossier, un historique, aucun écran perdu</h2>
+    <p class="slide-sub">La liste garde le contexte : recherche, filtres, compteur. Le dossier s'ouvre dans un drawer de 480 px et le contrat courant reste séparé du brut calculé.</p>
+  </div>
+  <div class="s-body">
+    <div class="shot-grid-people">
+      <div class="left">
+        <div class="shot">
+          <img src="assets/screens/employes-table.png" alt="Capture de la liste des employés PAIE 237 : recherche, filtres Service et Statut, compteur de 42 employés, colonnes brut et statut">
+        </div>
+        <div class="mini-points">
+          <div class="pt"><span class="b">1</span><p>Recherche temporisée, filtres Service et Statut, compteur et réinitialisation.</p></div>
+          <div class="pt"><span class="b">2</span><p>Un clic ouvre le dossier sans quitter la liste ; le drawer garde la période globale.</p></div>
+          <div class="pt"><span class="b">3</span><p>Salaire de base contractuel éditable ; brut du mois calculé et en lecture seule.</p></div>
+          <div class="pt"><span class="b">4</span><p>Changement de contrat atomique : clôture la veille, crée le nouveau, garde l'historique.</p></div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="shot">
+          <img src="assets/screens/dossier-employe.png" alt="Capture du dossier employé PAIE 237 : informations personnelles, contrat actif, historique des contrats et coordonnées de paie">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="10" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Le parcours employés commence par une liste de <strong>42 dossiers de démonstration</strong>. La recherche est temporisée, les filtres Service et Statut sont visibles, le compteur est affiché, et un état vide est conçu. Un clic ouvre le dossier dans un <strong>drawer de 480 pixels</strong>, sans quitter la liste.</p>
+    <p>On y trouve l'identité, les coordonnées, le contrat actif et l'historique. Le salaire de base contractuel est éditable ; le brut du mois est calculé et en lecture seule. Un changement de contrat clôture l'ancien la veille du nouveau départ et crée le nouveau dans la même transaction.</p>
+    <p>L'archivage est réservé à un administrateur, demande une confirmation qui nomme la conséquence, et reste audité. Les erreurs de saisie préservent la valeur et signalent le champ. Cette capture montre la liste et le dossier ouverts côte à côte, avec les 42 dossiers et l'historique des contrats.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="slide" data-title="Parcours paie">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">PARCOURS · PAIE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Parcours paie</p>
+    <h2 class="slide-title small">Saisir, calculer, valider, figer</h2>
+    <p class="slide-sub">La validation n'est pas un bouton de plus : c'est un reçu qui nomme l'effectif, les montants, la date de paiement et les variances non revues.</p>
+  </div>
+  <div class="s-body">
+    <div class="paie-flow" style="margin-bottom:16px">
+      <div class="paie-step"><div class="num">1</div><div><h4>Saisie</h4><p>Période BROUILLON : primes, heures sup., absences, avances.</p></div></div>
+      <div class="paie-step"><div class="num">2</div><div><h4>Calcul</h4><p>Blocages vérifiés, moteur en arrière-plan, résultat atomique.</p></div></div>
+      <div class="paie-step"><div class="num">3</div><div><h4>Validation</h4><p>ADMIN uniquement. Reçu, variances, période en lecture seule.</p></div></div>
+      <div class="paie-step"><div class="num">4</div><div><h4>État figé</h4><p>Bulletins figés, totaux, documents téléchargeables.</p></div></div>
+    </div>
+    <div class="paie-shot-grid" style="grid-template-columns:920px 400px;justify-content:center">
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">État des paies · 39 bulletins figés</p>
+        <div class="shot"><img src="assets/screens/etat-des-paies.png" alt="Capture de l'état des paies PAIE 237 : table des bulletins, recherche, vue Variance, totaux brut, retenues, net et coût employeur"></div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Validation · reçu et variances</p>
+        <div class="shot"><img src="assets/screens/validation-modale.png" alt="Capture de la modale de validation PAIE 237 : reçu avec effectif, brut, retenues, net, coût employeur, date de paiement et variances non revues"></div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="11" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Le cycle de paie a quatre états. La <strong>saisie</strong> n'est possible que sur une période BROUILLON : primes, heures supplémentaires, absences et avances. Le <strong>calcul</strong> vérifie les blocages avant de lancer le moteur : un employé actif sans contrat, aucun employé éligible, une période non calculable. Le calcul est atomique et s'exécute en arrière-plan avec une progression.</p>
+    <p>La <strong>validation</strong> est réservée à un ADMIN. Elle affiche un reçu : effectif, brut, retenues, net, coût employeur, date de paiement, cutoff et variances non revues. Une variance non revue bloque la validation. Après validation, la période est en lecture seule ; aucun recalcul, aucune réouverture dans l'interface.</p>
+    <p>La capture de gauche montre l'état figé avec les totaux ; celle de droite montre le reçu de validation et le blocage par dix variances non revues. C'est un choix de conception : on ne valide pas une paie sans avoir expliqué les écarts.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="slide" data-title="Documents">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">DOCUMENTS</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Documents</p>
+    <h2 class="slide-title small">Des bulletins PDF et un état Excel, sans recalcul</h2>
+    <p class="slide-sub">Les documents partent des bulletins figés. L'aperçu précède le téléchargement, et l'écriture ne laisse jamais de fichier partiel.</p>
+  </div>
+  <div class="s-body">
+    <div class="doc-grid">
+      <div>
+        <div class="shot"><img src="assets/screens/fiches-de-paie.png" alt="Capture de l'écran Fiches de paie PAIE 237 : liste des bulletins PDF, aperçu de l'état Excel et boutons Ouvrir et Télécharger"></div>
+        <p class="shot-caption" style="margin-top:8px">40 documents pour novembre 2026 : 39 bulletins PDF et 1 état Excel. L'aperçu reste dans l'écran.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="doc-card">
+          <div class="tag">PDF · PDFBox 3.0.8</div>
+          <h4>Un bulletin, un PDF</h4>
+          <p>En-tête entreprise, identité, lignes de base, gains et retenues, net à payer. La police Inter est embarquée pour les accents français. Aucun montant n'est recalculé.</p>
+          <span class="filename">PAIE-202611-MAT-001.pdf</span>
+        </div>
+        <div class="doc-card">
+          <div class="tag">Excel · Apache POI 6.0.0</div>
+          <h4>Feuille « État des paies »</h4>
+          <p>Colonnes brut, CNPS, CFC, IRPP, CAC, retenues, net, cotisations patronales et coût employeur. Montants numériques en FCFA et ligne TOTAL.</p>
+          <span class="filename">etat-paies-2026-11.xlsx</span>
+        </div>
+        <div class="doc-card accent-left">
+          <div class="tag">Écriture</div>
+          <h4>Temporaire puis renommage atomique</h4>
+          <p>Un échec de génération ne laisse pas de document partiel. Toute génération est auditée. Après validation, les documents restent téléchargeables et les montants ne changent plus.</p>
+        </div>
+        <div class="doc-card">
+          <div class="tag">Impression</div>
+          <h4>Pas de bouton dédié</h4>
+          <p>Ouvrir le PDF dans le lecteur du système, puis utiliser sa commande d'impression. Le document reste identique au bulletin figé.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="12" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Les documents sont générés depuis les bulletins figés. L'écran <strong>Fiches de paie</strong> liste les PDF et l'état Excel de la période, avec recherche, filtre de format, aperçu et compteur. Un PDF reprend les montants figés, il ne recalcule rien.</p>
+    <p>L'export Excel contient une feuille <strong>État des paies</strong>, des montants numériques en FCFA et une ligne TOTAL. Les noms sont déterministes : PAIE-202611-MAT-001.pdf et etat-paies-2026-11.xlsx. L'écriture passe par un fichier temporaire dans le dossier de destination, puis un renommage atomique : un échec ne laisse pas de document partiel.</p>
+    <p>Toute génération est auditée. Après validation, les documents restent téléchargeables et les montants ne changent plus. L'impression n'a pas de bouton dédié : on ouvre le PDF dans le lecteur du système. Cette capture montre les 40 documents de novembre 2026 et l'aperçu de l'état Excel.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="slide" data-title="Paramètres et états">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">PARAMÈTRES · ÉTATS</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Paramètres et états</p>
+    <h2 class="slide-title small">Une version datée, une modale commune, cinq états conçus</h2>
+    <p class="slide-sub">Les cas dégradés sont traités comme des écrans : vide, aucun résultat, chargement, erreur et permission. Aucune donnée n'est simulée.</p>
+  </div>
+  <div class="s-body">
+    <div class="states-grid">
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Nouvelle version du référentiel</p>
+        <div class="shot"><img src="assets/screens/parametres-modale-crop.png" alt="Capture de la modale Nouvelle version du référentiel PAIE 237 : date d'effet, taux CNPS salarié et patronal, plafond, bouton Créer la version"></div>
+        <p class="shot-caption">La version du 01/01/2026 reste inchangée. Les bulletins déjà calculés conservent leurs taux figés.</p>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Cinq états transverses</p>
+        <div class="state-gallery">
+          <div class="state-card"><img src="assets/screens/parametres-etat-vide-crop.png" alt="État vide de l'écran Paramètres PAIE 237"><div class="cap"><span class="name">Vide</span><span class="dot empty"></span></div></div>
+          <div class="state-card"><img src="assets/screens/parametres-etat-aucun-resultat-crop.png" alt="État aucun résultat de l'écran Paramètres PAIE 237"><div class="cap"><span class="name">Aucun résultat</span><span class="dot none"></span></div></div>
+          <div class="state-card"><img src="assets/screens/parametres-etat-chargement-crop.png" alt="État de chargement de l'écran Paramètres PAIE 237"><div class="cap"><span class="name">Chargement</span><span class="dot load"></span></div></div>
+          <div class="state-card"><img src="assets/screens/parametres-etat-erreur-crop.png" alt="État d'erreur de l'écran Paramètres PAIE 237"><div class="cap"><span class="name">Erreur</span><span class="dot err"></span></div></div>
+          <div class="state-card"><img src="assets/screens/parametres-etat-permission-crop.png" alt="État de permission de l'écran Paramètres PAIE 237 pour un compte comptable"><div class="cap"><span class="name">Permission</span><span class="dot perm"></span></div></div>
+          <div class="state-card" style="display:flex;align-items:center;justify-content:center;background:var(--surface-2)">
+            <div style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--navy)">5</div><div style="font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)">états livrés</div></div>
+          </div>
+        </div>
+        <p style="font-size:10px;line-height:1.45;color:var(--text-2);margin:8px 0 0">Focus piégé, Échap, retour du focus, clic extérieur refusé sur action destructive.</p>
+      </div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="13" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>L'écran <strong>Paramètres</strong> rassemble les informations de l'entreprise, la session et le référentiel de paie. Les taux, plafonds et barèmes sont en lecture seule ; une version existante n'est jamais modifiée. Un administrateur peut créer une nouvelle version datée, qui s'applique à partir de sa date d'effet.</p>
+    <p>Les modales partagent un composant commun : focus piégé, fermeture par Échap, retour du focus au déclencheur et confirmation destructive protégée contre le clic extérieur. Les cinq états transverses sont conçus et homogènes : <strong>vide, aucun résultat, chargement, erreur et permission</strong>. Aucune donnée n'est simulée.</p>
+    <p>L'état permission montre un refus explicite lorsqu'un COMPTABLE ouvre une action réservée à l'administrateur. La capture de gauche montre la modale de création d'une version ; la grille de droite montre les cinq états. C'est un point de qualité : les cas dégradés sont traités comme des écrans, pas comme des oublis.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="slide" data-title="Maintenance">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">MAINTENANCE</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Maintenance</p>
+    <h2 class="slide-title small">Sauvegarder, vérifier, restaurer, journaliser</h2>
+    <p class="slide-sub">La sauvegarde n'est pas une copie de fichier : c'est une copie cohérente, vérifiée, puis une bascule atomique avec sauvegarde de sécurité.</p>
+  </div>
+  <div class="s-body">
+    <div class="maint-flow" style="margin-bottom:24px">
+      <div class="maint-step"><div class="n">ÉTAPE 01</div><h4>Choisir</h4><p>Destination hors du dossier de la base. Nom proposé : paie237-&lt;horodatage&gt;.db.</p></div>
+      <div class="maint-step"><div class="n">ÉTAPE 02</div><h4>Copier</h4><p><span class="mono">VACUUM INTO</span> produit une copie cohérente, sans bloquer l'interface.</p></div>
+      <div class="maint-step"><div class="n">ÉTAPE 03</div><h4>Vérifier</h4><p>En-tête SQLite, intégrité, schéma, tables de paie, triggers, index unique.</p></div>
+      <div class="maint-step"><div class="n">ÉTAPE 04</div><h4>Basculer</h4><p>Restauration : sauvegarde de sécurité, renommage atomique, migrations.</p></div>
+    </div>
+    <div class="maint-grid">
+      <div class="card compact">
+        <p class="eyebrow" style="margin-bottom:6px">Contrôles avant bascule</p>
+        <ul class="dod">
+          <li>La copie n'est pas un dossier, la base vive ou un fichier WAL/SHM.</li>
+          <li>L'en-tête SQLite et l'intégrité sont vérifiés.</li>
+          <li>La version de schéma et les tables de paie sont présentes.</li>
+          <li>Les triggers d'audit et l'index unique des contrats sont présents.</li>
+          <li>Un échec après bascule remonte la sauvegarde de sécurité.</li>
+        </ul>
+      </div>
+      <div class="card navy compact">
+        <p class="eyebrow" style="color:#A9C1D3;margin-bottom:4px">Journal BASE_DONNEES</p>
+        <h3 style="font-size:18px;margin-bottom:8px">Lecture seule, ADMIN</h3>
+        <div class="journal-row"><span class="ev">SAUVEGARDE</span><span class="meta">succès ou échec<br>sans contenu</span></div>
+        <div class="journal-row"><span class="ev">RESTAURATION</span><span class="meta">fichier, schéma<br>sauvegarde de sécurité</span></div>
+        <p style="font-size:10px;line-height:1.45;color:#C7D5E5;margin:10px 0 0">Le journal complet n'est pas consultable depuis Maintenance : il s'interroge en lecture seule sur la base.</p>
+      </div>
+    </div>
+    <div class="scope-note" style="margin-top:14px">Ce que la 1.0 ne fait pas : planification, rétention et chiffrement des sauvegardes. Ces responsabilités restent à l'exploitant.</div>
+    <div class="navy-strip">
+      <span class="big">VACUUM INTO → vérification → bascule atomique → audit BASE_DONNEES.</span>
+      <span class="small">Une sauvegarde refusée vaut mieux qu'une restauration silencieusement incomplète.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="14" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La maintenance est un parcours administrateur. La sauvegarde commence par le choix d'une destination, puis utilise <strong>VACUUM INTO</strong> pour produire une copie cohérente. Avant de valider, le service vérifie l'en-tête SQLite, l'intégrité, la version de schéma, les tables de paie, les triggers d'audit et l'index unique des contrats. Il refuse un dossier, la base vive et ses fichiers WAL ou SHM.</p>
+    <p>La restauration vérifie le fichier avant et après copie, crée une sauvegarde de sécurité, remplace la base par un renommage atomique et rejoue les migrations. En cas d'échec après la bascule, la sauvegarde de sécurité est remontée.</p>
+    <p>Le journal BASE_DONNEES est visible en lecture seule dans Maintenance pour un administrateur. Il ne remplace pas la consultation complète de l'audit. La 1.0 ne planifie pas les sauvegardes, ne gère pas la rétention et ne les chiffre pas : cela reste à la charge de l'exploitant.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="slide" data-title="Qualité">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">QUALITÉ</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Qualité</p>
+    <h2 class="slide-title small">622 tests, 93,9 % de mutation, 34 captures</h2>
+    <p class="slide-sub">Les chiffres viennent de la CI et de la campagne de captures du 8 décembre 2026. Le seuil PIT est de 90 % ; le résultat mesuré est de 93,9 %.</p>
+  </div>
+  <div class="s-body">
+    <div class="quality-kpis" style="margin-bottom:24px">
+      <div class="quality-kpi"><div class="v">622</div><div class="l">Tests</div><div class="h">0 échec · 0 erreur</div></div>
+      <div class="quality-kpi"><div class="v">93,9 <small>%</small></div><div class="l">Score PIT</div><div class="h">107 mutants tués / 114 · seuil 90 %</div></div>
+      <div class="quality-kpi"><div class="v">34</div><div class="l">Captures</div><div class="h">17 écrans × 2 tailles</div></div>
+      <div class="quality-kpi"><div class="v">11</div><div class="l">Gates</div><div class="h">compile → smoke</div></div>
+    </div>
+    <div class="quality-grid">
+      <div class="card compact">
+        <p class="eyebrow" style="margin-bottom:4px">Preuves automatisées</p>
+        <table class="quality-table">
+          <tr><td>Couverture globale</td><td>≥ 80 % lignes · ≥ 65 % branches</td></tr>
+          <tr><td>Couverture moteur</td><td>≥ 95 % lignes · ≥ 85 % branches</td></tr>
+          <tr><td>Mutation PIT</td><td>114 mutants · 107 tués · 93,9 %</td></tr>
+          <tr><td>Architecture</td><td>8 règles ArchUnit vertes</td></tr>
+          <tr><td>Accessibilité</td><td>Audit clavier, focus et contraste exécuté</td></tr>
+          <tr><td>CI</td><td>4 checks requis · 3 workflows</td></tr>
+        </table>
+      </div>
+      <div class="not-proven">
+        <h4>Ce que cela ne prouve pas</h4>
+        <ul>
+          <li>NVDA, VoiceOver et le zoom OS n'ont pas été exécutés : la conformité WCAG globale n'est pas revendiquée.</li>
+          <li>Le smoke test vérifie le démarrage et le schéma, pas la connexion, la paie, l'installation MSI/DMG, la mise à jour ou la signature.</li>
+          <li>Aucune installation sur VM propre Windows ou macOS n'est revendiquée : la validation est CI-only.</li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px">
+      <div class="state-card"><img src="assets/screens/tableau-de-bord.png" alt="Capture du tableau de bord de la campagne #61" style="height:112px"><div class="cap"><span class="name">Tableau de bord</span><span class="dot" style="background:var(--text-3)"></span></div></div>
+      <div class="state-card"><img src="assets/screens/employes.png" alt="Capture de la liste des employés de la campagne #61" style="height:112px"><div class="cap"><span class="name">Employés</span><span class="dot" style="background:var(--text-3)"></span></div></div>
+      <div class="state-card"><img src="assets/screens/calcul-de-la-paie.png" alt="Capture du calcul de la paie de la campagne #61" style="height:112px"><div class="cap"><span class="name">Calcul</span><span class="dot" style="background:var(--text-3)"></span></div></div>
+      <div class="state-card"><img src="assets/screens/fiches-de-paie.png" alt="Capture des fiches de paie de la campagne #61" style="height:112px"><div class="cap"><span class="name">Documents</span><span class="dot" style="background:var(--text-3)"></span></div></div>
+    </div>
+    <p style="font-size:10px;color:var(--text-2);margin:6px 0 0">Campagne finale #61 · 34 PNG · 17 écrans × 2 tailles · 2 planches contact · 9 diffs RMSE.</p>
+    <div class="navy-strip" style="margin-top:8px">
+      <span class="big">Un test qui échoue ne se contourne pas ; un seuil ne s'abaisse pas.</span>
+      <span class="small">Les gates sont rejoués par la CI et par la branche de release.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="15" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La qualité est mesurée, pas déclarée. La CI a exécuté <strong>622 tests</strong> sans échec. La couverture exige 80 % de lignes et 65 % de branches au global, 95 % et 85 % sur le moteur. PIT a généré 114 mutants sur le moteur et le service de période : 107 tués, 7 survivants, soit <strong>93,9 %</strong>, au-dessus du seuil de 90 %. Nous ne disons pas 95 % : le chiffre réel est 93,9 %.</p>
+    <p>Huit règles ArchUnit vérifient l'architecture. La campagne de captures a produit 34 PNG, 17 écrans en deux tailles, avec des audits clavier et contraste. La CI exige quatre checks et trois workflows complémentaires.</p>
+    <p>Ce que cela ne prouve pas : NVDA, VoiceOver et le zoom OS n'ont pas été exécutés, la conformité WCAG globale n'est pas revendiquée, et le smoke test ne vérifie que le démarrage et le schéma. Ces limites sont écrites dans la documentation.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="slide" data-title="Livraison">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">LIVRAISON</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Livraison</p>
+    <h2 class="slide-title small">Cinq releases, huit assets, une vérification</h2>
+    <p class="slide-sub">La release v1.0.0 a été publiée le 8 décembre 2026. Les archives sont vérifiables par SHA256 et par attestation GitHub, même si les installateurs ne sont pas signés.</p>
+  </div>
+  <div class="s-body">
+    <div class="cols c2 align-start" style="margin-bottom:18px">
+      <div class="card" style="padding:18px 22px">
+        <p class="eyebrow" style="margin-bottom:4px">Releases publiées</p>
+        <div class="release-list">
+          <div class="release-row"><span class="tag">v0.2.1</span><span class="what">Employés et contrats</span><span class="date">07/12/2026</span></div>
+          <div class="release-row"><span class="tag">v0.3.0</span><span class="what">Saisie et périodes</span><span class="date">08/12 · 05:02</span></div>
+          <div class="release-row"><span class="tag">v0.4.0</span><span class="what">Bulletins PDF et Excel</span><span class="date">08/12 · 08:14</span></div>
+          <div class="release-row"><span class="tag">v0.5.0</span><span class="what">Paramètres, rôles, audit</span><span class="date">08/12 · 16:03</span></div>
+          <div class="release-row"><span class="tag">v1.0.0</span><span class="what">Production et exploitation</span><span class="date">08/12 · 19:03</span></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <span class="pill good">Tag v1.0.0</span>
+          <span class="pill">6 archives</span>
+          <span class="pill">SHA256SUMS · 6 lignes</span>
+          <span class="pill">Manifeste · 6 URL + 6 SHA256</span>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Assets de la release v1.0.0</p>
+        <div class="asset-grid">
+          <div class="asset"><span class="ic">DEB</span><span><span class="nm">paie237-linux.deb</span><span class="meta">Linux · installateur</span></span></div>
+          <div class="asset"><span class="ic">TGZ</span><span><span class="nm">paie237-linux-app.tar.gz</span><span class="meta">Linux · image</span></span></div>
+          <div class="asset"><span class="ic">MSI</span><span><span class="nm">paie237-windows.msi</span><span class="meta">Windows · installateur</span></span></div>
+          <div class="asset"><span class="ic">ZIP</span><span><span class="nm">paie237-windows-app.zip</span><span class="meta">Windows · image</span></span></div>
+          <div class="asset"><span class="ic">DMG</span><span><span class="nm">paie237-macos.dmg</span><span class="meta">macOS · installateur</span></span></div>
+          <div class="asset"><span class="ic">TGZ</span><span><span class="nm">paie237-macos-app.tar.gz</span><span class="meta">macOS · image</span></span></div>
+          <div class="asset" style="border-color:#F6C892;background:var(--orange-soft)"><span class="ic" style="background:#F6C892">SHA</span><span><span class="nm">SHA256SUMS</span><span class="meta">6 empreintes</span></span></div>
+          <div class="asset" style="border-color:#F6C892;background:var(--orange-soft)"><span class="ic" style="background:#F6C892">MAJ</span><span><span class="nm">mise-a-jour.properties</span><span class="meta">manifeste</span></span></div>
+        </div>
+        <div class="verify-box" style="margin-top:10px">
+          <div class="label">Vérification</div>
+          <code>sha256sum -c SHA256SUMS</code>
+          <code>gh attestation verify paie237-linux.deb</code>
+        </div>
+      </div>
+    </div>
+    <div class="scope-note">Installateurs non signés par défaut (ADR 0006) : SmartScreen et Gatekeeper peuvent avertir. Vérifier le SHA256 avant de contourner l'avertissement.</div>
+    <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px">
+      <div class="card compact" style="padding:12px 14px"><p class="eyebrow">Après le tag</p><h4 style="font-size:13px;margin:3px 0 2px">8 assets</h4><p style="font-size:11px">6 archives + SHA256SUMS + manifeste.</p></div>
+      <div class="card compact" style="padding:12px 14px"><p class="eyebrow">Intégrité</p><h4 style="font-size:13px;margin:3px 0 2px">SHA256SUMS</h4><p style="font-size:11px">6 lignes vérifiées par sha256sum -c.</p></div>
+      <div class="card compact" style="padding:12px 14px"><p class="eyebrow">Mise à jour</p><h4 style="font-size:13px;margin:3px 0 2px">Manifeste</h4><p style="font-size:11px">6 URL et 6 SHA256 en HTTPS.</p></div>
+      <div class="card compact" style="padding:12px 14px"><p class="eyebrow">Provenance</p><h4 style="font-size:13px;margin:3px 0 2px">Attestations</h4><p style="font-size:11px">gh attestation verify sur les archives.</p></div>
+    </div>
+    <div class="navy-strip">
+      <span class="big">v1.0.0 · 08/12/2026 · 8 assets · SHA256SUMS · manifeste · attestations.</span>
+      <span class="small">Le tag déclenche release.yml ; la vérification post-tag conditionne la clôture de l'epic E5.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="16" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>La livraison 1.0.0 a été publiée le <strong>8 décembre 2026</strong>. Cinq releases ont été publiées entre le 7 et le 8 décembre. La release v1.0.0 contient <strong>huit assets</strong> : six archives, un SHA256SUMS de six lignes et un manifeste mise-a-jour.properties avec six URL et six SHA256.</p>
+    <p>Les archives couvrent Linux, Windows et macOS, avec un installateur et une image applicative par système. Les attestations GitHub relient les artefacts au workflow et au dépôt. Les installateurs sont non signés par défaut, conformément à l'ADR 0006 : SmartScreen et Gatekeeper peuvent avertir. La vérification passe par SHA256SUMS et gh attestation verify.</p>
+    <p>Le DEB et l'image Linux ont été construits et smokés localement. Les MSI et DMG ont été construits et smokés en CI, pas sur une VM propre. Cette distinction est importante : nous ne revendiquons pas une installation Windows ou macOS que nous n'avons pas faite.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="slide" data-title="Limites">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">LIMITES</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Limites</p>
+    <h2 class="slide-title small">Des limites acceptées, documentées, pas des oublis</h2>
+    <p class="slide-sub">La 1.0 ne promet pas ce qu'elle ne fait pas. Chaque limite a un contournement documenté ou une décision d'architecture.</p>
+  </div>
+  <div class="s-body">
+    <table class="limits-table">
+      <thead><tr><th>Sujet</th><th>Limite 1.0</th><th>Contournement / décision</th></tr></thead>
+      <tbody>
+        <tr><td>Signature <span class="badge">ADR 0006</span></td><td>Installateurs non signés par défaut. SmartScreen et Gatekeeper peuvent avertir ou bloquer.</td><td>Vérifier SHA256 et attestation GitHub ; installer en connaissance de cause.</td></tr>
+        <tr><td>Windows / macOS</td><td>Validation CI-only. Aucune installation sur VM propre n'est revendiquée.</td><td>Workflows Cross-platform et Smoke packages ; contrôle mainteneur à planifier.</td></tr>
+        <tr><td>Mise à jour</td><td>Manuelle : pas d'auto-update, pas d'écran « À propos ».</td><td>Télécharger la release, vérifier SHA256, installer par-dessus l'ancienne version.</td></tr>
+        <tr><td>Écrans Utilisateurs / Audit</td><td>Services livrés, aucun écran dédié.</td><td>Journal BASE_DONNEES dans Maintenance ; audit complet en SQL lecture seule.</td></tr>
+        <tr><td>SQLite</td><td>Base non chiffrée au repos.</td><td>Chiffrement disque du poste et protection des sauvegardes.</td></tr>
+        <tr><td>Mono-poste</td><td>Une instance par base. Pas de multi-utilisateur concurrent.</td><td>Verrou d'instance ; pas de synchronisation cloud ni de reprise multi-poste.</td></tr>
+        <tr><td>Sauvegardes</td><td>Pas de planification, de rétention ni de chiffrement intégrés.</td><td>Planification et stockage privé à la charge de l'exploitant.</td></tr>
+        <tr><td>Période</td><td>Clôture et remise en brouillon côté service, sans bouton UI. Pas de réouverture d'une période validée.</td><td>Transitions contrôlées côté service ; période validée en lecture seule.</td></tr>
+      </tbody>
+    </table>
+    <div class="navy-strip">
+      <span class="big">Décision : publier avec ces limites, les documenter et les tester — sans les masquer.</span>
+      <span class="small">Aucune conformité WCAG globale, aucune signature et aucune installation Windows/macOS non exécutée ne sont revendiquées.</span>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="17" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Les limites sont explicites, et c'est volontaire. Les installateurs ne sont pas signés : SmartScreen et Gatekeeper peuvent bloquer, il faut vérifier le SHA256. Windows et macOS sont validés en CI uniquement ; aucune installation sur VM propre n'est revendiquée.</p>
+    <p>La mise à jour est manuelle : le manifeste est publié mais n'est pas appelé au démarrage, et il n'y a pas d'écran À propos. Les écrans Utilisateurs et Audit ne sont pas livrés : les services existent, le journal BASE_DONNEES est consultable dans Maintenance, le journal complet s'interroge en SQL.</p>
+    <p>SQLite n'est pas chiffrée au repos. Le modèle est mono-poste : une instance par base, pas de multi-utilisateur concurrent. Les sauvegardes ne sont ni planifiées, ni chiffrées, ni purgées par l'application. La clôture et la remise en brouillon existent côté service, sans bouton dans l'interface. Aucune réouverture d'une période validée n'est possible. Ces limites sont documentées dans release-1.0.md et le manuel.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 18 -->
+<section class="slide dark" data-title="Bilan et perspectives">
+  <div class="deck-header">
+    <span class="left"><span class="mark">P237</span><span>PAIE 237 · GROUPE 888</span></span>
+    <span class="right">BILAN</span>
+  </div>
+  <div class="s-head">
+    <p class="kicker">Bilan et perspectives</p>
+    <h2 class="slide-title">La 1.0 est livrée ; la suite est cadrée</h2>
+    <p class="slide-sub">Le socle est en production. Les prochains travaux portent sur la confiance des artefacts, l'exploitation multi-poste et les écrans d'administration manquants.</p>
+  </div>
+  <div class="s-body">
+    <div class="closing-grid">
+      <div class="closing-col">
+        <h3>Ce qui est livré</h3>
+        <div class="closing-item"><div class="n">1</div><div><h4>5 releases · 8 assets</h4><p>v0.2.1 → v1.0.0, archives Linux/Windows/macOS, checksums, manifeste et attestations.</p></div></div>
+        <div class="closing-item"><div class="n">2</div><div><h4>Parcours de paie complet</h4><p>Employés, contrats, saisie, calcul, validation, état, PDF et Excel.</p></div></div>
+        <div class="closing-item"><div class="n">3</div><div><h4>622 tests · PIT 93,9 %</h4><p>8 règles ArchUnit, 11 gates, 34 captures, audits clavier et contraste.</p></div></div>
+        <div class="closing-item"><div class="n">4</div><div><h4>Documentation d'exploitation</h4><p>Manuel, runbook, checklist Go/No-Go, release-1.0.md et limites explicites.</p></div></div>
+      </div>
+      <div class="closing-col">
+        <h3>Prochaines étapes</h3>
+        <div class="closing-item"><div class="n">A</div><div><h4>Signer les installateurs</h4><p>Certificat Windows et identité Apple ; vérifier SmartScreen, Gatekeeper et l'installation propre.</p></div></div>
+        <div class="closing-item"><div class="n">B</div><div><h4>Mise à jour contrôlée</h4><p>Vérifier le manifeste au démarrage, afficher la version, proposer une mise à jour et un écran À propos.</p></div></div>
+        <div class="closing-item"><div class="n">C</div><div><h4>Multi-poste</h4><p>Étudier un serveur ou un verrou partagé, avec reprise et sauvegarde centralisée.</p></div></div>
+        <div class="closing-item"><div class="n">D</div><div><h4>Écrans Utilisateurs et Audit</h4><p>Exposer les services #34 et #36, avec filtres, pagination et matrice des rôles.</p></div></div>
+      </div>
+    </div>
+    <div style="margin-top:48px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14);max-width:1100px">
+      <p style="font-size:31px;line-height:1.25;font-weight:600;letter-spacing:-.02em;color:#FFFFFF;margin:0">Une paie qui s'explique, pas seulement une paie qui se calcule.</p>
+      <p style="font-size:13px;color:#A9C1D3;margin-top:8px">Calcul reproductible, journal d'audit, documents figés, limites documentées.</p>
+    </div>
+    <div class="closing-footer">
+      <div class="thanks">Merci — <span>questions</span>.</div>
+      <div class="repo">Groupe 888 · Cours ICL · 9 décembre 2026<br>github.com/Zeusse-Neumbi/paie237</div>
+    </div>
+  </div>
+  <div class="deck-footer">
+    <span class="left">PAIE 237 1.0 · PAIE CAMEROUNAISE</span>
+    <span class="right"><span class="rule"></span><span class="slide-number" data-current="18" data-total="18"></span></span>
+  </div>
+  <div class="notes">
+    <p>Pour conclure : la 1.0 est livrée, avec cinq releases, huit assets, 622 tests, une couverture et une mutation au-dessus des seuils, et une documentation d'usage, d'exploitation et de release. Le parcours de paie est complet, de la saisie à la validation et aux documents. Les limites sont connues et acceptées.</p>
+    <p>Les perspectives sont cadrées : signer les installateurs, ajouter une mise à jour contrôlée avec un écran À propos, étudier un mode multi-poste, et livrer les écrans Utilisateurs et Audit qui manquent aux services existants. Nous pouvons aussi étendre les audits d'accessibilité à NVDA, VoiceOver et au zoom OS.</p>
+    <p>Merci de votre attention. Nous sommes prêts pour vos questions, en particulier sur les choix de calcul, la stratégie de tests et les limites de la 1.0.</p>
+  </div>
+</section>
+
+</div>
+<script src="assets/runtime.js"></script>
+</body>
+</html>

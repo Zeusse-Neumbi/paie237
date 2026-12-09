@@ -15,6 +15,7 @@ Point d'entree pour les developpeurs, les utilisateurs, les exploitants et les a
 | [CI](ci.md) | Workflows, checks requis, protection de main, tags et hooks. |
 | [Securite, roles et audit](securite-roles-audit.md) | Modele de menace, matrice des roles, catalogue d'audit, procedures et preuves. |
 | [UI/UX](ui/README.md) | Contrat de design, tokens, ecrans, UX, accessibilite, fidelite. |
+| [Presentation 1.0](presentation/paie237-1.0/index.html) | Deck de soutenance 18 slides, captures reelles, notes orateur et PDF. |
 | [Versionning](versioning.md) | SemVer, CHANGELOG, releases, tags et rollback. |
 | [Runbook release](release-runbook.md) | Installateurs, signature, verification et manifeste de mise a jour. |
 | [Smoke paquets](smoke-packages.md) | Mode smoke du lanceur, commandes Linux/Windows/macOS et limites. |
