@@ -93,8 +93,8 @@ licence OFL est dans
 
 Les 15 images de `paie237-1.0/assets/screens/` viennent de la campagne de
 captures #61 du 2026-12-08 : 34 captures, soit 17 captures par taille
-(9 écrans + 2 vues + modale + 5 états), en 1440 × 1024. Certaines sont
-recadrées pour rester lisibles :
+(9 écrans + 2 vues + modale + 5 états), aux tailles 1440 × 1024 et
+1280 × 800. Certaines sont recadrées pour rester lisibles :
 liste des employés, drawer du dossier, reçu de validation, modale Paramètres et
 cinq états transverses. Aucune capture n'est simulée ou recomposée ; les données
 visibles sont celles du jeu de démonstration.
