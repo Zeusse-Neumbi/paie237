@@ -12,7 +12,7 @@ donnée réelle : uniquement les écrans réels et la fixture de démonstration.
 
 ## Storyboard
 
-| Temps | Écran | Voix off incrustée | Capture source |
+| Temps | Écran | Légende incrustée | Capture source |
 |---|---|---|---|
 | 0-4 s | Carton typographique | « PAIE 237 — La paie camerounaise, de la saisie au bulletin. » | Composition Inter |
 | 4-11 s | Connexion | « Connexion sécurisée. » | `connexion-1440x1024.png` |
