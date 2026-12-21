@@ -42,7 +42,7 @@
         <pitest.version>1.30.2</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <forbiddenapis.version>3.11</forbiddenapis.version>
-        <jpackage.version>1.8.0</jpackage.version>
+        <jpackage.version>1.9.0</jpackage.version>
         <jpackage.installer.type>APP_IMAGE</jpackage.installer.type>
         <jpackage.app.version>${parsedVersion.majorVersion}.${parsedVersion.minorVersion}.${parsedVersion.incrementalVersion}</jpackage.app.version>
         <paie237.update.page>https://github.com/Zeusse-Neumbi/paie237/releases/latest</paie237.update.page>
